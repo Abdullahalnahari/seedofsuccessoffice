@@ -3,7 +3,7 @@
  * ملف تعريف الإصدار الموحّد — نسخة PRO المحمية والمشفّرة
  */
 window.DAFTAR_VERSION = {
-  version: "2.06-PRO (Seed of Success)",
+  version: "2.06-PRO-SeedOfSuccess",
   code: 106,
   release_date: "2026-12-26",
   license_system: "ECDSA P-256 (GNEC1) — مخفي أول سنة (365 يوماً) + إصلاح التفعيل الدائم للشعار",

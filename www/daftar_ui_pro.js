@@ -12,6 +12,10 @@
 
   const STYLE_KEY = "daftar_report_style_v2";
   const FONT_KEY = "daftar_custom_font_v1";
+  const HEADER_IMG_KEY = "daftar_report_header_img_v1";
+  const FOOTER_IMG_KEY = "daftar_report_footer_img_v1";
+  const DEFAULT_HEADER_IMG = "./bithra-header.jpg";
+  const DEFAULT_FOOTER_IMG = "./bithra-footer.jpg";
 
   const DEFAULT_STYLE = {
     header_text: "مركز بذرة نجاح للإستشارات والخدمات الزراعية",
@@ -65,6 +69,12 @@
       address: st.address || "",
       phone: st.phone || st.owner_phone || "",
       logo: st.shop_logo || "./bithra-logo.png" || "./logo.jpg",
+      use_header_img: saved.use_header_img !== false,
+      use_footer_img: saved.use_footer_img !== false,
+      header_img: (function () { try { return localStorage.getItem(HEADER_IMG_KEY) || DEFAULT_HEADER_IMG; } catch (e) { return DEFAULT_HEADER_IMG; } })(),
+      footer_img: (function () { try { return localStorage.getItem(FOOTER_IMG_KEY) || DEFAULT_FOOTER_IMG; } catch (e) { return DEFAULT_FOOTER_IMG; } })(),
+      has_custom_header_img: (function () { try { return !!localStorage.getItem(HEADER_IMG_KEY); } catch (e) { return false; } })(),
+      has_custom_footer_img: (function () { try { return !!localStorage.getItem(FOOTER_IMG_KEY); } catch (e) { return false; } })(),
     };
   };
 
@@ -98,6 +108,8 @@
       gold: document.getElementById("repStyleGold")?.value || DEFAULT_STYLE.gold,
       font_size: Number(document.getElementById("repStyleFontSize")?.value || 11),
       font_family: document.getElementById("repStyleFontFamily")?.value || "system",
+      use_header_img: document.getElementById("repUseHeaderImg") ? !!document.getElementById("repUseHeaderImg").checked : true,
+      use_footer_img: document.getElementById("repUseFooterImg") ? !!document.getElementById("repUseFooterImg").checked : true,
     };
     try {
       localStorage.setItem(STYLE_KEY, JSON.stringify(payload));
@@ -147,6 +159,66 @@
     toast("تم حذف الخط المخصص");
   };
 
+  window.handleDaftarBannerUpload = function (kind, inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      toast("⚠️ حجم الصورة كبير جداً (الحد الأقصى 3MB)");
+      inputEl.value = "";
+      return;
+    }
+    const key = kind === "footer" ? FOOTER_IMG_KEY : HEADER_IMG_KEY;
+    const reader = new FileReader();
+    reader.onload = function () {
+      const rawUrl = String(reader.result || "");
+      const persist = (dataUrl) => {
+        try {
+          localStorage.setItem(key, dataUrl);
+          const chk = document.getElementById(kind === "footer" ? "repUseFooterImg" : "repUseHeaderImg");
+          if (chk) chk.checked = true;
+          window.saveDaftarReportStyleFromUI();
+          window.loadDaftarReportStyleUI();
+          toast(kind === "footer" ? "✅ تم تحديث صورة التذييل بنجاح" : "✅ تم تحديث صورة الترويسة بنجاح");
+        } catch (e) {
+          toast("⚠️ الذاكرة ممتلئة — اختر صورة أصغر حجماً");
+        }
+      };
+      if (rawUrl.length > 420000 && typeof Image === "function") {
+        const img = new Image();
+        img.onload = function () {
+          try {
+            const maxW = 1400;
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            const ctx = c.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            persist(c.toDataURL("image/jpeg", 0.85));
+          } catch (e) { persist(rawUrl); }
+        };
+        img.onerror = function () { persist(rawUrl); };
+        img.src = rawUrl;
+      } else {
+        persist(rawUrl);
+      }
+      inputEl.value = "";
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window.resetDaftarBanner = function (kind) {
+    const key = kind === "footer" ? FOOTER_IMG_KEY : HEADER_IMG_KEY;
+    try { localStorage.removeItem(key); } catch (e) {}
+    const chk = document.getElementById(kind === "footer" ? "repUseFooterImg" : "repUseHeaderImg");
+    if (chk) chk.checked = true;
+    window.saveDaftarReportStyleFromUI();
+    window.loadDaftarReportStyleUI();
+    toast(kind === "footer" ? "↺ تمت استعادة صورة التذييل الافتراضية" : "↺ تمت استعادة صورة الترويسة الافتراضية");
+  };
+
   window.loadDaftarReportStyleUI = function () {
     const s = window.getDaftarReportStyle();
     const setV = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
@@ -161,6 +233,12 @@
     if (fsVal) fsVal.textContent = `${s.font_size}px`;
     const lbl = document.getElementById("repStyleFontLbl");
     if (lbl) lbl.textContent = s.custom_font_name ? `الخط المستورد: ${s.custom_font_name}` : "لا يوجد خط مستورد حالياً";
+    const chH = document.getElementById("repUseHeaderImg"); if (chH) chH.checked = s.use_header_img;
+    const chF = document.getElementById("repUseFooterImg"); if (chF) chF.checked = s.use_footer_img;
+    const pH = document.getElementById("repHeaderImgPrev"); if (pH) pH.src = s.header_img;
+    const pF = document.getElementById("repFooterImgPrev"); if (pF) pF.src = s.footer_img;
+    const lH = document.getElementById("repHeaderImgLbl"); if (lH) lH.textContent = s.has_custom_header_img ? "صورة مخصصة من الهاتف" : "صورة الترويسة الرسمية الافتراضية";
+    const lF = document.getElementById("repFooterImgLbl"); if (lF) lF.textContent = s.has_custom_footer_img ? "صورة مخصصة من الهاتف" : "صورة التذييل الرسمية الافتراضية";
   };
 
   /* ---------------- 2. Shared Employee-Profile-Style A4 Report Template ---------------- */
@@ -218,7 +296,9 @@
     </style></head><body>
       <img class="a4-wm" src="./bithra-logo.png" alt="" onerror="this.style.display='none'" />
       <div class="a4-page">
-        <div class="bn-head">
+        ${s.use_header_img
+          ? `<div class="bn-head-img" style="position:relative;z-index:1;width:100%;background:#fff;border-bottom:2px solid ${s.accent};"><img src="${s.header_img}" alt="الترويسة" style="width:100%;height:auto;display:block;max-height:115px;object-fit:contain;" /></div>`
+          : `        <div class="bn-head">
           <div class="bn-right">
             <h1>${esc(s.header_text || "مركز بذرة نجاح للإستشارات والخدمات الزراعية")}</h1>
             <div class="bn-sub">استشارات زراعية - توريد وتركيب البيوت المحمية والمعدات الزراعية</div>
@@ -232,7 +312,7 @@
             <div class="bn-slogan">معاً .. نحو زراعة<br/>مستدامة ومزدهرة</div>
             <div class="bn-slogan-en">Together ... Towards<br/>Sustainable and Prosperous Agriculture</div>
           </div>
-        </div>
+        </div>`}
         <div class="a4-content">
           <div class="a4-title-bar"><span>${title}</span>${subtitle ? `<div class="a4-title-sub">${subtitle}</div>` : ""}</div>
           ${meta.length ? `<div class="a4-meta">${meta.map(([k, v]) => `<div class="a4-meta-item"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join("")}</div>` : ""}
@@ -240,12 +320,14 @@
           <div class="a4-body">${o.bodyHtml || ""}</div>
           ${signs ? `<div class="a4-signs"><div>المعدّ / المسؤول<div class="a4-sign-line">الاسم والتوقيع</div></div><div>المحاسب / المراجع<div class="a4-sign-line">الاسم والتوقيع</div></div><div>المدير العام<div class="a4-sign-line">الاعتماد والختم</div></div></div>` : ""}
         </div>
-        <div class="bn-foot">
+        ${s.use_footer_img
+          ? `<div class="bn-foot-img" style="position:relative;z-index:1;margin-top:auto;width:100%;background:#fff;"><img src="${s.footer_img}" alt="التذييل" style="width:100%;height:auto;display:block;max-height:70px;object-fit:contain;" /></div>`
+          : `        <div class="bn-foot">
           <span class="rtl">📍 صنعاء - شملان جوار مصنع مياه صنعاء</span>
           <span>📞 +967 771990741 - 716675320</span>
           <span>✉️ info@seedofsuccess.com</span>
           <span>🌐 www.seedofsuccess.com</span>
-        </div>
+        </div>`}
       </div>
     </body></html>`;
   };
@@ -297,11 +379,13 @@
       .terms { text-align: center; font-size: 12.5px; font-weight: 800; margin-top: 10px; }
       .signs { display: flex; justify-content: space-between; margin-top: 14px; font-weight: 900; font-size: 13px; padding: 0 12px; }
     </style></head><body>
-      <div class="inv-head">
+      ${s.use_header_img
+        ? `<div style="border:1.5px solid #1f2937;border-radius:14px;overflow:hidden;background:#fff;margin-bottom:6px;"><img src="${s.header_img}" alt="الترويسة" style="width:100%;height:auto;display:block;max-height:110px;object-fit:contain;" /></div>`
+        : `      <div class="inv-head">
         <div><h2>مركز بذرة نجاح<br/>للاستشارات والمقاولات<br/>الزراعية</h2></div>
         <div><img src="./bithra-logo.png" alt="بذرة نجاح" onerror="this.src='./logo.jpg'" /></div>
         <div class="addr">العنوان: صنعاء شملان<br/>خلف مصنع مياه صنعاء<br/>جوار صالة بارتي<br/>تلفون: 771990741 - 716675320</div>
-      </div>
+      </div>`}
       <div class="inv-pills">
         <div class="pill">التاريخ: ${dt}</div>
         <div class="pill">${modeLabel}</div>
@@ -323,6 +407,7 @@
       <div class="green-bar"><span>الإجمالي / ${total.toLocaleString("en-US")} ر.ي</span><span>${inv && inv.paid_amount !== undefined ? `المدفوع: ${Number(inv.paid_amount || 0).toLocaleString("en-US")} | المتبقي: ${Number(inv.remaining || 0).toLocaleString("en-US")}` : ""}</span></div>
       <div class="terms">استلمت البضاعة سليمة البضاعة لا ترد ولا تستبدل بعد خروجها</div>
       <div class="signs"><span>توقيع المشتري / ..............................</span><span>توقيع البائع / ..............................</span></div>
+      ${s.use_footer_img ? `<div style="margin-top:14px;"><img src="${s.footer_img}" alt="التذييل" style="width:100%;height:auto;display:block;max-height:66px;object-fit:contain;" /></div>` : ""}
     </body></html>`;
   };
 

@@ -896,6 +896,39 @@
               <button type="button" class="btn btn-danger btn-sm" onclick="window.clearDaftarCustomFont()">حذف الخط</button>
               <span id="repStyleFontLbl" class="text-muted" style="font-size:10.5px;">لا يوجد خط مستورد حالياً</span>
             </div>
+            <div style="margin-top:10px;padding:10px;border:1px dashed var(--border,#334155);border-radius:10px;background:rgba(21,71,28,0.12);">
+              <div style="font-weight:800;font-size:12.5px;margin-bottom:8px;">🖼️ صور الترويسة والتذييل لتقارير PDF والفواتير (قابلة للتعديل من الهاتف)</div>
+              <div style="margin-bottom:10px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:4px;">
+                  <input type="checkbox" id="repUseHeaderImg" checked onchange="window.saveDaftarReportStyleFromUI()" />
+                  <span>استخدام صورة الترويسة (Header) في PDF</span>
+                </label>
+                <img id="repHeaderImgPrev" src="./bithra-header.jpg" alt="معاينة الترويسة" style="width:100%;max-height:76px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid #cbd5e1;margin-bottom:5px;" />
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    📷 تغيير صورة الترويسة
+                    <input type="file" accept="image/*" style="display:none;" onchange="window.handleDaftarBannerUpload('header', this)" />
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="window.resetDaftarBanner('header')">↺ الافتراضية</button>
+                  <span id="repHeaderImgLbl" class="text-muted" style="font-size:10.5px;">صورة الترويسة الرسمية الافتراضية</span>
+                </div>
+              </div>
+              <div>
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:4px;">
+                  <input type="checkbox" id="repUseFooterImg" checked onchange="window.saveDaftarReportStyleFromUI()" />
+                  <span>استخدام صورة التذييل (Footer) في PDF</span>
+                </label>
+                <img id="repFooterImgPrev" src="./bithra-footer.jpg" alt="معاينة التذييل" style="width:100%;max-height:48px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid #cbd5e1;margin-bottom:5px;" />
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    📷 تغيير صورة التذييل
+                    <input type="file" accept="image/*" style="display:none;" onchange="window.handleDaftarBannerUpload('footer', this)" />
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="window.resetDaftarBanner('footer')">↺ الافتراضية</button>
+                  <span id="repFooterImgLbl" class="text-muted" style="font-size:10.5px;">صورة التذييل الرسمية الافتراضية</span>
+                </div>
+              </div>
+            </div>
             <button type="button" class="btn btn-primary" style="width:100%;min-height:40px;font-weight:800;" onclick="window.saveDaftarReportStyleFromUI()">💾 حفظ إعدادات التصميم والخطوط</button>
           </div>
         </div>

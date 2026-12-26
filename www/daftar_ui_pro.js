@@ -14,8 +14,10 @@
   const FONT_KEY = "daftar_custom_font_v1";
   const HEADER_IMG_KEY = "daftar_report_header_img_v1";
   const FOOTER_IMG_KEY = "daftar_report_footer_img_v1";
-  const DEFAULT_HEADER_IMG = "./bithra-header.jpg";
-  const DEFAULT_FOOTER_IMG = "./bithra-footer.jpg";
+  const WATERMARK_IMG_KEY = "daftar_report_wm_img_v1";
+  const getDefHeader = () => window.__BITHRA_HEADER_B64__ || "./bithra-header.jpg";
+  const getDefFooter = () => window.__BITHRA_FOOTER_B64__ || "./bithra-footer.jpg";
+  const getDefWm = () => window.__BITHRA_LOGO_B64__ || "./bithra-logo.png";
 
   const DEFAULT_STYLE = {
     header_text: "مركز بذرة نجاح للإستشارات والخدمات الزراعية",
@@ -68,11 +70,16 @@
       shop_name: st.shop_name || "مكتب بذرة نجاح للخدمات والإستشارات الزراعية",
       address: st.address || "",
       phone: st.phone || st.owner_phone || "",
-      logo: st.shop_logo || "./bithra-logo.png" || "./logo.jpg",
+      logo: (st.shop_logo && !String(st.shop_logo).startsWith("./")) ? st.shop_logo : (window.__BITHRA_LOGO_B64__ || "./bithra-logo.png"),
       use_header_img: saved.use_header_img !== false,
       use_footer_img: saved.use_footer_img !== false,
-      header_img: (function () { try { return localStorage.getItem(HEADER_IMG_KEY) || DEFAULT_HEADER_IMG; } catch (e) { return DEFAULT_HEADER_IMG; } })(),
-      footer_img: (function () { try { return localStorage.getItem(FOOTER_IMG_KEY) || DEFAULT_FOOTER_IMG; } catch (e) { return DEFAULT_FOOTER_IMG; } })(),
+      header_img: (function () { try { return localStorage.getItem(HEADER_IMG_KEY) || getDefHeader(); } catch (e) { return getDefHeader(); } })(),
+      footer_img: (function () { try { return localStorage.getItem(FOOTER_IMG_KEY) || getDefFooter(); } catch (e) { return getDefFooter(); } })(),
+      use_watermark: saved.use_watermark !== false,
+      watermark_opacity: Math.min(40, Math.max(4, Number(saved.watermark_opacity || 10))) / 100,
+      watermark_opacity_pct: Math.min(40, Math.max(4, Number(saved.watermark_opacity || 10))),
+      watermark_img: (function () { try { return localStorage.getItem(WATERMARK_IMG_KEY) || getDefWm(); } catch (e) { return getDefWm(); } })(),
+      has_custom_wm_img: (function () { try { return !!localStorage.getItem(WATERMARK_IMG_KEY); } catch (e) { return false; } })(),
       has_custom_header_img: (function () { try { return !!localStorage.getItem(HEADER_IMG_KEY); } catch (e) { return false; } })(),
       has_custom_footer_img: (function () { try { return !!localStorage.getItem(FOOTER_IMG_KEY); } catch (e) { return false; } })(),
     };
@@ -110,6 +117,8 @@
       font_family: document.getElementById("repStyleFontFamily")?.value || "system",
       use_header_img: document.getElementById("repUseHeaderImg") ? !!document.getElementById("repUseHeaderImg").checked : true,
       use_footer_img: document.getElementById("repUseFooterImg") ? !!document.getElementById("repUseFooterImg").checked : true,
+      use_watermark: document.getElementById("repUseWatermark") ? !!document.getElementById("repUseWatermark").checked : true,
+      watermark_opacity: Number(document.getElementById("repWatermarkOpacity")?.value || 10),
     };
     try {
       localStorage.setItem(STYLE_KEY, JSON.stringify(payload));
@@ -167,18 +176,19 @@
       inputEl.value = "";
       return;
     }
-    const key = kind === "footer" ? FOOTER_IMG_KEY : HEADER_IMG_KEY;
+    const key = kind === "footer" ? FOOTER_IMG_KEY : (kind === "watermark" ? WATERMARK_IMG_KEY : HEADER_IMG_KEY);
     const reader = new FileReader();
     reader.onload = function () {
       const rawUrl = String(reader.result || "");
       const persist = (dataUrl) => {
         try {
           localStorage.setItem(key, dataUrl);
-          const chk = document.getElementById(kind === "footer" ? "repUseFooterImg" : "repUseHeaderImg");
+          const chk = document.getElementById(kind === "footer" ? "repUseFooterImg" : (kind === "watermark" ? "repUseWatermark" : "repUseHeaderImg"));
           if (chk) chk.checked = true;
           window.saveDaftarReportStyleFromUI();
           window.loadDaftarReportStyleUI();
-          toast(kind === "footer" ? "✅ تم تحديث صورة التذييل بنجاح" : "✅ تم تحديث صورة الترويسة بنجاح");
+          toast(kind === "footer" ? "✅ تم تحديث صورة التذييل بنجاح" : (kind === "watermark" ? "✅ تم تحديث العلامة المائية بنجاح" : "✅ تم تحديث صورة الترويسة بنجاح"));
+          if (typeof window.refreshDaftarA4Preview === "function") window.refreshDaftarA4Preview();
         } catch (e) {
           toast("⚠️ الذاكرة ممتلئة — اختر صورة أصغر حجماً");
         }
@@ -210,13 +220,50 @@
   };
 
   window.resetDaftarBanner = function (kind) {
-    const key = kind === "footer" ? FOOTER_IMG_KEY : HEADER_IMG_KEY;
+    const key = kind === "footer" ? FOOTER_IMG_KEY : (kind === "watermark" ? WATERMARK_IMG_KEY : HEADER_IMG_KEY);
     try { localStorage.removeItem(key); } catch (e) {}
-    const chk = document.getElementById(kind === "footer" ? "repUseFooterImg" : "repUseHeaderImg");
+    const chk = document.getElementById(kind === "footer" ? "repUseFooterImg" : (kind === "watermark" ? "repUseWatermark" : "repUseHeaderImg"));
     if (chk) chk.checked = true;
     window.saveDaftarReportStyleFromUI();
     window.loadDaftarReportStyleUI();
-    toast(kind === "footer" ? "↺ تمت استعادة صورة التذييل الافتراضية" : "↺ تمت استعادة صورة الترويسة الافتراضية");
+    toast(kind === "footer" ? "↺ تمت استعادة صورة التذييل الافتراضية" : (kind === "watermark" ? "↺ تمت استعادة العلامة المائية الافتراضية" : "↺ تمت استعادة صورة الترويسة الافتراضية"));
+    if (typeof window.refreshDaftarA4Preview === "function") window.refreshDaftarA4Preview();
+  };
+
+
+  window.refreshDaftarA4Preview = function () {
+    const fr = document.getElementById("repA4LivePreview");
+    if (!fr) return;
+    const sampleHtml = window.buildDaftarA4Report({
+      title: "معاينة نموذج التقرير الرسمي A4",
+      subtitle: "مكتب بذرة نجاح للخدمات والإستشارات الزراعية",
+      meta: [["رقم التقرير", "BN-PREVIEW-01"], ["التاريخ", new Date().toISOString().slice(0, 10)], ["الحالة", "نموذج معاينة"]],
+      kpis: [["عدد الأصناف", "33"], ["العملة", "ر.ي"], ["العلامة المائية", window.getDaftarReportStyle().use_watermark ? "مفعّلة" : "معطّلة"]],
+      bodyHtml: `<table><thead><tr><th>م</th><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>سعر البيع</th></tr></thead><tbody>
+        <tr><td>1</td><td>بيت محمي 12*10 ارتفاع 3.8</td><td>عدد</td><td>1</td><td>1,750,000</td></tr>
+        <tr><td>2</td><td>قوس علوي قطر 60 ملم طول 3.10 م</td><td>قطعة</td><td>18</td><td>11,500</td></tr>
+        <tr><td>3</td><td>بيت محمي أردني كامل 42*9 م</td><td>بيت محمي</td><td>9</td><td>2,950,000</td></tr>
+      </tbody></table>`,
+      signatures: true,
+    });
+    fr.srcdoc = sampleHtml;
+  };
+
+  window.printDaftarA4Preview = function () {
+    const html = window.buildDaftarA4Report({
+      title: "تقرير تجريبي — مكتب بذرة نجاح",
+      subtitle: "معاينة طباعة A4",
+      meta: [["التاريخ", new Date().toISOString().slice(0, 10)], ["نوع الورق", "A4 عمودي"]],
+      bodyHtml: `<table><thead><tr><th>م</th><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>السعر</th></tr></thead><tbody>
+        <tr><td>1</td><td>بيت محمي 12*10 ارتفاع 3.8</td><td>عدد</td><td>1</td><td>1,750,000</td></tr>
+        <tr><td>2</td><td>حاملة محاصيل قطر 26.7 ملم 6.80 م</td><td>قطعة</td><td>144</td><td>8,200</td></tr>
+      </tbody></table>`,
+      signatures: true,
+    });
+    if (typeof window.nativePrintElement === "function" && window.nativePrintElement(html, "معاينة A4", false)) return;
+    const fr = document.getElementById("repA4LivePreview");
+    if (fr && fr.contentWindow) { fr.srcdoc = html; setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} }, 180); return; }
+    window.print();
   };
 
   window.loadDaftarReportStyleUI = function () {
@@ -239,6 +286,12 @@
     const pF = document.getElementById("repFooterImgPrev"); if (pF) pF.src = s.footer_img;
     const lH = document.getElementById("repHeaderImgLbl"); if (lH) lH.textContent = s.has_custom_header_img ? "صورة مخصصة من الهاتف" : "صورة الترويسة الرسمية الافتراضية";
     const lF = document.getElementById("repFooterImgLbl"); if (lF) lF.textContent = s.has_custom_footer_img ? "صورة مخصصة من الهاتف" : "صورة التذييل الرسمية الافتراضية";
+    const chW = document.getElementById("repUseWatermark"); if (chW) chW.checked = s.use_watermark;
+    const rngW = document.getElementById("repWatermarkOpacity"); if (rngW) rngW.value = s.watermark_opacity_pct;
+    const vW = document.getElementById("repWmOpVal"); if (vW) vW.textContent = `${s.watermark_opacity_pct}%`;
+    const pW = document.getElementById("repWmImgPrev"); if (pW) pW.src = s.watermark_img;
+    const lW = document.getElementById("repWmImgLbl"); if (lW) lW.textContent = s.has_custom_wm_img ? "صورة مخصصة من الهاتف" : "العلامة المائية الرسمية الافتراضية";
+    if (typeof window.refreshDaftarA4Preview === "function") window.refreshDaftarA4Preview();
   };
 
   /* ---------------- 2. Shared Employee-Profile-Style A4 Report Template ---------------- */
@@ -294,7 +347,7 @@
       .bn-foot span.rtl { direction: rtl; }
       @media print { .a4-page { border: none; border-radius: 0; } }
     </style></head><body>
-      <img class="a4-wm" src="./bithra-logo.png" alt="" onerror="this.style.display='none'" />
+      ${s.use_watermark ? `<img class="a4-wm" src="${s.watermark_img}" style="opacity:${s.watermark_opacity};" alt="" onerror="this.style.display='none'" />` : ""}
       <div class="a4-page">
         ${s.use_header_img
           ? `<div class="bn-head-img" style="position:relative;z-index:1;width:100%;background:#fff;border-bottom:2px solid ${s.accent};"><img src="${s.header_img}" alt="الترويسة" style="width:100%;height:auto;display:block;max-height:115px;object-fit:contain;" /></div>`
@@ -393,7 +446,7 @@
       </div>
       <div class="green-bar"><span>المطلوب من الأخ / ${pName}</span><span>المحترم</span></div>
       <div class="tbl-wrap">
-        <img class="tbl-wm" src="./bithra-logo.png" alt="" onerror="this.style.display='none'" />
+        ${s.use_watermark ? `<img class="tbl-wm" src="${s.watermark_img}" style="opacity:${Math.min(0.4, s.watermark_opacity + 0.04)};" alt="" onerror="this.style.display='none'" />` : ""}
         <table>
           <thead><tr>
             <th style="width:50%;">التفاصيل<br/>DESCRIPTION</th>

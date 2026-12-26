@@ -1,0 +1,9 @@
+{
+  "appId": "net.galaxynet.daftar",
+  "appName": "دفتري",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}

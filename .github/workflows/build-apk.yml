@@ -93,7 +93,7 @@ jobs:
         run: |
           python3 scripts/harden_web_assets.py
           PUB="android/app/src/main/assets/public"
-          for JSFILE in offline_db.js app.js daftar_inventory.js daftar_hr.js daftar_ui_pro.js; do
+          for JSFILE in offline_db.js app.js daftar_inventory.js daftar_hr.js daftar_ui_pro.js daftar_keygen.js; do
             if [ -f "$PUB/$JSFILE" ]; then
               echo "Obfuscating $JSFILE ..."
               npx --yes javascript-obfuscator "$PUB/$JSFILE" --output "$PUB/$JSFILE" \

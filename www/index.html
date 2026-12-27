@@ -898,6 +898,7 @@
             </div>
             <div style="margin-top:10px;padding:10px;border:1px dashed var(--border,#334155);border-radius:10px;background:rgba(21,71,28,0.12);">
               <div style="font-weight:800;font-size:12.5px;margin-bottom:8px;">🖼️ صور الترويسة والتذييل لتقارير PDF والفواتير (قابلة للتعديل من الهاتف)</div>
+              <button type="button" class="btn btn-primary btn-sm" style="width:100%;margin-bottom:8px;" onclick="window.DaftarPrintEngine && window.DaftarPrintEngine.openStudio('a4')">🖨️ فتح استوديو الطباعة الموحّد (A4 والهوامش والهيدر والفوتر)</button>
               <div style="margin-bottom:10px;">
                 <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:4px;">
                   <input type="checkbox" id="repUseHeaderImg" checked onchange="window.saveDaftarReportStyleFromUI()" />
@@ -1778,6 +1779,7 @@
   <script src="./daftar_inventory.js"></script>
   <script src="./daftar_hr.js"></script>
   <script src="./bithra_assets.js"></script>
+  <script src="./daftar_print_engine.js"></script>
   <script src="./daftar_ui_pro.js"></script>
 
   <!-- Terms, Privacy & Disclaimer Modal (First Launch + View Anytime) -->

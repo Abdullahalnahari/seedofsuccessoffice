@@ -325,6 +325,9 @@
 
   /* ---------------- 2. Shared Employee-Profile-Style A4 Report Template ---------------- */
   window.buildDaftarA4Report = function (opts) {
+    if (window.DaftarPrintEngine && typeof window.DaftarPrintEngine.buildA4Document === 'function') {
+      return window.DaftarPrintEngine.buildA4Document(opts);
+    }
     const o = opts || {};
     const s = window.getDaftarReportStyle();
     const isLand = !!o.landscape;
@@ -775,6 +778,7 @@
 
   /* ---------------- 4. GLOBAL Print Letterhead Injector (ALL App Reports) ---------------- */
   window.wrapHtmlWithDaftarLetterhead = function (rawHtml, title, thermal) {
+    if (window.DaftarPrintEngine && typeof window.DaftarPrintEngine.applyToRawHtml === 'function') return window.DaftarPrintEngine.applyToRawHtml(rawHtml, title, thermal);
     const html = String(rawHtml || "");
     if (!html) return html;
     if (thermal) return html;

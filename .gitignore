@@ -1,0 +1,14 @@
+node_modules/
+android/
+.gradle/
+.idea/
+*.iml
+local.properties
+.DS_Store
+*.log
+keystore/*.keystore
+keystore/*.jks
+*.keystore
+*.jks
+__pycache__/
+*.pyc

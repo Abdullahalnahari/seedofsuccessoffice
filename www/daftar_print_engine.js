@@ -21,10 +21,10 @@
   const DEFAULTS = {
     // Page A4
     orientation: "portrait", // portrait | landscape
-    margin_top: 7,
-    margin_right: 7,
-    margin_bottom: 7,
-    margin_left: 7,
+    margin_top: 10,
+    margin_right: 10,
+    margin_bottom: 10,
+    margin_left: 10,
     font_size: 11,
     font_family: "cairo",
     border_width: 1,
@@ -35,7 +35,7 @@
     gold: "#91c01b",
     // Header
     show_header: true,
-    use_header_img: true,
+    use_header_img: false,
     header_img_height: 110,
     header_img_width: 100,
     header_img_align: "center",
@@ -52,17 +52,17 @@
     custom_header_text: "",
     // Footer
     show_footer: true,
-    use_footer_img: true,
+    use_footer_img: false,
     footer_img_height: 70,
     footer_img_width: 100,
     footer_img_align: "center",
-    custom_footer_text: "صنعاء - شملان جوار مصنع مياه صنعاء  |  +967 771990741 - 716675320  |  info@seedofsuccess.com  |  www.seedofsuccess.com",
+    custom_footer_text: "جلاكسي تك | GALAXY-TEK — تطبيق دفتري",
     show_page_numbers: true,
     show_print_datetime: true,
     show_printed_by: true,
     show_signatures: true,
     // Watermark
-    use_watermark: true,
+    use_watermark: false,
     watermark_opacity: 10,
     watermark_size: 60,
   };
@@ -131,6 +131,19 @@
       watermark_size: num(legacy.watermark_size, DEFAULTS.watermark_size, 20, 90),
     }, saved);
 
+    // v2.11 migration: never fall back to the previous Bithra letterhead/footer assets.
+    // A user-uploaded custom image remains supported; built-in legacy images are disabled.
+    if (!hasCustomAsset(HEADER_IMG_KEY)) m.use_header_img = false;
+    if (!hasCustomAsset(FOOTER_IMG_KEY)) m.use_footer_img = false;
+    const oldFooter = String(m.custom_footer_text || "");
+    if (/seed\s*of\s*success|بذرة\s*نجاح|info@seedofsuccess|seedofsuccess\.com/i.test(oldFooter)) {
+      m.custom_footer_text = DEFAULTS.custom_footer_text;
+    }
+    const oldHeader = String(m.custom_header_text || "");
+    if (/seed\s*of\s*success|بذرة\s*نجاح|مركز\s*بذرة/i.test(oldHeader)) {
+      m.custom_header_text = "";
+    }
+
     const cf = getCustomFont();
     const famMap = {
       cairo: "'Cairo', 'Segoe UI', Tahoma, sans-serif",
@@ -142,17 +155,17 @@
       custom: cf ? "'DaftarCustomFont', 'Segoe UI', Tahoma, sans-serif" : "'Segoe UI', Tahoma, sans-serif",
     };
 
-    const defH = window.__BITHRA_HEADER_B64__ || "./bithra-header.jpg";
-    const defF = window.__BITHRA_FOOTER_B64__ || "./bithra-footer.jpg";
-    const defL = window.__BITHRA_LOGO_B64__ || "./bithra-logo.png";
+    const defH = "";
+    const defF = "";
+    const defL = "./galaxy-logo.jpg";
 
     return {
       ...m,
       orientation: m.orientation === "landscape" ? "landscape" : "portrait",
-      margin_top: num(m.margin_top, 7, 2, 30),
-      margin_right: num(m.margin_right, 7, 2, 30),
-      margin_bottom: num(m.margin_bottom, 7, 2, 30),
-      margin_left: num(m.margin_left, 7, 2, 30),
+      margin_top: num(m.margin_top, 10, 2, 30),
+      margin_right: num(m.margin_right, 10, 2, 30),
+      margin_bottom: num(m.margin_bottom, 10, 2, 30),
+      margin_left: num(m.margin_left, 10, 2, 30),
       font_size: num(m.font_size, 11, 9, 16),
       border_width: num(m.border_width, 1, 0.5, 2.5),
       header_img_height: num(m.header_img_height, 110, 40, 220),
@@ -171,10 +184,10 @@
       has_custom_header_img: hasCustomAsset(HEADER_IMG_KEY),
       has_custom_footer_img: hasCustomAsset(FOOTER_IMG_KEY),
       has_custom_wm_img: hasCustomAsset(WM_IMG_KEY),
-      shop_name: m.custom_header_text || st.shop_name || "مكتب بذرة نجاح للخدمات والإستشارات الزراعية",
+      shop_name: m.custom_header_text || st.shop_name || "جلاكسي تك | GALAXY-TEK",
       owner_name: st.owner_name || "",
-      phone: st.phone || st.owner_phone || "771990741 - 716675320",
-      address: st.address || "صنعاء - شملان، جوار مصنع مياه صنعاء",
+      phone: st.phone || st.owner_phone || "783303489",
+      address: st.address || "",
     };
   }
 
@@ -332,8 +345,10 @@
 
     const s = getSettings();
     const wm = s.use_watermark ? `<img class="dpe-wm" src="${s.wm_img}" alt="" />` : "";
-    const hdr = buildHeaderHtml(s, title || "", "");
-    const ftr = buildFooterHtml(s, false);
+    const hasExistingHeader = /class\s*=\s*["'][^"']*(?:doc-header|dpe-hdr)[^"']*["']/i.test(html);
+    const hasExistingFooter = /<footer\b|class\s*=\s*["'][^"']*(?:doc-footer|dpe-ftr)[^"']*["']/i.test(html);
+    const hdr = hasExistingHeader ? "" : buildHeaderHtml(s, title || "", "");
+    const ftr = hasExistingFooter ? "" : buildFooterHtml(s, false);
     const css = `<style id="dpeGlobalStyle">${buildCss(s, false)}</style>`;
 
     let out = MARKER + "<!--DAFTAR_LETTERHEAD_APPLIED-->" + html;

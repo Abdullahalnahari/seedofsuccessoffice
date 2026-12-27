@@ -230,7 +230,15 @@ public class DaftarNativeBridge {
                                 PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
                                 if (pm != null) {
                                     PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(safeName);
-                                    pm.print(safeName, adapter, new PrintAttributes.Builder().build());
+                                    boolean thermalJob = (html != null && (html.contains("58mm") || html.contains("80mm")))
+                                            || safeName.toLowerCase(java.util.Locale.ROOT).matches(".*(thermal|receipt|barcode|58mm|80mm).*" );
+                                    PrintAttributes.Builder printBuilder = new PrintAttributes.Builder()
+                                            .setResolution(new PrintAttributes.Resolution("daftar_pdf_300dpi", "Daftar PDF 300 DPI", 300, 300));
+                                    if (!thermalJob) {
+                                        printBuilder.setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                                .setMinMargins(PrintAttributes.Margins.NO_MARGINS);
+                                    }
+                                    pm.print(safeName, adapter, printBuilder.build());
                                 }
                             } catch (Exception ignored) {}
                         }

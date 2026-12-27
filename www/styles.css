@@ -1854,3 +1854,9 @@ html[data-season="eid"] .gn-ticker-badge {
 body.tpl-compact .inv-extra-detail { display: none !important; }
 body.tpl-compact .inv-tafqeet-box { display: none !important; }
 body.tpl-detailed .inv-extra-detail { display: block !important; }
+
+/* __DAFTAR_V211_HIDE_CONFLICT_CONTROLS__ */
+[data-bn-header-controls], [data-bn-footer-controls],
+.bn-banner-controls, .rep-banner-box, #repA4LivePreview {
+  display: none !important;
+}

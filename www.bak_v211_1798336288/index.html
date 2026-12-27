@@ -1,0 +1,2860 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://localhost data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://api.telegram.org https://raw.githubusercontent.com https://api.github.com; frame-src 'none'; object-src 'none'; base-uri 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="دفتري" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>مكتب بذرة نجاح للخدمات والإستشارات الزراعية — دفتري</title>
+  <link rel="stylesheet" href="./styles.css" />
+
+  <style>
+    @keyframes gnPulse {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      60% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes gnBar {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    #gnSplash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at 50% 28%, #10324a 0%, #07111e 65%, #040912 100%);
+      color: #f8fafc;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 44px 22px 28px;
+      text-align: center;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #gnSplash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .gn-splash-logo {
+      width: 112px; height: 112px; border-radius: 28px; object-fit: cover;
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 0 36px rgba(56, 189, 248, 0.28), 0 12px 28px rgba(0, 0, 0, 0.45);
+      animation: gnPulse 0.8s ease-out forwards;
+    }
+    .gn-splash-bar-wrap {
+      width: 170px; height: 4px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); overflow: hidden; margin: 16px auto 0;
+    }
+    .gn-splash-bar {
+      height: 100%; background: linear-gradient(90deg, #14b8a6, #38bdf8);
+      animation: gnBar 2.2s ease-out forwards;
+    }
+    .gn-splash-card {
+      width: 100%; max-width: 340px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px; padding: 12px 14px;
+      backdrop-filter: blur(6px);
+      font-size: 12.5px; line-height: 1.7;
+    }
+  </style>
+  <script src="version.js"></script>
+</head>
+<body>
+
+  <div id="gnSplash" class="no-print">
+    <div style="font-size:12px;color:#94a3b8;letter-spacing:.3px;">دفتري — نظام حسابات المحلات والبقالات</div>
+    <div style="margin:auto 0;">
+      <img src="./logo.jpg" alt="جلاكسي تك" class="gn-splash-logo" />
+      <h1 style="margin:14px 0 4px;font-size:22px;font-weight:800;color:#fff;">جلاكسي تك | GALAXY -TEK</h1>
+      <div id="gnSplashGreet" style="font-size:15px;font-weight:700;color:#5eead4;margin-top:8px;">أهلاً بك</div>
+      <div id="gnSplashOccasion" style="font-size:12.5px;color:#fde68a;margin-top:4px;min-height:18px;"></div>
+      <div class="gn-splash-bar-wrap"><div class="gn-splash-bar"></div></div>
+      <button type="button" onclick="hideGnSplash()" style="margin-top:16px;background:rgba(20,184,166,0.18);color:#5eead4;border:1px solid rgba(94,234,212,0.4);border-radius:999px;padding:7px 20px;font-size:13px;font-weight:600;cursor:pointer;">
+        دخول الآن
+      </button>
+    </div>
+    <div class="gn-splash-card">
+      <div style="font-weight:700;color:#e2e8f0;margin-bottom:2px;">للدعم الفني والمقترحات</div>
+      <div style="color:#cbd5e1;">واتساب: <strong dir="ltr" style="color:#22c55e;">734579637</strong> • اتصال: <strong dir="ltr" style="color:#38bdf8;">783303489</strong></div>
+      <div style="color:#94a3b8;font-size:11.5px;">كود الجهاز: <span id="gnSplashDevId" dir="ltr" style="font-family:monospace;color:#f8fafc;">...</span></div>
+      <div style="color:#64748b;font-size:10.5px;margin-top:4px;">جميع الحقوق محفوظة © جلاكسي تك | GALAXY -TEK</div>
+    </div>
+  </div>
+  <script>
+    function hideGnSplash() {
+      var el = document.getElementById("gnSplash");
+      if (el) el.classList.add("hide");
+    }
+    (function () {
+      try {
+        var now = new Date();
+        var h = now.getHours();
+        var greet = "أهلاً بك في دفتري";
+        if (h >= 5 && h < 12) greet = "صباح الخير ☀️ — يوم موفق ومبارك";
+        else if (h >= 12 && h < 17) greet = "مساء الخير 🌤️ — مبيعات موفقة";
+        else if (h >= 17 && h < 21) greet = "مساء النور 🌆 — أهلاً بك في دفتر حساباتك";
+        else greet = "مساء الهدوء 🌙 — أهلاً بعودتك";
+        var gEl = document.getElementById("gnSplashGreet");
+        if (gEl) gEl.textContent = greet;
+
+        var occ = [];
+        if (now.getDay() === 5) occ.push("جمعة مباركة 🕌");
+        try {
+          var hijri = new Intl.DateTimeFormat("en-US-u-ca-islamic", { month: "numeric", day: "numeric" }).formatToParts(now);
+          var hm = Number((hijri.find(function (p) { return p.type === "month"; }) || {}).value || 0);
+          var hd = Number((hijri.find(function (p) { return p.type === "day"; }) || {}).value || 0);
+          if (hm === 9) occ.push("رمضان كريم 🌙");
+          else if (hm === 10 && hd <= 3) occ.push("عيد فطر مبارك 🎉");
+          else if (hm === 12 && hd >= 10 && hd <= 13) occ.push("عيد أضحى مبارك 🎊");
+          else if (hm === 1 && hd <= 2) occ.push("عام هجري سعيد ✨");
+        } catch (e) {}
+        var oEl = document.getElementById("gnSplashOccasion");
+        if (oEl && occ.length) oEl.textContent = occ.join(" • ");
+
+        try {
+          var raw = (window.DaftarNativeBridge && window.DaftarNativeBridge.loadDb) ? window.DaftarNativeBridge.loadDb() : localStorage.getItem("daftar_offline_db_v1");
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            var dev = parsed && parsed.settings && parsed.settings.device_id;
+            var dEl = document.getElementById("gnSplashDevId");
+            if (dev && dEl) dEl.textContent = dev;
+          }
+        } catch (e) {}
+      } catch (e) {}
+      setTimeout(hideGnSplash, 2600);
+    })();
+  </script>
+
+  <div id="offlineBanner" class="no-print" style="display:none;background:#b45309;color:#fff;text-align:center;padding:6px 12px;font-size:13px;font-weight:600;position:sticky;top:0;z-index:600;">
+    أنت حالياً دون اتصال بالسيرفر — تُعرض آخر بيانات محفوظة
+  </div>
+
+  <!-- LOGIN OVERLAY (shown only when auth lock is enabled) -->
+  <div id="loginOverlay" class="no-print" style="display:none;position:fixed;inset:0;z-index:9960;background:var(--bg);align-items:center;justify-content:center;padding:16px;">
+    <div class="card" style="width:100%;max-width:390px;text-align:center;">
+      <img src="./logo.jpg" alt="جلاكسي تك" style="width:68px;height:68px;border-radius:16px;object-fit:cover;margin-bottom:8px;border:2px solid var(--primary);" />
+      <h2 style="margin:0 0 4px;font-size:18px;" id="loginShopTitle">جلاكسي تك | GALAXY -TEK</h2>
+      <p class="text-muted" style="font-size:12.5px;margin:0 0 12px;">تسجيل الدخول — لجميع المستخدمين والمديرين</p>
+      <div class="form-grid" style="text-align:right;gap:10px;">
+        <div id="loginFirstRunHint" style="display:none;background:rgba(14,165,233,0.14);border:1px solid rgba(14,165,233,0.38);color:#7dd3fc;border-radius:8px;padding:7px 10px;font-size:11.5px;line-height:1.5;text-align:center;">
+          أول دخول للمدير: اسم المستخدم <strong dir="ltr">admin</strong> — كلمة المرور <strong dir="ltr">1234</strong><br/>(يمكنك تغييرها فوراً من قسم الإدارة والصلاحيات)
+        </div>
+        <div id="loginUserPickerWrap" style="display:none;">
+          <label class="label">اختيار سريع للمستخدم</label>
+          <select class="input" id="loginUserSelect" onchange="onLoginUserPicked(this.value)"></select>
+        </div>
+        <div>
+          <label class="label">اسم المستخدم أو الاسم الظاهر</label>
+          <input class="input" id="loginUser" placeholder="مثال: admin أو احمد" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('loginPin').focus()" />
+        </div>
+        <div>
+          <label class="label">كلمة المرور / رمز الدخول (PIN)</label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input class="input" type="password" inputmode="text" id="loginPin" placeholder="أدخل كلمة المرور أو الرمز" autocomplete="current-password" style="flex:1;" onkeydown="if(event.key==='Enter')doLogin()" />
+            <button type="button" class="btn btn-secondary btn-sm" onclick="const i=document.getElementById('loginPin');i.type=i.type==='password'?'text':'password'">👁️</button>
+          </div>
+        </div>
+        <div id="loginErrorBox" style="display:none;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#ef4444;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;text-align:center;"></div>
+        <button type="button" class="btn btn-primary" onclick="doLogin()" style="width:100%;min-height:44px;font-weight:800;">🔐 دخول إلى النظام</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="forgotUserPinWithManager()" style="width:100%;">🔑 نسيت كلمة المرور؟ (إعادة تعيين برمز المدير)</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="loginCancelBtn" onclick="document.getElementById('loginOverlay').style.display='none'" style="display:none;width:100%;">↩️ رجوع / إلغاء</button>
+      </div>
+      <div class="text-muted" style="font-size:10.5px;margin-top:12px;">جميع الحقوق محفوظة © جلاكسي تك | GALAXY -TEK — تطوير: 783303489</div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop no-print" onclick="closeSidebar()"></div>
+
+    <!-- Unified Sidebar / Mobile Drawer -->
+    <aside class="sidebar no-print" id="appSidebar">
+      <div class="sidebar-top-brand">
+        <div class="brand">
+          <img src="./logo.jpg" alt="شعار المحل" class="brand-logo-img" id="sidebarShopLogo" />
+          <div style="min-width:0;flex:1;">
+            <div class="brand-title" id="sidebarShopName">دفتري</div>
+            <div class="brand-sub" id="sidebarOwnerName">حسابات المحلات والبقالات</div>
+          </div>
+        </div>
+        <button type="button" class="sidebar-close-btn" onclick="closeSidebar()" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="sidebar-section-label">القائمة الرئيسية</div>
+        <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard');closeSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9"/><path d="M9 21V9h6v12"/></svg>
+          <span>الرئيسية</span>
+        </button>
+        <button class="nav-item" data-view="parties" onclick="switchView('parties');closeSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>العملاء والموردين</span>
+        </button>
+        <button class="nav-item" data-view="invoices" onclick="switchView('invoices');closeSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>الفواتير</span>
+        </button>
+        <button class="nav-item" data-view="transactions" onclick="switchView('transactions');closeSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>التحصيل والسندات</span>
+        </button>
+        <button class="nav-item" data-view="cashbox" onclick="switchView('cashbox');closeSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+          <span>الصندوق والمصروفات</span>
+        </button>
+        <button class="nav-item" data-view="reports" onclick="switchView('reports');closeSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>التقارير والتحصيل</span>
+        </button>
+        <button class="nav-item" data-view="products" onclick="openInventoryHub('items');closeSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span>المخازن والأصناف والمشتريات والجرد</span>
+        </button>
+        <button class="nav-item" type="button" onclick="openDaftarHrHub('dashboard');closeSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+          <span>الموارد البشرية (HR)</span>
+        </button>
+
+        <details class="sb-acc">
+          <summary>⚡ البيع والتحصيل السريع</summary>
+          <div class="sidebar-tools-grid">
+            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openPosModal()">🛒 نقطة بيع (POS)</button>
+            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openFastCollectModal()">⚡ تحصيل سريع</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openReturnsModal()">↩️ مرتجع سريع</button>
+            <button data-sb-key="quotations" type="button" class="sb-tool-btn" onclick="closeSidebar();openQuotationsModal()">📝 عروض الأسعار</button>
+          </div>
+        </details>
+
+        <details class="sb-acc">
+          <summary>🔔 المتابعة والديون والمخزون</summary>
+          <div class="sidebar-tools-grid">
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openDebtRemindersModal()">⏰ تذكير الديون</button>
+            <button type="button" class="sb-tool-btn danger" id="btnDebtAlerts" onclick="closeSidebar();openDebtAlertsModal()">⚠️ الديون المرتفعة</button>
+            <button type="button" class="sb-tool-btn warning" id="btnLowStockAlerts" onclick="closeSidebar();openLowStockModal()">📦 نقص المخزون</button>
+            <button data-sb-key="installments" type="button" class="sb-tool-btn" id="btnInstallments" onclick="closeSidebar();openInstallmentsModal()">📅 الأقساط</button>
+            <button data-sb-key="supplier_bills" type="button" class="sb-tool-btn" id="btnSupplierBills" onclick="closeSidebar();openSupplierBillsModal()">🚚 التزامات الموردين</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openReceiptsGalleryModal()">📎 صور السندات</button>
+          </div>
+        </details>
+
+        <details class="sb-acc">
+          <summary>🧾 الورديات والإقفال والتقارير</summary>
+          <div class="sidebar-tools-grid">
+            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openCashierShiftModal()">🧾 وردية الكاشير والترحيل</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openUserCashboxesModal()">💼 صناديق المستخدمين</button>
+            <button type="button" class="sb-tool-btn warning" onclick="closeSidebar();openNightAuditModal()">🌙 المدقق الليلي (Night Audit)</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openDailyCloseSummaryModal()">📋 ملخص الإقفال اليومي</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openMonthlyCloseModal()">📆 الإغلاق الشهري</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openZReport()">📊 Z-Report</button>
+            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openReportsCenterModal()">🖨️ مركز التقارير</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openAccordionReportsModal()">📑 التقارير الشاملة (أكورديون)</button>
+            <button data-sb-key="top_products" type="button" class="sb-tool-btn" onclick="closeSidebar();openTopProductsModal()">🏆 الأكثر مبيعاً</button>
+            <button type="button" class="sb-tool-btn success" onclick="closeSidebar();sendZReportTelegram()">✈️ إرسال لتيليجرام</button>
+            <button data-sb-key="bt_printer" type="button" class="sb-tool-btn" onclick="closeSidebar();openBtPrinterModal()">📡 طابعة بلوتوث</button>
+          </div>
+        </details>
+
+        <details class="sb-acc">
+          <summary>🧰 إضافات وأدوات</summary>
+          <div class="sidebar-tools-grid">
+            <button data-sb-key="network_cards" type="button" class="sb-tool-btn" onclick="closeSidebar();openNetworkCardsModal()">📶 كروت الشبكات</button>
+            <button data-sb-key="distributors" type="button" class="sb-tool-btn" onclick="closeSidebar();openDistributorsModal()">🤝 الموزّعون</button>
+            <button data-sb-key="warehouses" type="button" class="sb-tool-btn" onclick="closeSidebar();openWarehousesModal()">🏭 المخازن</button>
+            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openStockAuditModal()">📋 الجرد والتسويات</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openBarcodeGeneratorModal()">🏷️ توليد باركود</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openCustomizeSidebarModal()">🎛️ تخصيص القائمة</button>
+          </div>
+        </details>
+
+        <details class="sb-acc">
+          <summary>ℹ️ المساعدة والنظام</summary>
+          <div class="sidebar-tools-grid">
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openSwitchUserLogin()">🔑 تبديل المستخدم</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();exportSqliteDb()">💾 حفظ DB</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();document.getElementById('sqliteImportInput').click()">📂 استيراد DB</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();checkForAppUpdate(true)">🔄 فحص التحديث</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openTutorialModal()">🎓 دليل الاستخدام</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openAboutGalaxyModal()">ℹ️ عن دفتري</button>
+          </div>
+        </details>
+        <input type="file" id="sqliteImportInput" accept=".db,.sqlite,.sqlite3" style="display:none;" onchange="handleSqliteDbImport(event)" />
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-version" id="sidebarVersionBadge">الإصدار v1.44</div>
+        <div class="sidebar-powered">جلاكسي تك | GALAXY -TEK</div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <!-- Top Bar -->
+      <header class="topbar no-print">
+        <div class="topbar-title-wrap">
+          <button type="button" class="icon-btn sidebar-toggle-btn" onclick="toggleSidebar()" title="القائمة الجانبية" aria-label="القائمة">☰</button>
+          <img src="./logo.jpg" alt="جلاكسي تك" class="topbar-logo-img" id="topbarShopLogo" />
+          <h1 id="pageTitle">الرئيسية</h1>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="gnAlertsBtn" title="مركز التنبيهات الذكية" onclick="openSmartAlertsCenter()" style="position:relative;">🔔<span id="gnAlertsBadge" style="display:none;position:absolute;top:-3px;right:-3px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:999px;line-height:17px;text-align:center;padding:0 4px;border:1.5px solid var(--bg,#0b1628);">0</span></button>
+          <button class="icon-btn" title="الوضع الليلي" onclick="toggleTheme()" id="themeBtn">🌙</button>
+          <button class="icon-btn" id="logoutBtn" title="تسجيل الخروج" style="display:none;" onclick="doLogout()">🚪</button>
+          <button class="icon-btn" title="الإعدادات" onclick="switchView('settings')">⚙️</button>
+        </div>
+      </header>
+      <div id="gnTickerBar" class="gn-ticker-bar no-print" onclick="updateTickerAndSeason(true)" title="اضغط لتحديث الرسالة">
+        <span class="gn-ticker-badge" id="gnTickerBadge">✨ دفتري</span>
+        <div class="gn-ticker-viewport">
+          <div class="gn-ticker-track" id="gnTickerText">أهلاً بك في دفتري — جلاكسي تك | GALAXY -TEK</div>
+        </div>
+      </div>
+
+      <main class="content">
+        <!-- 1. DASHBOARD -->
+        <section id="view-dashboard" class="view active">
+          <div class="card" id="activeUserBanner" style="margin-bottom:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-right:4px solid var(--primary);">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span style="font-size:20px;">👤</span>
+              <div style="min-width:0;">
+                <div style="font-size:13.5px;font-weight:800;" id="aubName">المالك (مدير عام)</div>
+                <div class="text-muted" style="font-size:11.5px;font-weight:600;" id="aubShiftInfo">لا توجد وردية مفتوحة حالياً</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-warning btn-sm" onclick="openNightAuditModal()">🌙 المدقق الليلي</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openCashierShiftModal()">🧾 الوردية</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openSwitchUserLogin()">🔑 تبديل</button>
+            </div>
+          </div>
+          
+          <!-- v74-PRO: Clean Icon-Only Sub-Page Navigation (No Text Clutter) -->
+          <div id="dashSubNav" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px;padding:6px;background:var(--surface,#0f1d30);border:1px solid var(--border,#334155);border-radius:12px;">
+            <button type="button" data-dpage="customers" onclick="switchDashPage('customers')" title="العملاء" aria-label="العملاء" style="height:40px;border-radius:9px;border:1px solid var(--primary,#0ea5a4);background:rgba(14,165,164,0.22);color:var(--primary,#38bdf8);font-size:19px;cursor:pointer;display:grid;place-items:center;">👥</button>
+            <button type="button" data-dpage="overview" onclick="switchDashPage('overview')" title="الداشبورد" aria-label="الداشبورد" style="height:40px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:19px;cursor:pointer;display:grid;place-items:center;">📊</button>
+            <button type="button" data-dpage="fx" onclick="switchDashPage('fx')" title="العملات وأسعار الصرف" aria-label="العملات وأسعار الصرف" style="height:40px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:19px;cursor:pointer;display:grid;place-items:center;">💱</button>
+            <button type="button" data-dpage="analytics" onclick="switchDashPage('analytics')" title="التحليلات البيانية" aria-label="التحليلات البيانية" style="height:40px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:19px;cursor:pointer;display:grid;place-items:center;">📈</button>
+            <button type="button" data-dpage="tools" onclick="switchDashPage('tools')" title="الأدوات السريعة" aria-label="الأدوات السريعة" style="height:40px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:19px;cursor:pointer;display:grid;place-items:center;">🧰</button>
+          </div>
+
+          <!-- Page 1: Customers (Default) -->
+          <div id="dashPage-customers" style="display:block;">
+            <div class="card" id="dashCustomersPanel" style="margin-bottom:10px;padding:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div style="font-weight:800;font-size:15px;">👥 العملاء <span class="text-muted" style="font-size:11px;font-weight:600;">(تصاعدياً حسب آخر تعديل)</span></div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openPartyModal(null)">➕ عميل جديد</button>
+                
+              </div>
+            </div>
+            <input id="dashCustSearch" type="search" class="input" placeholder="ابحث بالاسم أو رقم الهاتف..." oninput="renderDashCustomers()" style="margin-bottom:8px;" />
+            <div id="dashCustFilterBar" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+              <button type="button" class="btn btn-primary btn-sm" data-cfilter="all" onclick="setDashCustFilter('all', this)">الكل</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-cfilter="debit" onclick="setDashCustFilter('debit', this)">عليهم مبالغ</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-cfilter="credit" onclick="setDashCustFilter('credit', this)">لهم رصيد</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-cfilter="zero" onclick="setDashCustFilter('zero', this)">خالص</button>
+            </div>
+            <div id="dashCustomersList" style="display:flex;flex-direction:column;gap:7px;"></div>
+          </div>
+          </div>
+
+          <!-- Page 2: Dashboard Overview -->
+          <div id="dashPage-overview" style="display:none;">
+            <div class="card cal-bar-card" id="dashboardCalBar">
+            <div class="cal-bar-dates">
+              <div class="cal-live-clock" id="liveClockDisplay">--:--:--</div>
+              <div class="cal-dates-stack">
+                <div class="cal-date-main" id="liveDateGreg">--/--/----</div>
+                <div class="cal-date-sub" id="liveDateHijri">-- / -- / ---- هـ</div>
+              </div>
+            </div>
+            <div class="cal-bar-controls">
+              <select class="input cal-select" id="calModeSelect" onchange="saveDatePrefs()" title="نوع تاريخ الفواتير">
+                <option value="gregorian">📅 ميلادي (English)</option>
+                <option value="hijri">🌙 هجري (أم القرى)</option>
+                <option value="both">📆 مزدوج (هجري + ميلادي)</option>
+              </select>
+              <select class="input cal-select" id="timeFmtSelect" onchange="saveDatePrefs()" title="تنسيق الوقت">
+                <option value="12">🕐 12 ساعة (ص/م)</option>
+                <option value="24">🕓 24 ساعة</option>
+              </select>
+            </div>
+          </div>
+            <div class="kpi-grid">
+            <div class="kpi-card credit">
+              <div class="kpi-label">إجمالي لنا (ديون العملاء)</div>
+              <div class="kpi-value text-credit" id="kpiReceivable">0</div>
+              <div class="kpi-sub" id="kpiDebtorsSub">0 عميل عليه رصيد</div>
+            </div>
+            <div class="kpi-card debit">
+              <div class="kpi-label">إجمالي علينا (للموردين)</div>
+              <div class="kpi-value text-debit" id="kpiPayable">0</div>
+              <div class="kpi-sub" id="kpiCreditorsSub">0 مورد له رصيد</div>
+            </div>
+            <div class="kpi-card primary">
+              <div class="kpi-label">مبيعات اليوم</div>
+              <div class="kpi-value" id="kpiTodaySales">0</div>
+              <div class="kpi-sub" id="kpiTodayPurchases">مشتريات: 0</div>
+            </div>
+            <div class="kpi-card warning">
+              <div class="kpi-label">تحصيلات اليوم</div>
+              <div class="kpi-value" id="kpiTodayCollections">0</div>
+              <div class="kpi-sub" id="kpiTodayPayments">مدفوعات: 0</div>
+            </div>
+          </div>
+            <div class="card" id="lowStockCard" style="display:none;border-right:4px solid var(--warning);">
+            <div class="card-header">
+              <h2 class="card-title">⚠️ تنبيهات المخزون المنخفض</h2>
+              <button class="btn btn-secondary btn-sm" onclick="switchView('products')">إدارة الأصناف</button>
+            </div>
+            <div id="lowStockList"></div>
+          </div>
+          </div>
+
+          <!-- Page 3: Currencies & FX Rates (Gulf + Arab + European) -->
+          <div id="dashPage-fx" style="display:none;">
+            <div class="card" id="fxConverterBox" style="margin-bottom:10px;padding:14px;border-right:3px solid var(--primary,#0ea5a4);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <div style="font-weight:800;font-size:14.5px;">🧮 محوّل العملات الفوري</div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="swapFxConv()" title="تبديل العملتين" style="font-weight:800;">⇄ تبديل</button>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label class="label" style="margin-bottom:4px;">المبلغ المراد تحويله</label>
+                <input id="fxConvAmt" type="number" inputmode="decimal" step="0.01" class="input" value="100" oninput="calcFxConvert()" placeholder="أدخل المبلغ..." style="font-size:16px;font-weight:800;text-align:center;" />
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+                <div>
+                  <label class="label" style="margin-bottom:4px;">من عملة</label>
+                  <select id="fxConvFrom" class="select" onchange="calcFxConvert()"></select>
+                </div>
+                <div>
+                  <label class="label" style="margin-bottom:4px;">إلى عملة</label>
+                  <select id="fxConvTo" class="select" onchange="calcFxConvert()"></select>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:10px 12px;">
+                <div style="min-width:0;">
+                  <div class="text-muted" style="font-size:10.5px;">الناتج بعد التحويل</div>
+                  <strong id="fxConvResult" style="font-size:16.5px;color:var(--primary,#0ea5a4);display:block;direction:ltr;text-align:right;">—</strong>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="copyFxConvResult()">📋 نسخ</button>
+              </div>
+            </div>
+            <div class="card fx-card" id="fxRatesCard">
+            <div class="card-header" style="flex-wrap:wrap;gap:6px;">
+              <div>
+                <h2 class="card-title">💱 صرف العملات (صنعاء / عدن / العالمي)</h2>
+                <div class="text-muted" id="fxUpdatedText" style="font-size:11px;">يتحدث السعر العالمي تلقائياً عند توفر الإنترنت</div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="fx-status-pill" id="fxStatusBadge">محلي</span>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="loadFxRates(true)">🔄 تحديث</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleFxEditBox()">✏️</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="fx-table">
+                <thead>
+                  <tr>
+                    <th>العملة</th>
+                    <th>صنعاء (ر.ي)</th>
+                    <th>عدن (ر.ي)</th>
+                    <th>العالمي (ر.ي)</th>
+                  </tr>
+                </thead>
+                <tbody id="fxRatesTbody"></tbody>
+              </table>
+            </div>
+            <div class="fx-calc-row">
+              <input type="number" class="input" id="fxCalcAmount" value="100" min="0" step="any" oninput="calcFxQuick()" placeholder="المبلغ" />
+              <select class="input" id="fxCalcCurr" onchange="calcFxQuick()">
+                <option value="USD">دولار (USD)</option>
+                <option value="SAR">سعودي (SAR)</option>
+                <option value="EUR">يورو (EUR)</option>
+              </select>
+              <select class="input" id="fxCalcMarket" onchange="calcFxQuick()">
+                <option value="sanaa">سعر صنعاء</option>
+                <option value="aden">سعر عدن</option>
+                <option value="global">السعر العالمي</option>
+              </select>
+              <div class="fx-calc-result" id="fxCalcResult">0 ر.ي</div>
+            </div>
+            <div id="fxEditBox" class="fx-edit-box" style="display:none;">
+              <div class="text-muted" style="font-size:11.5px;margin-bottom:6px;">تعديل وحفظ أسعار السوق المحلية (صنعاء وعدن) لاستخدامها بدون إنترنت:</div>
+              <div class="fx-edit-grid">
+                <label>دولار صنعاء <input type="number" class="input" id="fxInSanaaUsd" step="any" /></label>
+                <label>دولار عدن <input type="number" class="input" id="fxInAdenUsd" step="any" /></label>
+                <label>سعودي صنعاء <input type="number" class="input" id="fxInSanaaSar" step="any" /></label>
+                <label>سعودي عدن <input type="number" class="input" id="fxInAdenSar" step="any" /></label>
+                <label>يورو صنعاء <input type="number" class="input" id="fxInSanaaEur" step="any" /></label>
+                <label>يورو عدن <input type="number" class="input" id="fxInAdenEur" step="any" /></label>
+              </div>
+              <div style="display:flex;gap:6px;margin-top:8px;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="saveCustomLocalFx()">💾 حفظ الأسعار</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleFxEditBox()">إغلاق</button>
+              </div>
+            </div>
+            <div class="text-muted" style="font-size:10.5px;margin-top:6px;">* السعر العالمي يُجلب مباشرة من الإنترنت عند الاتصال؛ أسعار صنعاء وعدن محفوظة محلياً وقابلة للتعديل يومياً.</div>
+          </div>
+          </div>
+
+          <!-- Page 4: Analytics & Charts -->
+          <div id="dashPage-analytics" style="display:none;">
+            <div class="analytics-grid">
+            <div class="card analytics-card">
+              <div class="card-header">
+                <h2 class="card-title">📈 حركة آخر 7 أيام</h2>
+                <span class="badge" id="chartPeakBadge" style="font-size:11px;">ذروة: 0</span>
+              </div>
+              <div class="chart-wrap" id="dashboardChart"></div>
+              <div class="chart-legend">
+                <span><span class="dot" style="background:var(--primary)"></span>المبيعات</span>
+                <span><span class="dot" style="background:var(--credit)"></span>التحصيلات</span>
+              </div>
+            </div>
+
+            <div class="card analytics-card">
+              <div class="card-header">
+                <h2 class="card-title">🎯 توزيع الديون والموقف المالي</h2>
+              </div>
+              <div class="donut-wrap" id="analyticsDonut"></div>
+              <div id="analyticsBreakdown" class="breakdown-bars"></div>
+            </div>
+          </div>
+            <div class="card analytics-insights-card">
+            <div class="card-header">
+              <h2 class="card-title">💡 مؤشرات وتحليل الأداء الذكي</h2>
+            </div>
+            <div class="metrics-strip" id="smartMetricsStrip"></div>
+            <div class="insights-list" id="smartInsightsBox"></div>
+          </div>
+          </div>
+
+          <!-- Page 5: Quick Tools -->
+          <div id="dashPage-tools" style="display:none;">
+            <div class="card" id="v77SmartToolsCard" style="margin-top:10px;padding:12px;">
+              <div style="font-weight:800;font-size:14px;margin-bottom:8px;">🚀 أدوات v80-PRO السريعة</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openFastCollectModal()">⚡ وضع التحصيل السريع</button>
+                <button type="button" class="btn btn-warning btn-sm" onclick="openSmartAlertsCenter()">🔔 مركز التنبيهات <span id="toolsAlertsCount"></span></button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openLiveBarcodeScanner('pos')">📷 ماسح باركود مباشر</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openMonthlyCloseModal()">📆 الإغلاق الشهري</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openPrintPaperModal()">🖨️ مقاس الطباعة</button>
+              </div>
+              <div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--muted,#94a3b8);">أدوات المتابعة اليومية</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+                <button type="button" class="btn btn-whatsapp btn-sm" onclick="openDebtRemindersModal()">⏰ تذكير الديون</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openDailyCloseSummaryModal()">🧾 الإقفال اليومي</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openReceiptsGalleryModal()">📎 صور السندات</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openPrintPaperModal()">🖨️ نموذج الطباعة</button>
+              </div>
+            </div>
+            
+            <div class="card dash-action-bar" id="dashLegacyActions">
+            <div class="dash-action-head">
+              <div>
+                <div style="font-weight:800;font-size:14px;">لوحة المتابعة السريعة</div>
+                <div class="text-muted" style="font-size:11.5px;">كل الأدوات والتقارير والـ DB متوفرة داخل القائمة الجانبية (☰)</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="toggleSidebar()">☰ القائمة والأدوات</button>
+            </div>
+            <div class="tight-btn-grid">
+              <button type="button" class="btn btn-primary btn-sm" onclick="openPosModal()">🛒 نقطة بيع</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openZReport()">📊 Z-Report</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openReportsCenterModal()">🖨️ التقارير</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportSqliteDb()">💾 حفظ DB</button>
+            </div>
+          </div>
+          </div>
+        </section>
+
+        <!-- 2. PARTIES -->
+        <section id="view-parties" class="view">
+          <div class="toolbar">
+            <div class="search-row">
+              <input class="input" id="partySearch" placeholder="ابحث بالاسم أو الهاتف..." oninput="loadParties()" />
+              <button class="btn btn-primary" onclick="openPartyModal()">+ جديد</button>
+            </div>
+            <div class="chips" id="partyFilterChips">
+              <button class="chip active" onclick="setPartyFilter(this,'all','all')">الكل</button>
+              <button class="chip" onclick="setPartyFilter(this,'customer','all')">العملاء</button>
+              <button class="chip" onclick="setPartyFilter(this,'supplier','all')">الموردين</button>
+              <button class="chip" onclick="setPartyFilter(this,'all','debit')">عليهم رصيد</button>
+              <button class="chip" onclick="setPartyFilter(this,'all','credit')">لهم رصيد</button>
+            </div>
+          </div>
+          <div class="list-grid" id="partiesList"></div>
+        </section>
+
+        <!-- 3. INVOICES -->
+        <section id="view-invoices" class="view">
+          <div class="toolbar">
+            <div class="search-row">
+              <input class="input" id="invSearch" placeholder="رقم الفاتورة أو الاسم..." oninput="loadInvoices()" />
+              <button class="btn btn-primary" onclick="openInvoiceModal('sale')">+ بيع</button>
+              <button class="btn btn-secondary" onclick="openInvoiceModal('purchase')">+ شراء</button>
+            </div>
+            <div class="chips" id="invFilterChips">
+              <button class="chip active" onclick="setInvFilter(this,'all','all')">الكل</button>
+              <button class="chip" onclick="setInvFilter(this,'sale','all')">فواتير البيع</button>
+              <button class="chip" onclick="setInvFilter(this,'purchase','all')">فواتير الشراء</button>
+              <button class="chip" onclick="setInvFilter(this,'sale_return','all')">مرتجع بيع</button>
+              <button class="chip" onclick="setInvFilter(this,'purchase_return','all')">مرتجع شراء</button>
+              <button class="chip" onclick="setInvFilter(this,'all','credit')">آجلة</button>
+              <button class="chip" onclick="setInvFilter(this,'all','partial')">مدفوعة جزئياً</button>
+            </div>
+          </div>
+          <div class="card" style="padding:8px;">
+            <div class="table-wrap" id="invoicesTable"></div>
+          </div>
+        </section>
+
+        <!-- 4. TRANSACTIONS -->
+        <section id="view-transactions" class="view">
+          <div class="toolbar">
+            <div class="search-row">
+              <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <input class="input" id="txVerifyIdInput" inputmode="numeric" placeholder="تحقق برقم السند (مثال: 464 أو TX-#464)..." style="flex:1;" onkeydown="if(event.key==='Enter')verifyTransactionByNo()" />
+              <button type="button" class="btn btn-primary btn-sm" onclick="verifyTransactionByNo()">🔎 تحقق / فتح</button>
+            </div>
+            <input class="input" id="txSearch" placeholder="بحث في السندات والقيود..." oninput="loadTransactions()" />
+              <button class="btn btn-success" onclick="openTxModal('collection')">تحصيل</button>
+              <button class="btn btn-primary" onclick="openTxModal('debit')">قيد جديد</button>
+            </div>
+            <div class="chips" id="txFilterChips">
+              <button class="chip active" onclick="setTxFilter(this,'all')">الكل</button>
+              <button class="chip" onclick="setTxFilter(this,'collection')">تحصيل (قبض)</button>
+              <button class="chip" onclick="setTxFilter(this,'payment')">سداد (صرف)</button>
+              <button class="chip" onclick="setTxFilter(this,'debit')">مدين (عليه)</button>
+              <button class="chip" onclick="setTxFilter(this,'credit')">دائن (له)</button>
+            </div>
+          </div>
+          <div class="card" style="padding:8px;">
+            <div class="table-wrap" id="transactionsTable"></div>
+          </div>
+        </section>
+
+        <!-- 5. PRODUCTS -->
+        <section id="view-products" class="view">
+          <div class="toolbar">
+            <div class="search-row">
+              <input class="input" id="prodSearch" placeholder="ابحث عن صنف..." oninput="loadProducts()" />
+              <button class="btn btn-primary" onclick="openProductModal()">+ صنف جديد</button>
+              <button class="btn btn-secondary" type="button" onclick="openInventoryHub('items')">📦 المشتريات والجرد والتقارير</button>
+            </div>
+          </div>
+          <div class="card" style="padding:8px;">
+            <div class="table-wrap" id="productsTable"></div>
+          </div>
+        </section>
+
+        
+        <!-- 5b. CASHBOX & EXPENSES -->
+        <section id="view-cashbox" class="view">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">🏦 إغلاق الصندوق والوردية اليومية</h2>
+              <input class="input" type="date" id="cashboxDate" style="max-width:170px;" onchange="loadCashbox()" />
+            </div>
+            <div class="kpi-grid" id="cashboxGrid">
+              <div class="kpi-card credit">
+                <div class="kpi-label">إجمالي الداخل (مبيعات كاش + تحصيل)</div>
+                <div class="kpi-value text-credit" id="cbIn">0</div>
+                <div class="kpi-sub" id="cbInSub">تحصيلات: 0</div>
+              </div>
+              <div class="kpi-card debit">
+                <div class="kpi-label">إجمالي الخارج (سداد + مصروفات + مرتجع)</div>
+                <div class="kpi-value text-debit" id="cbOut">0</div>
+                <div class="kpi-sub" id="cbOutSub">مصروفات: 0</div>
+              </div>
+              <div class="kpi-card primary">
+                <div class="kpi-label">صافي الكاش المتوقع في الدرج</div>
+                <div class="kpi-value" id="cbNet">0</div>
+                <div class="kpi-sub">الداخل - الخارج</div>
+              </div>
+              <div class="kpi-card warning">
+                <div class="kpi-label">إجمالي مبيعات اليوم (كاش + آجل)</div>
+                <div class="kpi-value" id="cbSales">0</div>
+                <div class="kpi-sub" id="cbReturnsSub">مرتجعات مستردة: 0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-row">
+              <input class="input" id="expSearch" placeholder="ابحث في المصروفات..." oninput="loadExpenses()" />
+              <button class="btn btn-primary" onclick="openExpenseModal()">+ مصروف جديد</button>
+            </div>
+          </div>
+          <div class="card" style="padding:8px;">
+            <div class="table-wrap" id="expensesTable"></div>
+          </div>
+        </section>
+
+        
+        <!-- 5c. REPORTS & AGING -->
+        <section id="view-reports" class="view">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">📊 تقرير الأرباح والخسائر</h2>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <input class="input" type="date" id="pnlFrom" style="max-width:155px;" />
+                <input class="input" type="date" id="pnlTo" style="max-width:155px;" />
+                <button class="btn btn-primary btn-sm" onclick="loadPnl()">عرض</button>
+                <button class="btn btn-secondary btn-sm" onclick="openPnlPdf()">📥 تصدير PDF</button>
+              </div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-card primary">
+                <div class="kpi-label">صافي المبيعات</div>
+                <div class="kpi-value" id="pnlSales">0</div>
+                <div class="kpi-sub" id="pnlReturnsSub">مرتجعات: 0</div>
+              </div>
+              <div class="kpi-card warning">
+                <div class="kpi-label">تكلفة البضاعة المباعة</div>
+                <div class="kpi-value" id="pnlCogs">0</div>
+                <div class="kpi-sub" id="pnlGrossSub">مجمل الربح: 0</div>
+              </div>
+              <div class="kpi-card debit">
+                <div class="kpi-label">إجمالي المصروفات</div>
+                <div class="kpi-value text-debit" id="pnlExp">0</div>
+                <div class="kpi-sub" id="pnlPurSub">المشتريات: 0</div>
+              </div>
+              <div class="kpi-card credit">
+                <div class="kpi-label">صافي الربح / الخسارة</div>
+                <div class="kpi-value" id="pnlNet">0</div>
+                <div class="kpi-sub" id="pnlCollSub">التحصيلات: 0</div>
+              </div>
+            </div>
+            <div class="table-wrap" id="pnlCatsTable"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">⏰ أعمار الديون وتنبيهات التحصيل</h2>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-whatsapp btn-sm" onclick="sendBulkWaReminders()">تذكير جماعي عبر واتساب</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="typeof printAgingReport === 'function' ? printAgingReport() : window.print()">📥 تصدير PDF</button>
+              </div>
+            </div>
+            <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));">
+              <div class="kpi-card credit">
+                <div class="kpi-label">0–7 أيام (حديث)</div>
+                <div class="kpi-value" id="ag0_7">0</div>
+                <div class="kpi-sub" id="agC0_7">0 عميل</div>
+              </div>
+              <div class="kpi-card warning">
+                <div class="kpi-label">8–30 يوماً (متأخر)</div>
+                <div class="kpi-value" id="ag8_30">0</div>
+                <div class="kpi-sub" id="agC8_30">0 عميل</div>
+              </div>
+              <div class="kpi-card debit">
+                <div class="kpi-label">أكثر من 30 يوماً</div>
+                <div class="kpi-value text-debit" id="ag30">0</div>
+                <div class="kpi-sub" id="agC30">0 عميل</div>
+              </div>
+            </div>
+            <div class="table-wrap" id="agingTable"></div>
+          </div>
+        </section>
+
+        <!-- 6. SETTINGS & BACKUPS -->
+        <section id="view-settings" class="view">
+          
+          <!-- v79-PRO: Clean Settings Sub-Page Navigation (6 Isolated Pages) -->
+          <div id="settingsSubNav" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:12px;padding:6px;background:var(--surface,#0f1d30);border:1px solid var(--border,#334155);border-radius:12px;position:sticky;top:0;z-index:10;">
+            <button type="button" data-spage="shop" onclick="switchSettingsPage('shop')" title="المتجر والمظهر" style="height:44px;border-radius:9px;border:1px solid var(--primary,#0ea5a4);background:rgba(14,165,164,0.22);color:var(--primary,#38bdf8);font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;"><span>🏪</span><span style="font-size:9px;font-weight:700;">المتجر</span></button>
+            <button type="button" data-spage="backup" onclick="switchSettingsPage('backup')" title="النسخ الاحتياطي" style="height:44px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;"><span>💾</span><span style="font-size:9px;font-weight:700;">النسخ</span></button>
+            <button type="button" data-spage="currencies" onclick="switchSettingsPage('currencies')" title="العملات" style="height:44px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;"><span>💱</span><span style="font-size:9px;font-weight:700;">العملات</span></button>
+            <button type="button" data-spage="security" onclick="switchSettingsPage('security')" title="الأمان والتدقيق" style="height:44px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;"><span>🔐</span><span style="font-size:9px;font-weight:700;">الأمان</span></button>
+            <button type="button" data-spage="license" onclick="switchSettingsPage('license')" title="الترخيص" style="height:44px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;"><span>🔑</span><span style="font-size:9px;font-weight:700;">الترخيص</span></button>
+            <button type="button" data-spage="about" onclick="switchSettingsPage('about')" title="عن التطبيق" style="height:44px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;"><span>ℹ️</span><span style="font-size:9px;font-weight:700;">حول</span></button>
+          </div>
+
+          <div id="setPage-shop" style="display:block;">
+            <div class="card">
+            <h2 class="card-title" style="margin-bottom:14px;">بيانات المحل ومستخدم الدفتر</h2>
+            <div class="form-grid">
+              <div class="form-row-2">
+                <div>
+                  <label class="label">اسم المحل / البقالة</label>
+                  <input class="input" id="setShopName" />
+                </div>
+                <div>
+                  <label class="label">العملة</label>
+                  <input class="input" id="setCurrency" placeholder="ر.ي" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div>
+                  <label class="label">اسم مستخدم الدفتر / المالك</label>
+                  <input class="input" id="setOwnerName" placeholder="الاسم الكامل" />
+                </div>
+                <div>
+                  <label class="label">جوال المستخدم</label>
+                  <input class="input" id="setOwnerPhone" placeholder="77xxxxxxx" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div>
+                  <label class="label">البريد الإلكتروني للمستخدم</label>
+                  <input class="input" type="email" id="setOwnerEmail" placeholder="name@example.com" />
+                </div>
+                <div>
+                  <label class="label">هاتف المحل (يظهر بالفاتورة)</label>
+                  <input class="input" id="setPhone" />
+                </div>
+              </div>
+              <div>
+                <label class="label">العنوان</label>
+                <input class="input" id="setAddress" />
+              </div>
+              <div>
+                <label class="label">تذييل الفاتورة والسند</label>
+                <input class="input" id="setFooter" />
+              </div>
+            </div>
+          </div>
+<div class="card" style="margin-bottom:12px;">
+            <h2 class="card-title" style="margin-bottom:10px;">✨ المظهر، شريط المناسبات، والمؤثرات</h2>
+            <div class="form-grid">
+              <div>
+                <label class="label">🌍 مفتاح الدولة الافتراضي (للواتساب)</label>
+                <select class="input" id="prefCountryCode" onchange="saveCountryCode(this.value)">
+                  <option value="967">🇾🇪 اليمن (+967)</option>
+                  <option value="966">🇸🇦 السعودية (+966)</option>
+                  <option value="971">🇦🇪 الإمارات (+971)</option>
+                  <option value="968">🇴🇲 عُمان (+968)</option>
+                  <option value="974">🇶🇦 قطر (+974)</option>
+                  <option value="965">🇰🇼 الكويت (+965)</option>
+                  <option value="973">🇧🇭 البحرين (+973)</option>
+                  <option value="962">🇯🇴 الأردن (+962)</option>
+                  <option value="20">🇪🇬 مصر (+20)</option>
+                  <option value="964">🇮🇶 العراق (+964)</option>
+                  <option value="249">🇸🇩 السودان (+249)</option>
+                </select>
+              </div>
+              <div>
+                <label class="label">ثيم المواسم (رمضان / الأعياد)</label>
+                <select class="input" id="prefSeasonMode" onchange="saveUiPrefs()">
+                  <option value="auto">تلقائي حسب التاريخ الهجري</option>
+                  <option value="ramadan">تفعيل ثيم رمضان دائماً (معاينة)</option>
+                  <option value="eid">تفعيل ثيم العيد</option>
+                  <option value="off">الوضع العادي فقط</option>
+                </select>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;justify-content:center;padding-top:6px;">
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
+                  <input type="checkbox" id="prefTickerEnabled" checked onchange="saveUiPrefs()" />
+                  إظهار شريط الترحيب والمناسبات اليمنية
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
+                  <input type="checkbox" id="prefSoundEnabled" checked onchange="saveUiPrefs()" />
+                  صوت واهتزاز خفيف عند البيع والباركود
+                </label>
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openCustomizeSidebarModal()">🎛️ تخصيص وإخفاء أقسام القائمة الجانبية</button>
+            </div>
+          </div>
+<div class="card" style="margin-top:14px;" id="reportDesignSettingsCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <h3 style="margin:0;font-size:15px;">🎨 تصميم التقارير والفواتير (PDF) والخطوط</h3>
+            <span class="badge badge-credit">نموذج A4 موحّد</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;">
+            <label>نص الترويسة (Header)
+              <input type="text" id="repStyleHeader" class="input" placeholder="مثال: مؤسسة جلاكسي تك للتجارة" style="margin-top:3px;" />
+            </label>
+            <label>نص التذييل (Footer)
+              <input type="text" id="repStyleFooter" class="input" placeholder="مثال: شكراً لتعاملكم معنا — جميع الحقوق محفوظة" style="margin-top:3px;" />
+            </label>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+              <label style="font-size:11px;">اللون الأساسي<input type="color" id="repStylePrimary" value="#0f2942" style="width:100%;height:34px;border:none;background:none;cursor:pointer;" /></label>
+              <label style="font-size:11px;">اللون الثانوي<input type="color" id="repStyleAccent" value="#0f766e" style="width:100%;height:34px;border:none;background:none;cursor:pointer;" /></label>
+              <label style="font-size:11px;">اللون الذهبي<input type="color" id="repStyleGold" value="#d97706" style="width:100%;height:34px;border:none;background:none;cursor:pointer;" /></label>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <label style="font-size:11px;">نوع الخط
+                <select id="repStyleFontFamily" class="input" style="margin-top:3px;">
+                  <option value="system">الافتراضي (النظام)</option>
+                  <option value="cairo">Cairo</option>
+                  <option value="tajawal">Tajawal</option>
+                  <option value="tahoma">Tahoma</option>
+                  <option value="arial">Arial</option>
+                  <option value="mono">Monospace</option>
+                  <option value="custom">الخط المستورد من الهاتف</option>
+                </select>
+              </label>
+              <label style="font-size:11px;">حجم الخط: <b id="repStyleFontSizeVal">11px</b>
+                <input type="range" id="repStyleFontSize" min="9" max="16" step="0.5" value="11" style="width:100%;margin-top:8px;" oninput="document.getElementById('repStyleFontSizeVal').textContent=this.value+'px'" />
+              </label>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                📁 استيراد خط من الهاتف (.ttf/.otf/.woff2)
+                <input type="file" accept=".ttf,.otf,.woff,.woff2" style="display:none;" onchange="window.handleDaftarFontUpload(this)" />
+              </label>
+              <button type="button" class="btn btn-danger btn-sm" onclick="window.clearDaftarCustomFont()">حذف الخط</button>
+              <span id="repStyleFontLbl" class="text-muted" style="font-size:10.5px;">لا يوجد خط مستورد حالياً</span>
+            </div>
+            <div style="margin-top:10px;padding:10px;border:1px dashed var(--border,#334155);border-radius:10px;background:rgba(21,71,28,0.12);">
+              <div style="font-weight:800;font-size:12.5px;margin-bottom:8px;">🖼️ صور الترويسة والتذييل لتقارير PDF والفواتير (قابلة للتعديل من الهاتف)</div>
+              <button type="button" class="btn btn-primary btn-sm" style="width:100%;margin-bottom:8px;" onclick="window.DaftarPrintEngine && window.DaftarPrintEngine.openStudio('a4')">🖨️ فتح استوديو الطباعة الموحّد (A4 والهوامش والهيدر والفوتر)</button>
+              <div style="margin-bottom:10px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:4px;">
+                  <input type="checkbox" id="repUseHeaderImg" checked onchange="window.saveDaftarReportStyleFromUI()" />
+                  <span>استخدام صورة الترويسة (Header) في PDF</span>
+                </label>
+                <img id="repHeaderImgPrev" src="./bithra-header.jpg" alt="معاينة الترويسة" style="width:100%;max-height:76px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid #cbd5e1;margin-bottom:5px;" />
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;font-size:11px;">
+                  <label>ارتفاع الترويسة: <strong id="repHeaderHVal">110px</strong>
+                    <input type="range" id="repHeaderHeight" min="40" max="220" value="110" style="width:100%;" oninput="document.getElementById('repHeaderHVal').textContent=this.value+'px'; window.saveDaftarReportStyleFromUI(); window.refreshDaftarA4Preview();" />
+                  </label>
+                  <label>عرض الترويسة: <strong id="repHeaderWVal">100%</strong>
+                    <input type="range" id="repHeaderWidth" min="30" max="100" value="100" style="width:100%;" oninput="document.getElementById('repHeaderWVal').textContent=this.value+'%'; window.saveDaftarReportStyleFromUI(); window.refreshDaftarA4Preview();" />
+                  </label>
+                  <label>مكان الترويسة:
+                    <select id="repHeaderAlign" class="input" style="padding:3px 6px;font-size:11px;" onchange="window.saveDaftarReportStyleFromUI(); window.refreshDaftarA4Preview();">
+                      <option value="center">في المنتصف</option>
+                      <option value="right">يمين</option>
+                      <option value="left">يسار</option>
+                    </select>
+                  </label>
+                  <label>طريقة عرض الترويسة:
+                    <select id="repHeaderFit" class="input" style="padding:3px 6px;font-size:11px;" onchange="window.saveDaftarReportStyleFromUI(); window.refreshDaftarA4Preview();">
+                      <option value="contain">كامل بدون قص</option>
+                      <option value="cover">ملء الإطار</option>
+                    </select>
+                  </label>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    📷 تغيير صورة الترويسة
+                    <input type="file" accept="image/*" style="display:none;" onchange="window.handleDaftarBannerUpload('header', this)" />
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="window.resetDaftarBanner('header')">↺ الافتراضية</button>
+                  <span id="repHeaderImgLbl" class="text-muted" style="font-size:10.5px;">صورة الترويسة الرسمية الافتراضية</span>
+                </div>
+              </div>
+              <div>
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:4px;">
+                  <input type="checkbox" id="repUseFooterImg" checked onchange="window.saveDaftarReportStyleFromUI()" />
+                  <span>استخدام صورة التذييل (Footer) في PDF</span>
+                </label>
+                <img id="repFooterImgPrev" src="./bithra-footer.jpg" alt="معاينة التذييل" style="width:100%;max-height:48px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid #cbd5e1;margin-bottom:5px;" />
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;font-size:11px;">
+                  <label>ارتفاع التذييل: <strong id="repFooterHVal">70px</strong>
+                    <input type="range" id="repFooterHeight" min="30" max="160" value="70" style="width:100%;" oninput="document.getElementById('repFooterHVal').textContent=this.value+'px'; window.saveDaftarReportStyleFromUI(); window.refreshDaftarA4Preview();" />
+                  </label>
+                  <label>عرض التذييل: <strong id="repFooterWVal">100%</strong>
+                    <input type="range" id="repFooterWidth" min="30" max="100" value="100" style="width:100%;" oninput="document.getElementById('repFooterWVal').textContent=this.value+'%'; window.saveDaftarReportStyleFromUI(); window.refreshDaftarA4Preview();" />
+                  </label>
+                  <label style="grid-column:1 / -1;">مكان التذييل:
+                    <select id="repFooterAlign" class="input" style="padding:3px 6px;font-size:11px;" onchange="window.saveDaftarReportStyleFromUI(); window.refreshDaftarA4Preview();">
+                      <option value="center">في المنتصف</option>
+                      <option value="right">يمين</option>
+                      <option value="left">يسار</option>
+                    </select>
+                  </label>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    📷 تغيير صورة التذييل
+                    <input type="file" accept="image/*" style="display:none;" onchange="window.handleDaftarBannerUpload('footer', this)" />
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="window.resetDaftarBanner('footer')">↺ الافتراضية</button>
+                  <span id="repFooterImgLbl" class="text-muted" style="font-size:10.5px;">صورة التذييل الرسمية الافتراضية</span>
+                </div>
+              <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border,#334155);">
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:4px;">
+                  <input type="checkbox" id="repUseWatermark" checked onchange="window.saveDaftarReportStyleFromUI(); window.refreshDaftarA4Preview();" />
+                  <span>💧 إظهار العلامة المائية في خلفية تقارير PDF والفواتير</span>
+                </label>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                  <span style="font-size:11px;">الشفافية:</span>
+                  <input type="range" id="repWatermarkOpacity" min="4" max="35" value="10" style="flex:1;" oninput="document.getElementById('repWmOpVal').textContent=this.value+'%'; window.saveDaftarReportStyleFromUI(); window.refreshDaftarA4Preview();" />
+                  <span id="repWmOpVal" style="font-size:11px;font-weight:700;min-width:34px;">10%</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                  <span style="font-size:11px;">حجم المائية:</span>
+                  <input type="range" id="repWmSize" min="20" max="90" value="60" style="flex:1;" oninput="document.getElementById('repWmSizeVal').textContent=this.value+'%'; window.saveDaftarReportStyleFromUI(); window.refreshDaftarA4Preview();" />
+                  <span id="repWmSizeVal" style="font-size:11px;font-weight:700;min-width:34px;">60%</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;">
+                  <img id="repWmImgPrev" src="./bithra-logo.png" alt="معاينة العلامة المائية" style="height:40px;width:40px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid #cbd5e1;padding:2px;" />
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    💧 تغيير العلامة المائية
+                    <input type="file" accept="image/*" style="display:none;" onchange="window.handleDaftarBannerUpload('watermark', this)" />
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="window.resetDaftarBanner('watermark')">↺ الافتراضية</button>
+                  <span id="repWmImgLbl" class="text-muted" style="font-size:10.5px;">العلامة المائية الرسمية الافتراضية</span>
+                </div>
+              </div>
+              <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border,#334155);">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+                  <span style="font-weight:800;font-size:12.5px;">👁️ معاينة حية لصفحة A4</span>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.refreshDaftarA4Preview()">🔄 تحديث</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="window.printDaftarA4Preview()">🖨️ طباعة تجريبية A4</button>
+                  </div>
+                </div>
+                <iframe id="repA4LivePreview" title="معاينة A4" style="width:100%;height:420px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;"></iframe>
+              </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" style="width:100%;min-height:40px;font-weight:800;" onclick="window.saveDaftarReportStyleFromUI()">💾 حفظ إعدادات التصميم والخطوط</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;" id="customerBrandingCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h3 style="margin:0;">🏪 شعار وبيانات متجرك للفواتير</h3>
+            <span id="custBrandBadge" class="badge" style="display:none;">مفعّل</span>
+          </div>
+          <p class="text-muted" style="font-size:12.5px;margin:0 0 10px;">
+            بعد تفعيل نسختك، يمكنك رفع شعار متجرك ليظهر على <strong>الفواتير والسندات وكشوفات الحساب</strong>، بينما يبقى اسم التطبيق وشعار <strong>جلاكسي تك</strong> محفوظاً داخل التطبيق.
+          </p>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <img id="custLogoPreview" src="./logo.jpg" alt="شعار المتجر" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--border);" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <label class="btn btn-primary" id="btnCustLogoUpload" style="cursor:pointer;margin:0;">
+                🖼️ اختيار شعار المتجر
+                <input type="file" id="custLogoInput" accept="image/*" style="display:none;" onchange="handleCustomerLogoUpload(this)" />
+              </label>
+              <button type="button" class="btn btn-secondary" id="btnCustLogoClear" onclick="clearCustomerLogo()" style="display:none;">حذف الشعار</button>
+            </div>
+          </div>
+          <div id="custLogoLockNote" style="display:none;margin-top:10px;padding:12px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);font-size:12.5px;color:#fbbf24;line-height:1.6;">
+            <div style="font-weight:800;margin-bottom:6px;">🔒 ميزة تخصيص شعار المتجر متاحة بعد تفعيل الاشتراك</div>
+            <div style="color:#e2e8f0;font-size:12px;margin-bottom:6px;">
+              لتفعيل نسختك، أرسل إلى إدارة <strong>جلاكسي تك</strong> (واتساب: <strong dir="ltr">734579637</strong> • اتصال: <strong dir="ltr">783303489</strong>) البيانات التالية:
+              <br/>• <strong>اسم المتجر</strong> + <strong>اسم المالك</strong> + <strong>رقم الهاتف</strong> + <strong>كود الجهاز</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:rgba(15,23,42,0.55);padding:7px 10px;border-radius:8px;margin-bottom:8px;">
+              <span style="font-size:12px;color:#cbd5e1;">كود الجهاز:</span>
+              <code id="logoLockDeviceId" dir="ltr" style="font-size:13px;font-weight:800;color:#38bdf8;flex:1;">...</code>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="copyLogoLockDeviceId()" style="padding:4px 10px;font-size:11.5px;">📋 نسخ</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-whatsapp btn-sm" onclick="sendActivationRequestWhatsApp()" style="flex:1;min-width:160px;min-height:40px;font-weight:800;">🟢 إرسال طلب التفعيل عبر واتساب</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="copyActivationRequestText()" style="min-height:40px;">📋 نسخ الرسالة</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openLicenseActivationCard()" style="width:100%;min-height:38px;margin-top:8px;font-weight:800;">🔑 لدي مفتاح تفعيل (إدخال كود GNEC1 الآن)</button>
+          </div>
+        </div>
+<div class="card" style="display:none;" style="margin-top:16px;">
+          <h3 style="margin:0 0 8px;">المزامنة وتطبيق الهاتف (PWA)</h3>
+          <p class="text-muted" style="font-size:13px;margin:0 0 12px;">صدّر نسخة JSON كاملة من بياناتك لنقلها أو أرشفتها، أو ثبّت البرنامج كأيقونة على شاشة هاتفك.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <a class="btn btn-primary" href="/api/sync/export" download>📦 تصدير بيانات المزامنة (JSON)</a>
+            <button type="button" class="btn btn-secondary" onclick="checkSyncStatus()">🔄 فحص حالة البيانات</button>
+            <button type="button" class="btn btn-secondary" id="btnInstallPwaSettings" onclick="installPwa()">📲 تثبيت التطبيق على الهاتف</button>
+          </div>
+          <div id="syncStatusBox" class="text-muted" style="margin-top:10px;font-size:12.5px;"></div>
+        </div>
+          </div>
+          <div id="setPage-backup" style="display:none;">
+            <div class="card">
+            <h2 class="card-title" style="margin-bottom:12px;">إعدادات إرسال النسخ الاحتياطية (تيليجرام / إيميل)</h2>
+            <div class="form-grid">
+              <div>
+                <label class="label" style="display:flex;align-items:center;gap:8px;">
+                  <input type="checkbox" id="setAutoDaily" style="width:18px;height:18px;" />
+                  تفعيل الحفظ التلقائي للنسخ الاحتياطية في مجلد المستندات
+                </label>
+                <div style="margin:8px 0;">
+                  <label class="label" style="font-size:12.5px;">تكرار الحفظ التلقائي</label>
+                  <select class="input" id="setAutoBackupMode">
+                    <option value="every_1">بعد كل عملية (حفظ فوري)</option>
+                    <option value="every_5">بعد كل 5 عمليات (موصى به)</option>
+                    <option value="hourly">كل ساعة</option>
+                    <option value="daily">مرة واحدة يومياً</option>
+                    <option value="off">إيقاف الحفظ التلقائي</option>
+                  </select>
+                </div>
+                <div class="text-muted" style="font-size:12px;">المجلد: <code>Documents/Daftar_GalaxyNet_Backups</code></div>
+                <div class="text-muted" style="font-size:12.5px;margin-top:4px;" id="lastBackupLabel">آخر نسخة تلقائية: غير مسجلة</div>
+              </div>
+
+              <div class="inv-summary" style="margin-top:4px;">
+                <div style="font-weight:800;margin-bottom:8px;">✈️ حساب تيليجرام (Bot)</div>
+                <div class="form-row-2">
+                  <div>
+                    <label class="label">Bot Token</label>
+                    <input class="input" type="password" id="setTgToken" placeholder="123456:ABC-DEF..." />
+                  </div>
+                  <div>
+                    <label class="label">Chat ID</label>
+                    <input class="input" id="setTgChatId" placeholder="رقم حسابك الشخصي" />
+                    <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;width:100%;" onclick="detectTgChatId()">🔍 جلب Chat ID تلقائياً</button>
+                    <label class="label" style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+                      <input type="checkbox" id="setAutoTgHourly" style="width:18px;height:18px;" />
+                      إرسال نسخة تلقائياً إلى البوت كل ساعة (عند وجود إنترنت)
+                    </label>
+                    <div class="text-muted" style="font-size:12px;" id="lastTgAutoLabel">آخر إرسال تلقائي للبوت: غير مسجل</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="inv-summary" style="margin-top:4px;">
+                <div style="font-weight:800;margin-bottom:8px;">📧 حساب البريد الإلكتروني (SMTP)</div>
+                <div class="form-row-2">
+                  <div>
+                    <label class="label">بريد الإرسال (SMTP User)</label>
+                    <input class="input" type="email" id="setSmtpUser" placeholder="yourmail@gmail.com" />
+                  </div>
+                  <div>
+                    <label class="label">كلمة مرور التطبيق (App Password)</label>
+                    <input class="input" type="password" id="setSmtpPass" placeholder="••••••••••••" />
+                  </div>
+                </div>
+                <div class="form-row-2" style="margin-top:8px;">
+                  <div>
+                    <label class="label">البريد المستلم للنسخة</label>
+                    <input class="input" type="email" id="setEmailTo" placeholder="backup@gmail.com" />
+                  </div>
+                  <div class="form-row-2">
+                    <div>
+                      <label class="label">خادم SMTP</label>
+                      <input class="input" id="setSmtpHost" placeholder="smtp.gmail.com" />
+                    </div>
+                    <div>
+                      <label class="label">المنفذ</label>
+                      <input class="input" type="number" id="setSmtpPort" placeholder="465" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="inv-summary" style="margin-top:4px;border:1px solid rgba(56,189,248,0.28);">
+                <div style="font-weight:800;margin-bottom:8px;">☁️ النسخ الاحتياطي التلقائي إلى Google Drive (كل 6 ساعات)</div>
+                <label class="label" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                  <input type="checkbox" id="setAutoGdrive6h" style="width:18px;height:18px;" />
+                  تفعيل الرفع التلقائي إلى Google Drive كل 6 ساعات عند توفر الإنترنت
+                </label>
+                <div class="form-row-2">
+                  <div>
+                    <label class="label">Google Drive Access Token (OAuth Bearer)</label>
+                    <input class="input" type="password" id="setGdriveToken" placeholder="ya29.a0..." style="direction:ltr;text-align:left;" />
+                  </div>
+                  <div>
+                    <label class="label">اسم مجلد النسخ داخل Drive</label>
+                    <input class="input" id="setGdriveFolder" placeholder="Daftar_Backups" value="Daftar_Backups" style="direction:ltr;text-align:left;" />
+                  </div>
+                </div>
+                <div class="text-muted" style="font-size:11.5px;margin-top:8px;line-height:1.55;">
+                  <div id="lastGdriveAutoLabel">آخر رفع تلقائي إلى Drive: لم يُرفع بعد</div>
+                  <div>ℹ️ الرفع الصامت المباشر يتطلب Google OAuth Access Token (صلاحية <code>drive.file</code>). بدون توكن يمكنك استخدام زر الحفظ/المشاركة اليدوية لرفعه مباشرة لتطبيق Google Drive.</div>
+                </div>
+                <div id="gdriveAccountStatus" style="margin-top:6px;padding:7px 10px;border-radius:8px;background:rgba(14,165,233,0.10);border:1px solid rgba(56,189,248,0.28);font-size:12px;font-weight:700;">
+                  حساب Google المرتبط: <span id="gdriveEmailLabel">غير مرتبط بعد</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="connectGoogleDriveAccount()" style="flex:1;min-width:160px;">🔐 ربط حساب Google Drive</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="disconnectGoogleDriveAccount()" style="min-width:110px;">فصل الحساب</button>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="runGdriveBackup(false)" style="flex:1;min-width:140px;">☁️ نسخ الآن إلى Drive</button>
+                  <button type="button" class="btn btn-success btn-sm" onclick="restoreFromGoogleDrive()" style="flex:1;min-width:140px;">☁️ استعادة من Drive</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="shareBackupForGdrive()" style="flex:1;min-width:140px;">📲 حفظ / مشاركة يدوية</button>
+                </div>
+              </div>
+
+              <div>
+                <button class="btn btn-primary" onclick="saveSettings()">💾 حفظ جميع الإعدادات</button>
+              </div>
+            </div>
+          </div>
+<div class="card" id="offlineBackupCard">
+            <div class="card-header">
+              <h2 class="card-title">💾 النسخ الاحتياطي والاستعادة المحلية (JSON / CSV)</h2>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="offlineExportBackup()">📥 حفظ نسخة (JSON)</button>
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer;margin:0;display:flex;align-items:center;justify-content:center;">
+                📤 استعادة نسخة (JSON)
+                <input type="file" accept=".json,application/json" style="display:none;" onchange="offlineRestoreBackup(this)" />
+              </label>
+              <button type="button" class="btn btn-success btn-sm" onclick="sendBackupTelegram()">✈️ إرسال لتيليجرام</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="sendBackupEmail()">📧 إرسال للإيميل</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;border-top:1px dashed var(--border,#334155);padding-top:10px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.offlineExportCsv && window.offlineExportCsv('parties')">📊 تصدير عملاء CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.offlineExportCsv && window.offlineExportCsv('transactions')">📄 تصدير قيود CSV</button>
+              <input type="file" id="importPartiesCsvInput" accept=".csv,text/csv" style="display:none;" onchange="window.importCsvData && window.importCsvData('parties', event)" />
+              <input type="file" id="importProductsCsvInput" accept=".csv,text/csv" style="display:none;" onchange="window.importCsvData && window.importCsvData('products', event)" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('importPartiesCsvInput').click()">📥 استيراد عملاء CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('importProductsCsvInput').click()">📥 استيراد أصناف CSV</button>
+            </div>
+            <div id="offlineBackupMsg" style="display:none;margin-bottom:8px;font-size:12.5px;font-weight:700;"></div>
+            <div class="table-wrap" id="backupsTable"></div>
+          </div>
+          </div>
+          <div id="setPage-currencies" style="display:none;">
+            <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">💱 العملات وأسعار الصرف</h2>
+            </div>
+            <div class="table-wrap" id="currenciesTable" style="margin-bottom:12px;"></div>
+            <div class="form-row-2">
+              <input class="input" id="newCurrName" placeholder="اسم العملة (مثال: درهم)" />
+              <input class="input" id="newCurrCode" placeholder="الرمز الإنجليزي (AED)" />
+            </div>
+            <div class="form-row-2" style="margin-top:8px;">
+              <input class="input" id="newCurrSym" placeholder="الاختصار (د.إ)" />
+              <input class="input" type="number" step="0.01" id="newCurrRate" placeholder="سعر الصرف مقابل العملة الأساسية" />
+            </div>
+            <button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="addCurrency()">+ إضافة عملة</button>
+          </div>
+          </div>
+          <div id="setPage-security" style="display:none;">
+            <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">🔐 الأمان والمستخدمين والصلاحيات</h2>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="openAuthAdminModal('users')">👥 إدارة المستخدمين</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openPermissionsModal()">🛡️ مدير الصلاحيات</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openAutoLockModal()">🔒 القفل التلقائي</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openPrintPaperModal()">🖨️ مقاس ونموذج الطباعة</button>
+            </div>
+            <label class="label" style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+              <input type="checkbox" id="setAuthEnabled" style="width:18px;height:18px;" />
+              تفعيل شاشة الدخول والقفل برمز PIN (يمنع الكاشير من الحذف وتغيير الإعدادات)
+            </label>
+            <div class="text-muted" style="font-size:12px;">استخدم زر <b>«👥 إدارة المستخدمين»</b> أعلاه لإضافة أو تعديل أو حذف الحسابات والأدوار (مدير، محاسب، كاشير، محصّل ميداني) بدون تكرار.</div>
+          </div>
+<div class="card">
+            <div class="card-header">
+              <h2 class="card-title">📋 سجل التدقيق والعمليات (Audit Log)</h2>
+              <button class="btn btn-secondary btn-sm" onclick="loadAuditLogs()">تحديث</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+              <span class="text-muted" id="auditCountNote" style="font-size:11.5px;font-weight:700;">يعرض أحدث 30 عملية — اضغط عرض المزيد للباقي</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportAuditLogToPhone()">💾 حفظ السجل بالهاتف</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="sendAuditLogTelegram()">✈️ إرسال لتيليجرام</button>
+              </div>
+            </div>
+            <div class="table-wrap" id="auditTable"></div>
+          </div>
+<div class="card" style="margin-top:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+              <h2 class="card-title" style="margin:0;">🔒 الأمان: قفل التطبيق وتشفير النسخ الاحتياطية</h2>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="lockAppNow()">قفل الآن 🔒</button>
+            </div>
+            <div class="form-grid">
+              <div>
+                <label class="label">🔐 رمز تشفير النسخ الاحتياطية (AES-256 — اختياري)</label>
+                <input class="input" type="password" id="setBackupPin" placeholder="اتركه فارغاً لإيقاف التشفير" />
+                <div class="text-muted" style="font-size:11.5px;margin-top:3px;">عند وضعه، تُشفّر تلقائياً جميع ملفات النسخ المرسلة لتيليجرام والإيميل والمستندات واليدوية.</div>
+              </div>
+              <div>
+                <label class="label" style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+                  <input type="checkbox" id="setAppLockEnabled" style="width:18px;height:18px;" />
+                  تفعيل قفل التطبيق عند الفتح (PIN / بصمة الهاتف)
+                </label>
+                <input class="input" type="password" inputmode="numeric" id="setAppLockPin" placeholder="أدخل رمز PIN جديد (4 إلى 8 أرقام)" style="margin-top:6px;" />
+                <div class="text-muted" style="font-size:11.5px;margin-top:3px;" id="secLockStatusLabel">الحالة: غير مفعّل</div>
+              </div>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveSecuritySettings()">💾 حفظ إعدادات الأمان</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearAppLockPin()">🗑️ إلغاء رمز القفل</button>
+              <button type="button" class="btn btn-primary btn-sm" style="background:#d97706;" onclick="enterCashierMode()">👤 تسليم الهاتف للكاشير</button>
+            </div>
+          </div>
+          </div>
+          <div id="setPage-license" style="display:none;">
+            <div class="card" style="margin-top:16px;display:none;" id="licenseCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h2 class="card-title" style="margin:0;">💳 حالة الترخيص والاشتراك</h2>
+            <span id="licStatusBadge" class="badge" style="display:none;"></span>
+          </div>
+
+          <!-- Clean status box shown ALWAYS (and the ONLY thing shown once activated) -->
+          <div id="licActiveBanner" style="background:rgba(5,150,105,0.12);border:1px solid rgba(5,150,105,0.35);border-radius:12px;padding:14px;display:none;">
+            <div style="font-weight:800;font-size:15px;color:#059669;margin-bottom:4px;">✅ تم التفعيل بنجاح</div>
+            <div style="font-weight:700;font-size:13.5px;" id="licActivePlanText">-</div>
+            <div class="text-muted" style="font-size:12.5px;margin-top:2px;" id="licActiveExpiryText">-</div>
+          </div>
+
+          <!-- Activation controls (AUTOMATICALLY HIDDEN once status === 'active') -->
+          <div id="licActivationSection">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:12px;">
+              <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;">
+                <div class="text-muted" style="font-size:12px;">كود الجهاز (أرسله عند الدفع)</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+                  <strong id="licDeviceId" style="font-family:monospace;font-size:14px;direction:ltr;">-</strong>
+                  <button type="button" class="btn btn-secondary" onclick="copyDeviceId()" style="padding:3px 8px;font-size:11px;">نسخ</button>
+                </div>
+              </div>
+              <div id="licPlanStatusBox" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;">
+                <div class="text-muted" style="font-size:12px;">الباقة الحالية</div>
+                <div style="font-weight:700;margin-top:4px;" id="licPlanLabel">-</div>
+                <div class="text-muted" style="font-size:11.5px;" id="licExpiryLabel"></div>
+              </div>
+            </div>
+
+            <div id="licPlanPricesWrap" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;">
+              <div style="font-weight:700;font-size:13px;margin-bottom:6px;">الباقات وطرق الدفع المعتمدة:</div>
+              <div id="licPlanPricesView" style="font-size:12.5px;color:var(--primary);font-weight:600;margin-bottom:6px;"></div>
+              <div id="licPaymentInfoView" style="font-size:12.5px;white-space:pre-line;line-height:1.7;"></div>
+              <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" onclick="requestActivationWa()">💬 إرسال طلب تفعيل عبر واتساب</button>
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-top:8px;">
+              <div>
+                <label class="label">مفتاح التفعيل (License Key)</label>
+                <input class="input" id="licKeyInput" placeholder="GNEC1.eyJ... (مفتاح موقّع رقمياً)" style="direction:ltr;text-align:left;font-family:monospace;" />
+            <div style="margin-top:5px;font-size:11.5px;color:#34d399;font-weight:700;">🔒 نظام التفعيل النشط: ECDSA P-256 (GNEC1) — لا يقبل المفاتيح القديمة</div>
+              </div>
+              <div>
+                <label class="label">اسم العميل / المحل (اختياري)</label>
+                <input class="input" id="licOwnerInput" placeholder="مثال: بقالة النور" />
+              </div>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" onclick="activateLicense()">✅ تفعيل الاشتراك الآن</button>
+            </div>
+          </div>
+          <div id="licResultBox" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.6;"></div>
+        </div>
+          </div>
+          <div id="setPage-about" style="display:none;">
+            <div class="card" style="margin-top:12px;">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+              <img src="./galaxy-logo.jpg" alt="جلاكسي تك" style="width:48px;height:48px;border-radius:12px;object-fit:cover;" />
+              <div>
+                <h2 class="card-title" style="margin:0;">عن جلاكسي تك | GALAXY -TEK</h2>
+                <div class="text-muted" style="font-size:12px;">حلول برمجية ومحاسبية ذكية للأعمال والتجار</div>
+              </div>
+            </div>
+            <p style="font-size:13px;line-height:1.8;margin:0 0 10px;">
+              <strong>جلاكسي تك | GALAXY -TEK</strong> مؤسسة تقنية متخصصة في تصميم وتطوير الأنظمة المحاسبية وتطبيقات إدارة المحلات والبقالات والشركات والموزعين، مع التركيز على العمل السريع والمستقر بدون إنترنت، وحماية بيانات العملاء، وتقديم دعم فني مباشر وموثوق.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <a class="btn btn-success btn-sm" href="https://wa.me/967734579637" target="_blank" style="text-decoration:none;">💬 واتساب الإدارة</a>
+              <a class="btn btn-primary btn-sm" href="https://t.me/alnahariabdullah" target="_blank" style="text-decoration:none;">✈️ تيليجرام الإدارة</a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openLicenseActivationCard()">🔑 تفعيل الترخيص / إدخال كود</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openTermsModal(false)">📜 شروط الاستخدام وإخلاء المسؤولية</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkForAppUpdate(true)">🔄 التحقق من وجود تحديث</button>
+              <div class="text-muted" style="width:100%;font-size:12px;margin-top:4px;" id="appVersionLabel">الإصدار الحالي: -</div>
+            </div>
+          </div>
+<div class="card" style="margin-top:16px;text-align:center;">
+          <img src="./logo.jpg" alt="جلاكسي تك" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid var(--border);margin-bottom:6px;" />
+          <div style="font-weight:700;font-size:14px;">جلاكسي تك | GALAXY -TEK</div>
+          <div class="text-muted" style="font-size:12px;margin-top:4px;">جميع الحقوق محفوظة © جلاكسي تك — تصميم وبرمجة وتطوير وتعديل الأنظمة</div>
+          <div class="text-muted" style="font-size:12px;margin-top:2px;">واتساب: <strong style="direction:ltr;display:inline-block;color:#22c55e;">734579637</strong> • اتصال: <strong style="direction:ltr;display:inline-block;">783303489</strong></div>
+        </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav no-print">
+      <button class="bnav-btn active" data-view="dashboard" onclick="switchView('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9"/><path d="M9 21V9h6v12"/></svg>
+        <span>الرئيسية</span>
+      </button>
+      <button class="bnav-btn" data-view="parties" onclick="switchView('parties')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>العملاء</span>
+      </button>
+      <button class="bnav-btn" data-view="invoices" onclick="switchView('invoices')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>الفواتير</span>
+      </button>
+      <button class="bnav-btn" data-view="transactions" onclick="switchView('transactions')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>السندات</span>
+      </button>
+      <button class="bnav-btn" data-view="products" onclick="switchView('products')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        <span>الأصناف</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: Party Add/Edit -->
+  <div class="modal-backdrop" id="partyModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="partyModalTitle">إضافة عميل / مورد</h3>
+        <button class="icon-btn" onclick="closeModal('partyModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pId" />
+        <div class="form-grid">
+          <div>
+            <label class="label">الاسم *</label>
+            <input class="input" id="pName" placeholder="مثال: أحمد محمد" />
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="label">النوع</label>
+              <select class="select" id="pType">
+                <option value="customer">عميل</option>
+                <option value="supplier">مورد</option>
+                <option value="both">عميل ومورد</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">رقم الهاتف</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input class="input" id="pPhone" placeholder="77xxxxxxx" style="flex:1;min-width:0;direction:ltr;text-align:left;" />
+                <button type="button" class="btn btn-secondary btn-sm" onclick="pickContactForInputs('pPhone','pName')" title="جلب من الأسماء" style="white-space:nowrap;padding:0 10px;min-height:40px;">📇 الأسماء</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="label">الرصيد الافتتاحي</label>
+              <input class="input" type="number" step="0.01" id="pOpenBal" value="0" />
+            </div>
+            <div>
+              <label class="label">نوع الرصيد الافتتاحي</label>
+              <select class="select" id="pOpenType">
+                <option value="debit">عليه (مدين)</option>
+                <option value="credit">له (دائن)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="label">عملة الرصيد الافتتاحي</label>
+            <select class="select" id="pOpenCurr"></select>
+          </div>
+          <div>
+            <label class="label">العنوان</label>
+            <input class="input" id="pAddress" />
+          </div>
+          <div>
+            <label class="label">ملاحظات</label>
+            <input class="input" id="pNotes" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('partyModal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveParty()">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Statement -->
+  <div class="modal-backdrop" id="statementModal">
+    <div class="modal" style="max-width:740px;">
+      <div class="modal-header">
+        <h3 id="stmtTitle">كشف الحساب</h3>
+        <button class="icon-btn" onclick="closeModal('statementModal')">✕</button>
+      </div>
+      <div class="modal-body" id="stmtBody"></div>
+      <div class="modal-footer no-print" id="stmtFooter"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Transaction Add -->
+  <div class="modal-backdrop" id="txModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="txModalTitle">تسجيل سند / قيد مالي</h3>
+        <button class="icon-btn" onclick="closeModal('txModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div>
+            <label class="label">نوع العملية</label>
+            <select class="select" id="txType">
+              <option value="collection">تحصيل من عميل (سند قبض - له)</option>
+              <option value="payment">سداد لمورد (سند صرف - عليه)</option>
+              <option value="debit">قيد مدين (عليه مبلغ)</option>
+              <option value="credit">قيد دائن (له مبلغ)</option>
+            </select>
+          </div>
+          <div>
+            <label class="label">العميل / المورد *</label>
+            <select class="select" id="txParty"></select>
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="label">المبلغ *</label>
+              <input class="input" type="number" step="0.01" id="txAmount" placeholder="0.00" />
+            </div>
+            <div>
+              <label class="label">التاريخ</label>
+              <input class="input" type="date" id="txDate" />
+            </div>
+          </div>
+          <div>
+            <label class="label">العملة</label>
+            <select class="select" id="txCurr" style="margin-bottom:10px;"></select>
+            <label class="label">طريقة الدفع</label>
+            <select class="select" id="txMethod">
+              <option value="cash">نقداً (كاش)</option>
+              <option value="transfer">حوالة / بنك</option>
+              <option value="other">أخرى</option>
+            </select>
+          </div>
+          <div>
+            <label class="label">البيان / الملاحظة</label>
+            <input class="input" id="txDesc" placeholder="مثال: دفعة من الحساب..." />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('txModal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveTx()">حفظ السند</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: View/Print/Share Transaction Voucher -->
+  <div class="modal-backdrop" id="txViewModal">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 id="txViewTitle">سند مالي</h3>
+        <button class="icon-btn" onclick="closeModal('txViewModal')">✕</button>
+      </div>
+      <div class="modal-body" id="txViewBody"></div>
+      <div class="modal-footer no-print" id="txViewFooter"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Invoice Builder -->
+  <div class="modal-backdrop" id="invoiceModal">
+    <div class="modal" style="max-width:680px;">
+      <div class="modal-header">
+        <h3 id="invModalTitle">فاتورة جديدة</h3>
+        <button class="icon-btn" onclick="closeModal('invoiceModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="invType" value="sale" />
+        <div class="form-grid">
+          <div class="form-row-2">
+            <div>
+              <label class="label" id="invPartyLabel">العميل</label>
+              <select class="select" id="invParty"></select>
+            </div>
+            <div>
+              <label class="label">التاريخ</label>
+              <input class="input" type="date" id="invDate" />
+            </div>
+          </div>
+          <div>
+            <label class="label">عملة الفاتورة</label>
+            <select class="select" id="invCurr" onchange="recalcInvoice()"></select>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label class="label" style="margin:0;">الأصناف</label>
+              <div style="display:flex;gap:6px;align-items:center;"><button class="btn btn-primary btn-sm" type="button" onclick="openLiveBarcodeScanner('invoice')">📷 باركود</button><button class="btn btn-secondary btn-sm" type="button" onclick="addInvRow()">+ إضافة صنف</button></div>
+            </div>
+            <div id="invItemsContainer"></div>
+            <datalist id="productsDatalist"></datalist>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label class="label">الخصم</label>
+              <input class="input" type="number" step="0.01" id="invDiscount" value="0" oninput="recalcInvoice()" />
+            </div>
+            <div>
+              <label class="label">المبلغ المدفوع</label>
+              <input class="input" type="number" step="0.01" id="invPaid" value="0" oninput="recalcInvoice()" />
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" type="button" onclick="setInvPaidMode('full')">مدفوعة بالكامل</button>
+            <button class="btn btn-secondary btn-sm" type="button" onclick="setInvPaidMode('zero')">آجلة بالكامل</button>
+          </div>
+
+          <div>
+            <label class="label">ملاحظات</label>
+            <input class="input" id="invNotes" />
+          </div>
+
+          <div class="inv-summary">
+            <div class="inv-sum-line"><span>الإجمالي الفرعي</span><strong id="invSubtotal">0</strong></div>
+            <div class="inv-sum-line"><span>الخصم</span><strong id="invDiscountShow">0</strong></div>
+            <div class="inv-sum-line total"><span>الصافي</span><strong id="invTotalShow">0</strong></div>
+            <div class="inv-sum-line"><span>المتبقي (آجل)</span><strong id="invRemainShow" class="text-debit">0</strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('invoiceModal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveInvoice()">حفظ الفاتورة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: View/Print/Share Invoice -->
+  <div class="modal-backdrop" id="invViewModal">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-header">
+        <h3 id="invViewTitle">تفاصيل الفاتورة</h3>
+        <button class="icon-btn" onclick="closeModal('invViewModal')">✕</button>
+      </div>
+      <div class="modal-body" id="invViewBody"></div>
+      <div class="modal-footer no-print" id="invViewFooter"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Product Add/Edit -->
+  <div class="modal-backdrop" id="productModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="prodModalTitle">إضافة صنف</h3>
+        <button class="icon-btn" onclick="closeModal('productModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="prId" />
+        <div class="form-grid">
+          <div class="form-row-2">
+            <div>
+              <label class="label">اسم الصنف *</label>
+              <input class="input" id="prName" placeholder="مثال: سكر 5 كجم" />
+            </div>
+            <div>
+              <label class="label">الوحدة</label>
+              <input class="input" id="prUnit" value="حبة" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="label">سعر البيع</label>
+              <input class="input" type="number" step="0.01" id="prSale" value="0" />
+            </div>
+            <div>
+              <label class="label">سعر الشراء</label>
+              <input class="input" type="number" step="0.01" id="prCost" value="0" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="label">سعر الجملة (اختياري)</label>
+              <input class="input" type="number" step="0.01" id="prWholesale" value="0" />
+            </div>
+            <div>
+              <label class="label">الكمية المتوفرة</label>
+              <input class="input" type="number" step="0.01" id="prStock" value="0" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="label">حد التنبيه (أقل كمية)</label>
+              <input class="input" type="number" step="0.01" id="prMinStock" value="5" />
+            </div>
+            <div>
+              <label class="label">الباركود (اختياري)</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input class="input" id="prBarcode" placeholder="6291003..." style="flex:1;" />
+                <input type="file" id="barcodeCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleBarcodePhoto(event)" />
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('barcodeCamInput').click()">📷 مسح</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('productModal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveProduct()">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- MODAL: Expense Add -->
+  <div class="modal-backdrop" id="expenseModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>تسجيل مصروف يومي</h3>
+        <button class="icon-btn" onclick="closeModal('expenseModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div>
+            <label class="label">بيان المصروف *</label>
+            <input class="input" id="expTitle" placeholder="مثال: فاتورة كهرباء / إيجار / ماء" />
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="label">التصنيف</label>
+              <select class="select" id="expCat">
+                <option value="إيجار">إيجار</option>
+                <option value="كهرباء">كهرباء</option>
+                <option value="مياه">مياه</option>
+                <option value="رواتب">رواتب</option>
+                <option value="نقل وتوصيل">نقل وتوصيل</option>
+                <option value="مشتريات نثرية">مشتريات نثرية</option>
+                <option value="أخرى">أخرى</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">المبلغ *</label>
+              <input class="input" type="number" step="0.01" id="expAmount" placeholder="0.00" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="label">العملة</label>
+              <select class="select" id="expCurr"></select>
+            </div>
+            <div>
+              <label class="label">التاريخ</label>
+              <input class="input" type="date" id="expDate" />
+            </div>
+          </div>
+          <div>
+            <label class="label">ملاحظات</label>
+            <input class="input" id="expNotes" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('expenseModal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveExpense()">حفظ المصروف</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- PWA Install Guide Modal -->
+  <div class="modal-backdrop" id="pwaInstallModal">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <h3>📲 تثبيت التطبيق على شاشة الهاتف</h3>
+        <button class="btn-icon" onclick="closeModal('pwaInstallModal')">✕</button>
+      </div>
+      <div class="modal-body" style="line-height:1.8;font-size:13.5px;">
+        <p style="margin-top:0;">إذا لم تظهر نافذة التثبيت التلقائية، فالأمر بسيط:</p>
+        <ol style="padding-right:18px;margin:0 0 10px;">
+          <li>افتح البرنامج عبر متصفح <strong>Chrome</strong> باستخدام الرابط المحلي على نفس الجهاز: <code dir="ltr">http://127.0.0.1:5000</code></li>
+          <li>اضغط على زر القائمة <strong>⋮</strong> (أعلى المتصفح).</li>
+          <li>اختر <strong>الإضافة إلى الشاشة الرئيسية</strong> أو <strong>تثبيت التطبيق</strong>.</li>
+        </ol>
+        <p class="text-muted" style="font-size:12px;margin:0;">ملاحظة: متصفح الهاتف لا يُظهر زر التثبيت التلقائي على عناوين الشبكة مثل <code>172.x.x.x</code>؛ بل يعمل تلقائياً على <code>127.0.0.1</code> أو <code>HTTPS</code>.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="closeModal('pwaInstallModal')">فهمت</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Payment Info Modal (Owner/Admin) -->
+  <div class="modal-backdrop" id="paymentEditModal">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <h3>تعديل طرق الدفع وأسعار الباقات</h3>
+        <button class="btn-icon" onclick="closeModal('paymentEditModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div>
+            <label class="label">أسعار الباقات</label>
+            <input class="input" id="editPlanPrices" placeholder="شهري: ... | سنوي: ... | دائم: ..." />
+          </div>
+          <div>
+            <label class="label">طرق الدفع وأرقام الحسابات والمحافظ</label>
+            <textarea class="input" id="editPaymentInfo" rows="5" placeholder="الكريمي / كاش / جوالي / فلوسك..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('paymentEditModal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="savePaymentInfo()">حفظ التعديلات</button>
+      </div>
+    </div>
+  </div>
+
+  <button id="btnInstallPwa" class="btn btn-primary no-print" onclick="installPwa()" style="display:none;position:fixed;bottom:78px;left:16px;z-index:450;box-shadow:0 6px 20px rgba(0,0,0,.28);border-radius:999px;padding:10px 16px;font-size:13px;">
+    📲 تثبيت التطبيق
+  </button>
+  <div class="toast" id="toast"></div>
+  <script src="./offline_db.js"></script>
+  <script src="./app.js"></script>
+  <script src="./daftar_inventory.js"></script>
+  <script src="./daftar_hr.js"></script>
+  <script src="./bithra_assets.js"></script>
+  <script src="./daftar_print_engine.js"></script>
+  <script src="./daftar_ui_pro.js"></script>
+
+  <!-- Terms, Privacy & Disclaimer Modal (First Launch + View Anytime) -->
+  <div id="termsGateModal" style="display:none;position:fixed;inset:0;z-index:9950;background:rgba(7,17,30,0.92);backdrop-filter:blur(6px);padding:18px;overflow-y:auto;">
+    <div style="max-width:520px;margin:20px auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,0.28);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+      <div style="text-align:center;margin-bottom:12px;">
+        <img src="./logo.jpg" alt="جلاكسي تك" style="width:62px;height:62px;border-radius:16px;object-fit:cover;border:1px solid rgba(56,189,248,0.45);" />
+        <h2 style="margin:8px 0 4px;font-size:19px;">شروط الاستخدام وإخلاء المسؤولية</h2>
+        <div style="font-size:12px;color:#94a3b8;">جلاكسي تك | GALAXY -TEK — تطبيق دفتري</div>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(148,163,184,0.18);border-radius:12px;padding:12px 14px;max-height:42vh;overflow-y:auto;font-size:12.8px;line-height:1.85;color:#e2e8f0;">
+        <p style="margin:0 0 8px;"><strong>1. نبذة عن جلاكسي تك:</strong><br/>تطبيق <strong>دفتري</strong> من تطوير <strong>جلاكسي تك | GALAXY -TEK</strong> لتسهيل إدارة الحسابات والديون والفواتير والمخزون للمحلات والبقالات والتجار.</p>
+        <p style="margin:0 0 8px;"><strong>2. الاستخدام الرسمي والترخيص:</strong><br/>يُحظر التعديل على ملفات التطبيق أو فك حمايته أو إعادة بيعه أو تفعيله بطرق غير رسمية. التفعيل مرتبط بكود الجهاز، وأي استخدام غير رسمي أو مخالف يُخلي مسؤولية <strong>جلاكسي تك</strong> بالكامل.</p>
+        <p style="margin:0 0 8px;"><strong>3. إخلاء المسؤولية عن فقدان البيانات:</strong><br/>تُحفظ بياناتك محلياً داخل جهازك. <strong>لا تتحمل جلاكسي تك أي مسؤولية قانونية أو مالية عن فقدان أو تلف البيانات</strong> بسبب حذف التطبيق أو تهيئة الهاتف أو تلفه أو عدم أخذ نسخ احتياطية؛ لأن التطبيق يوفّر لك عدة طرق مستقلة لحفظ بياناتك وهي:
+          <br/>• الحفظ التلقائي داخل مجلد المستندات (<code>Documents/Daftar_GalaxyNet_Backups</code>).
+          <br/>• النسخ الاحتياطي التلقائي واليدوي عبر <strong>بوت تيليجرام</strong>.
+          <br/>• الإرسال عبر <strong>البريد الإلكتروني (SMTP)</strong>.
+          <br/>• التصدير اليدوي بصيغ <strong>JSON وCSV</strong>.</p>
+        <p style="margin:0;"><strong>4. الدعم الفني والاستفسارات:</strong><br/>لأي استفسار أو طلب تفعيل رسمي، تواصل مع الإدارة مباشرة عبر الأزرار أدناه.</p>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <a href="https://wa.me/967734579637" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#16a34a;color:#fff;padding:9px;border-radius:10px;font-size:13px;font-weight:700;">💬 واتساب الإدارة</a>
+        <a href="https://t.me/alnahariabdullah" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#0284c7;color:#fff;padding:9px;border-radius:10px;font-size:13px;font-weight:700;">✈️ تيليجرام الإدارة</a>
+      </div>
+
+      <div id="termsAgreeWrap" style="margin-top:12px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.8px;color:#f1f5f9;cursor:pointer;">
+          <input type="checkbox" id="termsAgreeCheck" style="width:18px;height:18px;" onchange="document.getElementById('btnAcceptTerms').disabled = !this.checked;" />
+          أقرّ بأنني قرأت وأوافق على شروط الاستخدام وإخلاء المسؤولية
+        </label>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button type="button" id="btnAcceptTerms" disabled onclick="acceptTermsAndContinue()" style="flex:1;background:#0f766e;color:#fff;border:none;padding:11px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;opacity:1;">✅ أوافق ومتابعة</button>
+          <button type="button" onclick="rejectTermsAndExit()" style="flex:1;background:#b91c1c;color:#fff;border:none;padding:11px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;">✖️ رفض وإغلاق</button>
+        </div>
+      </div>
+
+      <div id="termsCloseWrap" style="display:none;margin-top:12px;">
+        <button type="button" onclick="document.getElementById('termsGateModal').style.display='none';" style="width:100%;background:#334155;color:#fff;border:none;padding:10px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- App Lock Overlay (PIN + Device Biometric/Keyguard) -->
+  <div id="appLockOverlay" style="display:none;position:fixed;inset:0;z-index:9990;background:radial-gradient(circle at 50% 25%, #0f2f46 0%, #07111e 70%);color:#f8fafc;padding:24px;text-align:center;">
+    <div style="max-width:340px;margin:12vh auto 0;">
+      <img src="./logo.jpg" alt="دفتري" style="width:76px;height:76px;border-radius:20px;object-fit:cover;border:2px solid rgba(56,189,248,0.5);box-shadow:0 0 28px rgba(56,189,248,0.28);" />
+      <h2 style="margin:14px 0 4px;font-size:21px;">تطبيق دفتري مقفول</h2>
+      <div style="font-size:13px;color:#94a3b8;margin-bottom:18px;">أدخل رمز PIN أو افتح بالبصمة للمتابعة</div>
+      <input id="unlockPinInput" type="password" inputmode="numeric" placeholder="••••" maxlength="8" style="width:100%;text-align:center;font-size:24px;letter-spacing:8px;padding:12px;border-radius:12px;border:1px solid rgba(56,189,248,0.4);background:rgba(255,255,255,0.06);color:#fff;margin-bottom:10px;" onkeydown="if(event.key==='Enter') unlockWithPin();" />
+      <div id="unlockErrorMsg" style="color:#f87171;font-size:12.5px;min-height:18px;margin-bottom:10px;"></div>
+      <button type="button" onclick="unlockWithPin()" style="width:100%;background:#0f766e;color:#fff;border:none;padding:12px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;margin-bottom:10px;">🔓 فتح برمز PIN</button>
+      <button type="button" id="btnBiometricUnlock" onclick="unlockWithBiometric()" style="width:100%;background:rgba(56,189,248,0.16);color:#38bdf8;border:1px solid rgba(56,189,248,0.4);padding:11px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;">👆 فتح بالبصمة / قفل الهاتف</button>
+    </div>
+  </div>
+
+
+  <!-- Daily Z-Report Modal -->
+  <div class="modal-backdrop" id="zReportModal" style="display:none;position:fixed;inset:0;z-index:9900;background:rgba(7,17,30,0.8);padding:18px;overflow-y:auto;">
+    <div style="max-width:440px;margin:40px auto;background:var(--surface,#fff);color:var(--text,#111);border-radius:16px;padding:18px;border:1px solid var(--border,#ddd);">
+      <h3 style="margin:0 0 10px;">📊 تقرير إقفال اليومية (Z-Report)</h3>
+      <pre id="zReportBody" style="white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.85;background:var(--bg,#f8fafc);padding:12px;border-radius:10px;border:1px solid var(--border,#e2e8f0);margin:0 0 12px;"></pre>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-success btn-sm" onclick="sendZReportTelegram()">✈️ إرسال لتيليجرام</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="confirmDayClose()">🔒 اعتماد إقفال اليوم</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.nativePrintElement ? window.nativePrintElement(document.getElementById('zReportBody').textContent.replace(/\n/g,'<br>'), 'Z_Report', true) : window.print()">🖨️ طباعة حرارية</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="btPrintText(document.getElementById('zReportBody').textContent)">📡 بلوتوث مباشر</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('zReportModal').style.display='none'">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Edit Transaction Modal -->
+  <div id="editTxModal" style="display:none;position:fixed;inset:0;z-index:9920;background:rgba(7,17,30,0.82);padding:18px;overflow-y:auto;">
+    <div style="max-width:440px;margin:40px auto;background:var(--surface,#fff);color:var(--text,#111);border-radius:16px;padding:18px;border:1px solid var(--border,#ddd);">
+      <h3 style="margin:0 0 12px;">✏️ تعديل القيد / السند</h3>
+      <input type="hidden" id="editTxId" />
+      <div class="form-grid">
+        <div>
+          <label class="label">المبلغ</label>
+          <input class="input" type="number" step="any" id="editTxAmount" />
+        </div>
+        <div>
+          <label class="label">التاريخ</label>
+          <input class="input" type="date" id="editTxDate" />
+        </div>
+        <div>
+          <label class="label">الاتجاه</label>
+          <select class="input" id="editTxDir">
+            <option value="debit">عليه (مدين)</option>
+            <option value="credit">له (دائن)</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">طريقة الدفع</label>
+          <select class="input" id="editTxMethod">
+            <option value="cash">نقداً</option>
+            <option value="transfer">تحويل بنكي / محفظة</option>
+            <option value="credit">آجل</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">البيان / الملاحظة</label>
+          <input class="input" id="editTxDesc" placeholder="وصف العملية..." />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveEditedTx()">💾 حفظ التعديل</button>
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('editTxModal').style.display='none'">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Invoice Modal -->
+  <div id="editInvModal" style="display:none;position:fixed;inset:0;z-index:9920;background:rgba(7,17,30,0.82);padding:18px;overflow-y:auto;">
+    <div style="max-width:440px;margin:40px auto;background:var(--surface,#fff);color:var(--text,#111);border-radius:16px;padding:18px;border:1px solid var(--border,#ddd);">
+      <h3 style="margin:0 0 12px;">✏️ تعديل الفاتورة</h3>
+      <input type="hidden" id="editInvId" />
+      <div class="form-grid">
+        <div>
+          <label class="label">التاريخ</label>
+          <input class="input" type="date" id="editInvDate" />
+        </div>
+        <div>
+          <label class="label">الصافي (الإجمالي النهائي)</label>
+          <input class="input" type="number" step="any" id="editInvTotal" />
+        </div>
+        <div>
+          <label class="label">الخصم</label>
+          <input class="input" type="number" step="any" id="editInvDiscount" />
+        </div>
+        <div>
+          <label class="label">المدفوع</label>
+          <input class="input" type="number" step="any" id="editInvPaid" />
+        </div>
+        <div>
+          <label class="label">ملاحظات</label>
+          <input class="input" id="editInvNotes" placeholder="ملاحظة الفاتورة..." />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveEditedInv()">💾 حفظ التعديل</button>
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('editInvModal').style.display='none'">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- App Update Available Modal -->
+  <div id="updateAvailableModal" style="display:none;position:fixed;inset:0;z-index:9930;background:rgba(7,17,30,0.85);padding:18px;overflow-y:auto;">
+    <div style="max-width:440px;margin:60px auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,0.4);border-radius:16px;padding:20px;box-shadow:0 16px 40px rgba(0,0,0,0.5);">
+      <h3 style="margin:0 0 6px;color:#38bdf8;">🚀 يتوفر تحديث جديد لتطبيق دفتري!</h3>
+      <div id="updVersionsLabel" style="font-size:13px;color:#cbd5e1;margin-bottom:10px;"></div>
+      <pre id="updNotesBody" style="white-space:pre-wrap;font-family:inherit;font-size:12.5px;line-height:1.75;background:rgba(255,255,255,0.05);padding:10px 12px;border-radius:10px;max-height:35vh;overflow-y:auto;margin:0 0 12px;"></pre>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a id="updDownloadLink" href="https://github.com/Abdullahalnahari/daftar-app/releases/latest" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#0f766e;color:#fff;padding:11px;border-radius:10px;font-weight:800;font-size:14px;">⬇️ تحميل التحديث</a>
+        <button type="button" onclick="document.getElementById('updateAvailableModal').style.display='none'" style="background:#334155;color:#fff;border:none;padding:11px 16px;border-radius:10px;font-weight:700;cursor:pointer;">لاحقاً</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Fast Touch POS Modal -->
+  <div id="posModal" style="display:none;position:fixed;inset:0;z-index:9915;background:var(--bg,#0b1628);color:var(--text,#f8fafc);overflow-y:auto;padding:12px;">
+    <div style="max-width:720px;margin:0 auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding:10px 12px;background:var(--surface,#0f172a);border-radius:12px;border:1px solid var(--border,#334155);">
+        <h3 style="margin:0;font-size:15.5px;">🛒 نقطة البيع السريعة (POS)</h3>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <div style="display:inline-flex;background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:10px;padding:2px;">
+            <button type="button" id="posTierRetail" onclick="setPosPriceTier('retail')" style="border:none;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;background:#10b981;color:#fff;">تجزئة</button>
+            <button type="button" id="posTierWholesale" onclick="setPosPriceTier('wholesale')" style="border:none;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;background:transparent;color:var(--text,#cbd5e1);">جملة</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('posModal').style.display='none'">إغلاق ✕</button>
+        </div>
+      </div>
+
+      <!-- v2.02-PRO: Multi-Invoice Tabs (Open / Hold multiple POS bills waiting for payment) -->
+      <div id="posTabsBarWrap" style="margin-bottom:10px;background:var(--surface,#0f172a);border:1px solid var(--border,#334155);border-radius:11px;padding:7px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+          <span style="font-size:11.5px;font-weight:800;color:var(--text,#e2e8f0);">📑 الفواتير المفتوحة / انتظار الدفع</span>
+          <button type="button" class="btn btn-primary btn-sm" style="padding:4px 9px;font-size:11px;font-weight:800;" onclick="posNewTab()">➕ فاتورة جديدة</button>
+        </div>
+        <div id="posTabsBar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;"></div>
+      </div>
+
+      <!-- v46: Quick Amount Sale (no product needed) -->
+      <div class="pos-quick-amt-box">
+        <div class="pos-quick-amt-head">
+          <span style="font-weight:800;font-size:12.5px;">⚡ بيع سريع بالمبلغ (بدون اختيار صنف)</span>
+          <div class="pos-amt-chips">
+            <button type="button" onclick="setPosQuickAmt(100)">100</button>
+            <button type="button" onclick="setPosQuickAmt(200)">200</button>
+            <button type="button" onclick="setPosQuickAmt(500)">500</button>
+            <button type="button" onclick="setPosQuickAmt(1000)">1000</button>
+            <button type="button" onclick="setPosQuickAmt(2000)">2000</button>
+          </div>
+        </div>
+        <div class="pos-quick-amt-row">
+          <input type="number" class="input" id="posQuickAmount" placeholder="المبلغ (مثال: 500)" min="1" step="any" />
+          <input type="text" class="input" id="posQuickNote" placeholder="وصف مختصر (اختياري)" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="submitPosQuickAmount()" style="white-space:nowrap;">✅ حفظ سريع</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
+        <input class="input" id="posSearchInput" placeholder="🔎 ابحث عن صنف بالاسم أو الباركود..." oninput="renderPosGrid()" style="flex:1;" />
+        <input type="file" id="posBarcodeFileInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePosBarcodePhoto(event)" />
+        <button type="button" class="btn btn-primary btn-sm" onclick="openPosBarcodeScanner()" style="white-space:nowrap;min-height:42px;">📷 باركود</button>
+      </div>
+
+      <div id="posProductGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;max-height:36vh;overflow-y:auto;margin-bottom:12px;"></div>
+
+      <div style="background:var(--surface,#0f172a);border:1px solid var(--border,#334155);border-radius:14px;padding:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:14px;">🧾 السلة الحالية (<span id="posCartCount">0</span>)</strong>
+          <button type="button" class="btn btn-danger btn-sm" onclick="clearPosCart()">تفريغ</button>
+        </div>
+        <div id="posCartList" style="max-height:20vh;overflow-y:auto;margin-bottom:10px;font-size:13px;"></div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label class="label" style="font-size:11.5px;">العميل</label>
+            <select class="input" id="posPartySelect"></select>
+          </div>
+          <div>
+            <label class="label" style="font-size:11.5px;">طريقة البيع</label>
+            <select class="input" id="posPayMode">
+              <option value="cash">نقداً (مدفوع كامل)</option>
+              <option value="credit">آجل (على الحساب)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;margin-bottom:10px;">
+          <div>
+            <label class="label" style="font-size:11.5px;">خصم</label>
+            <input class="input" type="number" step="any" id="posDiscount" value="0" oninput="renderPosCart()" />
+          </div>
+          <div style="text-align:center;background:var(--bg,#07111e);padding:8px;border-radius:10px;border:1px solid var(--border,#334155);">
+            <div class="text-muted" style="font-size:11px;">الصافي</div>
+            <strong id="posTotalLabel" style="font-size:18px;color:#10b981;">0</strong>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" style="width:100%;padding:12px;font-size:15px;font-weight:800;" onclick="submitPosSale()">✅ إتمام البيع وإصدار الفاتورة</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Cashier Mode Indicator Banner (shown only when Cashier Mode is active) -->
+  <div id="cashierModeBanner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9850;background:#d97706;color:#fff;padding:7px 12px;font-size:12.5px;font-weight:700;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,0.3);">
+    <span>👤 وضع الكاشير نشط (صلاحيات محدودة — البيع والطباعة فقط)</span>
+    <button type="button" onclick="exitCashierMode()" style="background:#07111e;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;">🔑 دخول المدير</button>
+  </div>
+
+
+  <!-- Credit Limit & High-Debt Alerts Modal (v38: Smart Bulk WhatsApp Sender) -->
+  <div id="debtAlertsModal" style="display:none;position:fixed;inset:0;z-index:9925;background:rgba(7,17,30,0.88);padding:14px;overflow-y:auto;">
+    <div style="max-width:540px;margin:18px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">⚠️ الديون المرتفعة وإرسال واتساب جماعي</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeDebtAlertsModal()">إغلاق</button>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+        <label class="label" style="margin:0;white-space:nowrap;font-size:12.5px;">سقف الدين:</label>
+        <input class="input" type="number" id="creditLimitInput" value="50000" style="flex:1;" />
+        <button type="button" class="btn btn-primary btn-sm" onclick="saveCreditLimit()">حفظ</button>
+      </div>
+
+      <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:10px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:12.5px;">📝 قالب الرسالة الجماعية</strong>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="saveDebtWaTemplate()" style="padding:3px 9px;font-size:11px;">حفظ القالب</button>
+        </div>
+        <textarea id="debtWaTemplate" class="input" rows="3" style="font-size:12.5px;line-height:1.5;resize:vertical;"></textarea>
+        <div class="text-muted" style="font-size:10.5px;margin-top:4px;">المتغيرات المتاحة: <span dir="ltr">{الاسم}</span> • <span dir="ltr">{المبلغ}</span> • <span dir="ltr">{العملة}</span> • <span dir="ltr">{المحل}</span></div>
+      </div>
+
+      <div id="debtBulkQueueBox" style="display:none;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.45);border-radius:12px;padding:11px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong id="debtBulkProgressTxt" style="font-size:13px;color:#34d399;">الإرسال الجماعي: 1 من 1</strong>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="stopDebtBulkQueue()" style="padding:3px 8px;font-size:11px;">إيقاف</button>
+        </div>
+        <div id="debtBulkCurrentInfo" style="font-size:12.5px;margin-bottom:8px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-whatsapp btn-sm" style="flex:1;" onclick="sendNextDebtBulkWa()">💬 فتح واتساب للعميل الحالي</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="skipDebtBulkWa()">تخطي ⏭️</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+        <button type="button" class="btn btn-whatsapp btn-sm" onclick="startDebtBulkQueue()">🚀 بدء الإرسال الجماعي (<span id="debtSelectedCount">0</span>)</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleSelectAllDebt(true)">تحديد الكل</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleSelectAllDebt(false)">إلغاء الكل</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="copyAllDebtMessages()">📋 نسخ الرسائل</button>
+      </div>
+
+      <div id="debtAlertsList" style="max-height:44vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+
+  <!-- Bluetooth ESC/POS Printer Modal (v34) -->
+  <div id="btPrinterModal" style="display:none;position:fixed;inset:0;z-index:9930;background:rgba(7,17,30,0.85);padding:16px;overflow-y:auto;">
+    <div style="max-width:460px;margin:30px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">📡 طابعة البلوتوث الحرارية (ESC/POS)</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('btPrinterModal').style.display='none'">إغلاق</button>
+      </div>
+      <div id="btPrinterSaved" class="text-muted" style="font-size:12.5px;margin-bottom:10px;padding:8px 10px;background:var(--bg,#07111e);border-radius:10px;border:1px solid var(--border,#334155);"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="scanBluetoothPrinters()">🔍 بحث عن الطابعات المقترنة</button>
+        <button type="button" class="btn btn-success btn-sm" onclick="testBluetoothPrint()">🧪 طباعة تجريبية</button>
+      </div>
+      <div id="btPrintersList" style="max-height:42vh;overflow-y:auto;"></div>
+      <p class="text-muted" style="font-size:11.5px;margin:10px 0 0;line-height:1.6;">تأكد من تشغيل الطابعة واقترانها أولاً من إعدادات البلوتوث في الهاتف. يدعم التطبيق الطباعة العربية المتصلة 58mm كصورة حرارية واضحة على جميع الطابعات.</p>
+    </div>
+  </div>
+
+  <!-- Low Stock Alerts Modal (v34) -->
+  <div id="lowStockModal" style="display:none;position:fixed;inset:0;z-index:9932;background:rgba(7,17,30,0.85);padding:16px;overflow-y:auto;">
+    <div style="max-width:500px;margin:30px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">📦 تنبيهات نقص المخزون</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('lowStockModal').style.display='none'">إغلاق</button>
+      </div>
+      <div id="lowStockList" style="max-height:60vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Installments Scheduling Modal (v34) -->
+  <div id="installmentsModal" style="display:none;position:fixed;inset:0;z-index:9934;background:rgba(7,17,30,0.85);padding:16px;overflow-y:auto;">
+    <div style="max-width:580px;margin:20px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">📅 جدولة الأقساط ومواعيد السداد</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('installmentsModal').style.display='none'">إغلاق</button>
+      </div>
+      <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:12px;margin-bottom:12px;">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">➕ إنشاء جدولة أقساط جديدة</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label class="label" style="font-size:11.5px;">العميل</label>
+            <select class="input" id="insPartySelect"></select>
+          </div>
+          <div>
+            <label class="label" style="font-size:11.5px;">إجمالي المبلغ</label>
+            <input class="input" type="number" step="any" id="insTotalAmount" placeholder="مثال: 60000" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label class="label" style="font-size:11.5px;">عدد الدفعات</label>
+            <input class="input" type="number" min="1" max="60" id="insCount" value="3" />
+          </div>
+          <div>
+            <label class="label" style="font-size:11.5px;">كل كم يوم</label>
+            <input class="input" type="number" min="1" id="insInterval" value="30" />
+          </div>
+          <div>
+            <label class="label" style="font-size:11.5px;">تاريخ أول قسط</label>
+            <input class="input" type="date" id="insStartDate" />
+          </div>
+        </div>
+        <input class="input" id="insNote" placeholder="ملاحظة (اختياري)" style="margin-bottom:8px;" />
+        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="submitInstallmentSchedule()">📅 إنشاء الجدولة</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="renderInstallments('all')">الكل</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="renderInstallments('overdue')">المتأخرة</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="renderInstallments('pending')">القادمة</button>
+        <button type="button" class="btn btn-success btn-sm" onclick="renderInstallments('paid')">المدفوعة</button>
+      </div>
+      <div id="installmentsSummary" class="text-muted" style="font-size:12px;margin-bottom:8px;"></div>
+      <div id="installmentsList" style="max-height:42vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Network Cards Distributors Modal (v34 - GALAXY -TEK) -->
+  <div id="networkCardsModal" style="display:none;position:fixed;inset:0;z-index:9936;background:rgba(7,17,30,0.88);padding:14px;overflow-y:auto;">
+    <div style="max-width:620px;margin:16px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">📶 موزّعو كروت الشبكات — جلاكسي تك</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('networkCardsModal').style.display='none'">إغلاق</button>
+      </div>
+      <div id="ncSummaryBar" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;text-align:center;"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        <button type="button" class="btn btn-primary btn-sm" id="ncTabBtnCards" onclick="switchNcTab('cards')">الفئات والمخزون</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="ncTabBtnAction" onclick="switchNcTab('action')">تسليم / تحصيل</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="ncTabBtnLogs" onclick="switchNcTab('logs')">الموزّعون والسجل</button>
+      </div>
+      <div id="ncTabCards">
+        <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:10px;margin-bottom:10px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <input class="input" id="ncName" placeholder="اسم الفئة (مثال: كرت 100)" />
+            <input class="input" type="number" id="ncStock" placeholder="الكمية المتوفرة" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+            <input class="input" type="number" step="any" id="ncFace" placeholder="القيمة" />
+            <input class="input" type="number" step="any" id="ncCost" placeholder="التكلفة" />
+            <input class="input" type="number" step="any" id="ncSale" placeholder="سعر الموزّع" />
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="addNetworkCardCategory()">➕ إضافة فئة كروت</button>
+        </div>
+        <div id="ncCardsList" style="max-height:38vh;overflow-y:auto;"></div>
+      </div>
+      <div id="ncTabAction" style="display:none;">
+        <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:10px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div>
+              <label class="label" style="font-size:11.5px;">نوع الحركة</label>
+              <select class="input" id="ncActType" onchange="toggleNcActionFields()">
+                <option value="issue">تسليم كروت لموزّع</option>
+                <option value="payment">تحصيل مبلغ من موزّع</option>
+                <option value="return">إرجاع كروت غير مباعة</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" style="font-size:11.5px;">الموزّع</label>
+              <select class="input" id="ncActDist"></select>
+            </div>
+          </div>
+          <div id="ncActCardRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div>
+              <label class="label" style="font-size:11.5px;">فئة الكرت</label>
+              <select class="input" id="ncActCard" onchange="calcNcTotal()"></select>
+            </div>
+            <div>
+              <label class="label" style="font-size:11.5px;">العدد</label>
+              <input class="input" type="number" id="ncActQty" value="10" oninput="calcNcTotal()" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div>
+              <label class="label" style="font-size:11.5px;">المدفوع / المحصّل الآن</label>
+              <input class="input" type="number" step="any" id="ncActPaid" value="0" />
+            </div>
+            <div style="text-align:center;background:var(--surface,#0f172a);padding:6px;border-radius:8px;border:1px solid var(--border,#334155);">
+              <div class="text-muted" style="font-size:11px;">إجمالي القيمة</div>
+              <strong id="ncActTotalLbl" style="color:#10b981;">0</strong>
+            </div>
+          </div>
+          <input class="input" id="ncActNote" placeholder="ملاحظة (اختياري)" style="margin-bottom:8px;" />
+          <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="submitNcAction()">✅ حفظ الحركة</button>
+        </div>
+      </div>
+      <div id="ncTabLogs" style="display:none;">
+        <div id="ncDistList" style="margin-bottom:10px;max-height:24vh;overflow-y:auto;"></div>
+        <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">آخر الحركات</div>
+        <div id="ncLogsList" style="max-height:26vh;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- v39: Quotations Modal -->
+  <div id="quotationsModal" style="display:none;position:fixed;inset:0;z-index:9940;background:rgba(7,17,30,0.88);padding:14px;overflow-y:auto;">
+    <div style="max-width:580px;margin:18px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">📝 عروض الأسعار وتحويلها لفاتورة</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('quotationsModal').style.display='none'">إغلاق</button>
+      </div>
+      <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:10px;margin-bottom:10px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <select class="input" id="qtPartySelect"></select>
+          <input class="input" type="date" id="qtValidUntil" title="صالح حتى" />
+        </div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:6px;margin-bottom:8px;align-items:center;">
+          <select class="input" id="qtProdSelect" onchange="fillQtPrice()"></select>
+          <input class="input" type="number" step="any" id="qtQty" value="1" placeholder="الكمية" />
+          <input class="input" type="number" step="any" id="qtPrice" placeholder="السعر" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="addQtItem()">+</button>
+        </div>
+        <div id="qtDraftItems" style="font-size:12px;margin-bottom:8px;"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <input class="input" type="number" step="any" id="qtDiscount" value="0" placeholder="خصم" oninput="renderQtDraft()" />
+          <input class="input" id="qtNotes" placeholder="ملاحظة العرض" />
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="submitQuotation()">💾 حفظ عرض السعر (<span id="qtTotalLbl">0</span>)</button>
+      </div>
+      <div id="quotationsList" style="max-height:40vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- v39: Quick Returns Modal -->
+  <div id="returnsModal" style="display:none;position:fixed;inset:0;z-index:9942;background:rgba(7,17,30,0.88);padding:14px;overflow-y:auto;">
+    <div style="max-width:520px;margin:20px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">↩️ مرتجع المبيعات والمشتريات السريع</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('returnsModal').style.display='none'">إغلاق</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <select class="input" id="retType" onchange="fillRetOrigInvoices(); fillRetPrice();">
+          <option value="sale_return">مرتجع مبيعات (يعيد للمخزون)</option>
+          <option value="purchase_return">مرتجع مشتريات (يخصم من المخزون)</option>
+        </select>
+        <select class="input" id="retParty"></select>
+      </div>
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+        <select class="input" id="retProd" onchange="fillRetPrice()"></select>
+        <input class="input" type="number" step="any" id="retQty" value="1" placeholder="الكمية" />
+        <input class="input" type="number" step="any" id="retPrice" placeholder="السعر" />
+      </div>
+      <div style="margin-bottom:8px;">
+        <select class="input" id="retOrigInv" style="width:100%;">
+          <option value="">الفاتورة الأصلية (اختياري — يُوصى بالاختيار لضبط التكلفة التاريخية)</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+        <select class="input" id="retSettle">
+          <option value="account">تعديل رصيد العميل/المورّد</option>
+          <option value="cash">استرداد/قبض نقدي</option>
+        </select>
+        <input class="input" id="retNotes" placeholder="السبب / ملاحظة" />
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="submitQuickReturn()">✅ تنفيذ المرتجع</button>
+      <div id="returnsRecentList" style="margin-top:12px;max-height:32vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- v39: Top Selling, Highest Profit & Stagnant Products Modal -->
+  <div id="topProductsModal" style="display:none;position:fixed;inset:0;z-index:9944;background:rgba(7,17,30,0.88);padding:14px;overflow-y:auto;">
+    <div style="max-width:560px;margin:20px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">🏆 الأصناف الأكثر مبيعاً وربحاً والراكدة</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('topProductsModal').style.display='none'">إغلاق</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <select class="input" id="tpDays" onchange="loadTopProductsReport()" style="width:auto;">
+          <option value="7">آخر 7 أيام</option>
+          <option value="30" selected>آخر 30 يوماً</option>
+          <option value="90">آخر 3 أشهر</option>
+          <option value="365">آخر سنة</option>
+          <option value="0">كل الوقت</option>
+        </select>
+        <button type="button" class="btn btn-primary btn-sm" id="tpTabSell" onclick="switchTpTab('sell')">الأكثر مبيعاً</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="tpTabProfit" onclick="switchTpTab('profit')">الأعلى ربحاً</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="tpTabStag" onclick="switchTpTab('stag')">الراكدة</button>
+      </div>
+      <div id="topProductsBody" style="max-height:54vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- v39: Supplier Bills & Due Dates Modal -->
+  <div id="supplierBillsModal" style="display:none;position:fixed;inset:0;z-index:9946;background:rgba(7,17,30,0.88);padding:14px;overflow-y:auto;">
+    <div style="max-width:560px;margin:20px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">🚚 التزامات الموردين ومواعيد السداد</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('supplierBillsModal').style.display='none'">إغلاق</button>
+      </div>
+      <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:10px;margin-bottom:10px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <select class="input" id="sbParty"></select>
+          <input class="input" type="number" step="any" id="sbAmount" placeholder="المبلغ المستحق" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <input class="input" type="date" id="sbDueDate" />
+          <input class="input" id="sbNote" placeholder="رقم الفاتورة / ملاحظة" />
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="submitSupplierBill()">➕ إضافة موعد سداد مورّد</button>
+      </div>
+      <div id="sbSummary" class="text-muted" style="font-size:12px;margin-bottom:8px;"></div>
+      <div id="sbList" style="max-height:42vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- v39: Multi-Warehouse Modal -->
+  <div id="warehousesModal" style="display:none;position:fixed;inset:0;z-index:9948;background:rgba(7,17,30,0.88);padding:14px;overflow-y:auto;">
+    <div style="max-width:580px;margin:20px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">🏭 تعدد المخازن والنقل بين الفروع</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('warehousesModal').style.display='none'">إغلاق</button>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <input class="input" id="whNewName" placeholder="اسم مخزن أو فرع جديد..." style="flex:1;" />
+        <button type="button" class="btn btn-primary btn-sm" onclick="addWarehouse()">+ إضافة</button>
+      </div>
+      <div id="whListBar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
+      <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:10px;margin-bottom:10px;">
+        <strong style="font-size:12.5px;display:block;margin-bottom:6px;">🔄 تحويل كمية بين مخزنين</strong>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px;">
+          <select class="input" id="whTrProd"></select>
+          <input class="input" type="number" step="any" id="whTrQty" value="1" placeholder="الكمية" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <select class="input" id="whTrFrom"></select>
+          <select class="input" id="whTrTo"></select>
+        </div>
+        <button type="button" class="btn btn-success btn-sm" style="width:100%;" onclick="submitWhTransfer()">تنفيذ النقل</button>
+      </div>
+      <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">توزيع المخزون وسجل النقل</div>
+      <div id="whBody" style="max-height:34vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+
+  <!-- v42: Comprehensive Reports Center Modal -->
+  <div id="reportsCenterModal" style="display:none;position:fixed;inset:0;z-index:9950;background:rgba(7,17,30,0.92);padding:12px;overflow-y:auto;">
+    <div style="max-width:740px;margin:12px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:15px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">🖨️ مركز التقارير الشاملة</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('reportsCenterModal').style.display='none'">إغلاق</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+        <select class="input" id="rcType" onchange="loadReportsCenter()">
+          <option value="sales">تقرير المبيعات</option>
+          <option value="purchases">تقرير المشتريات</option>
+          <option value="collections">تقرير التحصيلات</option>
+          <option value="payments">تقرير المدفوعات</option>
+          <option value="expenses">تقرير المصروفات</option>
+          <option value="customers">تقرير العملاء</option>
+          <option value="suppliers">تقرير الموردين</option>
+          <option value="products">تقرير الأصناف والمخزون</option>
+          <option value="distributors">تقرير الموزّعين والعمولات</option>
+          <option value="pnl">الأرباح والخسائر الشامل</option>
+        </select>
+        <input class="input" type="date" id="rcFrom" onchange="loadReportsCenter()" title="من تاريخ" />
+        <input class="input" type="date" id="rcTo" onchange="loadReportsCenter()" title="إلى تاريخ" />
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        <input class="input" id="rcSearch" placeholder="🔎 بحث/تصفية بالاسم أو الرقم..." oninput="loadReportsCenter()" style="flex:1;min-width:160px;" />
+        <button type="button" class="btn btn-primary btn-sm" onclick="printReportsCenter('a4')">🖨️ طباعة A4</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="printReportsCenter('thermal')">🧾 حراري</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="exportReportsCenterCsv()">📊 CSV</button>
+      </div>
+      <div id="rcSummary" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
+      <div id="rcTableWrap" style="max-height:54vh;overflow:auto;border:1px solid var(--border,#334155);border-radius:10px;background:var(--bg,#07111e);"></div>
+    </div>
+  </div>
+
+  <!-- v42: Full Distributors Module Modal -->
+  <div id="distributorsModal" style="display:none;position:fixed;inset:0;z-index:9952;background:rgba(7,17,30,0.92);padding:12px;overflow-y:auto;">
+    <div style="max-width:650px;margin:12px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:15px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">🤝 إدارة الموزّعين والخصومات والعمولات</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('distributorsModal').style.display='none'">إغلاق</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        <button type="button" class="btn btn-primary btn-sm" id="distTabBtnList" onclick="switchDistTab('list')">الموزّعون</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="distTabBtnOp" onclick="switchDistTab('op')">تسجيل عملية</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="distTabBtnOps" onclick="switchDistTab('ops')">السجل والتقرير</button>
+      </div>
+
+      <div id="distTabList">
+        <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:10px;margin-bottom:10px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <input class="input" id="distName" placeholder="اسم الموزّع *" />
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input class="input" id="distPhone" placeholder="رقم الهاتف" style="flex:1;min-width:0;direction:ltr;text-align:left;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="pickContactForInputs('distPhone','distName')" title="جلب من الأسماء" style="white-space:nowrap;padding:0 10px;min-height:40px;">📇 الأسماء</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+            <input class="input" id="distAddr" placeholder="العنوان" />
+            <input class="input" type="number" step="any" id="distDiscPct" placeholder="خصم %" value="0" />
+            <input class="input" type="number" step="any" id="distCommPct" placeholder="عمولة %" value="0" />
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="addDistributor()">➕ إضافة موزّع</button>
+        </div>
+        <div id="distCardsList" style="max-height:42vh;overflow-y:auto;"></div>
+      </div>
+
+      <div id="distTabOp" style="display:none;">
+        <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:10px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <select class="input" id="distOpSelect" onchange="fillDistRates()"></select>
+            <select class="input" id="distOpType" onchange="calcDistOpPreview()">
+              <option value="sale">بيع للموزّع</option>
+              <option value="purchase">شراء من الموزّع</option>
+              <option value="return">مرتجع من الموزّع</option>
+              <option value="collection">تحصيل نقدي</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+            <input class="input" type="number" step="any" id="distOpAmount" placeholder="المبلغ" oninput="calcDistOpPreview()" />
+            <input class="input" type="number" step="any" id="distOpDisc" placeholder="خصم %" oninput="calcDistOpPreview()" />
+            <input class="input" type="number" step="any" id="distOpComm" placeholder="عمولة %" oninput="calcDistOpPreview()" />
+          </div>
+          <div id="distOpPreview" style="font-size:12.5px;color:#34d399;margin-bottom:8px;text-align:center;"></div>
+          <input class="input" id="distOpNote" placeholder="ملاحظة (اختياري)" style="margin-bottom:8px;" />
+          <button type="button" class="btn btn-success btn-sm" style="width:100%;" onclick="submitDistributorOp()">✅ حفظ العملية</button>
+        </div>
+      </div>
+
+      <div id="distTabOps" style="display:none;">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('distributorsModal').style.display='none';openReportsCenterModal('distributors')">🖨️ طباعة تقرير الموزّعين</button>
+        </div>
+        <div id="distOpsList" style="max-height:48vh;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- First-Time Quick Setup Wizard -->
+  <div id="quickSetupModal" class="qs-overlay no-print" style="display:none;">
+    <div class="qs-card">
+      <div class="qs-head">
+        <img src="./logo.jpg" alt="جلاكسي تك" class="qs-logo" />
+        <div>
+          <h2 class="qs-title">👋 أهلاً بك في دفتري</h2>
+          <div class="text-muted" style="font-size:12px;">إعداد سريع لمرة واحدة لتجهيز بيانات محلك</div>
+        </div>
+      </div>
+      <div class="qs-form">
+        <label class="qs-label">1. الاسم التجاري *
+          <input type="text" class="input" id="qsShopName" placeholder="مثال: بقالة النور التجارية" />
+        </label>
+        <label class="qs-label">2. العنوان
+          <input type="text" class="input" id="qsAddress" placeholder="المدينة - الحي - الشارع" />
+        </label>
+        <label class="qs-label">🌍 مفتاح الدولة (للواتساب)
+          <select class="input" id="qsCountryCode" onchange="saveCountryCode(this.value)">
+            <option value="967">🇾🇪 اليمن (+967)</option>
+                  <option value="966">🇸🇦 السعودية (+966)</option>
+                  <option value="971">🇦🇪 الإمارات (+971)</option>
+                  <option value="968">🇴🇲 عُمان (+968)</option>
+                  <option value="974">🇶🇦 قطر (+974)</option>
+                  <option value="965">🇰🇼 الكويت (+965)</option>
+                  <option value="973">🇧🇭 البحرين (+973)</option>
+                  <option value="962">🇯🇴 الأردن (+962)</option>
+                  <option value="20">🇪🇬 مصر (+20)</option>
+                  <option value="964">🇮🇶 العراق (+964)</option>
+                  <option value="249">🇸🇩 السودان (+249)</option>
+          </select>
+        </label>
+        <label class="qs-label">3. رقم الهاتف
+          <input type="tel" class="input" id="qsPhone" placeholder="77XXXXXXX" />
+        </label>
+        <label class="qs-label">4. الإيميل
+          <input type="email" class="input" id="qsEmail" placeholder="name@example.com" />
+        </label>
+      </div>
+      <div class="qs-actions">
+        <button type="button" class="btn btn-success" onclick="saveQuickSetup(true)" style="width:100%;min-height:44px;font-weight:800;">
+          💬 حفظ وإرسال عبر الواتساب إلى جلاكسي
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="saveQuickSetup(false)" style="width:100%;">
+          حفظ والمتابعة بدون إرسال
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v46: Customize Sidebar Modules Modal -->
+  <div id="customizeSidebarModal" class="qs-overlay no-print" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="qs-card" style="max-width:380px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;font-size:16px;">🎛️ تخصيص القائمة الجانبية</h3>
+        <button type="button" class="sidebar-close-btn" onclick="document.getElementById('customizeSidebarModal').style.display='none'">✕</button>
+      </div>
+      <div class="text-muted" style="font-size:12px;">أخفِ الأقسام التي لا يحتاجها محلك لتبقى القائمة مرتّبة وسريعة:</div>
+      <div id="customizeSidebarList" class="cust-sb-list"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="saveCustomizeSidebar()" style="flex:1;">💾 حفظ</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="resetCustomizeSidebar()">إظهار الكل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v48: Permissions Manager Modal -->
+  <div id="permissionsModal" class="qs-overlay no-print" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="qs-card" style="max-width:440px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;font-size:16px;">🛡️ مدير الصلاحيات وحماية اليومية</h3>
+        <button type="button" class="sidebar-close-btn" onclick="document.getElementById('permissionsModal').style.display='none'">✕</button>
+      </div>
+      <div class="text-muted" style="font-size:12px;">تحكم كامل في قفل التواريخ المقفلة والحذف والتعديل برمز المدير.</div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <label class="cust-sb-item"><input type="checkbox" id="permLockClosedDates" checked /><span>منع تعديل تاريخ أي عملية بعد الإقفال اليومي</span></label>
+        <label class="cust-sb-item"><input type="checkbox" id="permReqDelete" checked /><span>منع حذف أي حساب أو عملية إلا بصلاحية المدير</span></label>
+        <label class="cust-sb-item"><input type="checkbox" id="permReqEdit" /><span>منع تعديل أي عملية أو فاتورة إلا بصلاحية المدير</span></label>
+        <label class="qs-label">رمز PIN الخاص بالمدير (اتركه فارغاً لإبقاء الرمز الحالي)
+          <input type="password" class="input" id="permManagerPin" inputmode="numeric" placeholder="مثال: 1234" />
+        </label>
+        <div id="permPinStatus" class="text-muted" style="font-size:11.5px;font-weight:700;"></div>
+        <div id="permClosedDatesList" class="text-muted" style="font-size:11px;max-height:70px;overflow-y:auto;"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="savePermissionsSettings()" style="flex:1;">💾 حفظ الصلاحيات</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('permissionsModal').style.display='none'">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v48: Per-User Cashboxes Modal -->
+  <div id="userCashboxModal" class="qs-overlay no-print" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="qs-card" style="max-width:560px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;font-size:16px;">💼 صناديق المستخدمين والتوريد</h3>
+        <button type="button" class="sidebar-close-btn" onclick="document.getElementById('userCashboxModal').style.display='none'">✕</button>
+      </div>
+      <div id="userCashboxesList" style="display:flex;flex-direction:column;gap:8px;max-height:36vh;overflow-y:auto;"></div>
+      <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:12.5px;font-weight:800;">تسجيل حركة على صندوق مستخدم:</div>
+        <div class="fx-edit-grid">
+          <select class="input" id="ucbUserSelect"></select>
+          <select class="input" id="ucbOpType">
+            <option value="sale">🛒 مبيعات</option>
+            <option value="purchase">📦 مشتريات</option>
+            <option value="collection">💰 تحصيل</option>
+            <option value="transfer_to_main">🏦 توريد للصندوق العام</option>
+            <option value="close_day">🔒 إقفال يومية الصندوق</option>
+          </select>
+          <input type="number" class="input" id="ucbAmount" placeholder="المبلغ" min="0" step="any" />
+          <input type="text" class="input" id="ucbNote" placeholder="ملاحظة (اختياري)" />
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="submitUserCashboxOp()">✅ تسجيل العملية</button>
+      </div>
+      <div id="userCashboxOpsList" class="text-muted" style="font-size:11.5px;max-height:110px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- v49: Day Close Warning, Confirmation & Selective PDF/Print Report Modal -->
+  <div id="dayCloseConfirmModal" class="qs-overlay no-print" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="qs-card" style="max-width:440px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;font-size:16px;color:#ef4444;">⚠️ تأكيد اعتماد إقفال اليوم</h3>
+        <button type="button" class="sidebar-close-btn" onclick="document.getElementById('dayCloseConfirmModal').style.display='none'">✕</button>
+      </div>
+      <div style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:10px;font-size:12.5px;line-height:1.55;">
+        <strong>تحذير مهم:</strong> عند اعتماد الإقفال سيتم <strong>قفل تاريخ اليوم</strong> ولن يمكن تعديل تاريخ أي عملية فيه لاحقاً إلا بصلاحية المدير.
+      </div>
+      <div style="font-size:12.5px;font-weight:800;">اختر الأقسام المطلوب حفظها في التقرير اليومي (PDF / طباعة):</div>
+      <div class="cust-sb-list" id="dcSectionChecks">
+        <label class="cust-sb-item"><input type="checkbox" value="sales" checked /><span>🛒 المبيعات</span></label>
+        <label class="cust-sb-item"><input type="checkbox" value="purchases" checked /><span>📦 المشتريات</span></label>
+        <label class="cust-sb-item"><input type="checkbox" value="collections" checked /><span>💰 التحصيل</span></label>
+        <label class="cust-sb-item"><input type="checkbox" value="expenses" checked /><span>🧾 المصروفات</span></label>
+        <label class="cust-sb-item"><input type="checkbox" value="transfers" checked /><span>🏦 التوريد</span></label>
+        <label class="cust-sb-item"><input type="checkbox" value="vouchers" checked /><span>📑 السندات</span></label>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        <button type="button" class="btn btn-primary" onclick="executeDayClose(true)" style="width:100%;min-height:42px;font-weight:800;">🖨️ تأكيد الإقفال وحفظ/طباعة PDF</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="executeDayClose(false)" style="width:100%;">🔒 تأكيد الإقفال فقط بدون طباعة</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('dayCloseConfirmModal').style.display='none'" style="width:100%;">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v51: Professional Cashier Shift Accounting & Audited Handover Modal -->
+  <div id="cashierShiftModal" class="qs-overlay no-print" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="qs-card" style="max-width:600px;max-height:92dvh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:16px;">🧾 وردية الكاشير والجرد والترحيل</h3>
+          <div class="text-muted" id="shiftActiveUserLabel" style="font-size:11.5px;font-weight:700;">المستخدم النشط: —</div>
+        </div>
+        <button type="button" class="sidebar-close-btn" onclick="document.getElementById('cashierShiftModal').style.display='none'">✕</button>
+      </div>
+
+      <!-- Open New Shift Box -->
+      <div id="shiftOpenBox" style="display:none;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;flex-direction:column;gap:8px;">
+        <div style="font-weight:800;font-size:13px;">▶️ لا توجد وردية مفتوحة حالياً</div>
+        <label class="qs-label">العهدة الافتتاحية (فكّة الصندوق عند بدء الدوام)
+          <input type="number" class="input" id="shiftOpeningCash" value="0" min="0" step="any" />
+        </label>
+        <input type="text" class="input" id="shiftOpenNotes" placeholder="ملاحظة بدء الوردية (اختياري)" />
+        <button type="button" class="btn btn-primary" onclick="openNewCashierShift()" style="width:100%;min-height:42px;font-weight:800;">▶️ فتح فترة دوام جديدة</button>
+      </div>
+
+      <!-- Active Shift Panel -->
+      <div id="shiftClosedNotice" style="display:none;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);color:#10b981;border-radius:10px;padding:10px;font-size:12.5px;font-weight:700;line-height:1.55;"></div>
+
+      <div id="shiftActiveBox" style="display:none;flex-direction:column;gap:10px;">
+        <div id="shiftOpenedMeta" style="background:rgba(14,165,233,0.12);border:1px solid rgba(14,165,233,0.35);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;"></div>
+        <div id="shiftKpiGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;"></div>
+
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-weight:800;font-size:13px;">🔒 إغلاق الوردية، الجرد الفعلي، والترحيل للصندوق العام</div>
+          <div class="fx-edit-grid">
+            <label>الجرد الفعلي للصندوق
+              <input type="number" class="input" id="shiftActualCash" min="0" step="any" oninput="updateShiftVariancePreview()" />
+            </label>
+            <label>المبلغ المرحّل للصندوق العام
+              <input type="number" class="input" id="shiftTransferAmt" min="0" step="any" oninput="updateShiftVariancePreview()" />
+            </label>
+          </div>
+          <div id="shiftVarianceBanner" style="font-size:12.5px;font-weight:800;padding:7px 10px;border-radius:8px;text-align:center;"></div>
+          <input type="text" class="input" id="shiftCloseNotes" placeholder="ملاحظات الإغلاق / سبب العجز أو الزيادة (اختياري)" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-danger" onclick="closeActiveCashierShift(true)" style="flex:1;min-height:42px;font-weight:800;">🔒 إغلاق وترحيل + PDF</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeActiveCashierShift(false)">إغلاق فقط</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:800;font-size:12.5px;margin-bottom:5px;">📋 العمليات المسجلة خلال هذه الوردية:</div>
+          <div class="table-wrap" id="shiftOpsTable" style="max-height:170px;overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--border);padding-top:8px;">
+        <div style="font-weight:800;font-size:12.5px;margin-bottom:5px;">🗂️ سجل الورديات السابقة (للمراجعة والتدقيق)</div>
+        <div class="table-wrap" id="shiftHistoryTable" style="max-height:160px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v53: Unified Administration, Users, Roles & Authentication Center -->
+  <div id="authAdminModal" class="qs-overlay no-print" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="qs-card" style="max-width:600px;max-height:92dvh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:16px;">🔐 الإدارة والمستخدمين والصلاحيات</h3>
+          <div class="text-muted" style="font-size:11.5px;">إدارة منظمة للـ المديرين والكاشيرية والمحاسبين ورموز الدخول</div>
+        </div>
+        <button type="button" class="sidebar-close-btn" onclick="document.getElementById('authAdminModal').style.display='none'">✕</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+        <button type="button" class="btn btn-primary btn-sm" id="aaTabUsersBtn" onclick="switchAuthAdminTab('users')">👥 المستخدمون</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="aaTabAddBtn" onclick="switchAuthAdminTab('add')">➕ إضافة مستخدم</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="aaTabPermsBtn" onclick="switchAuthAdminTab('perms')">🛡️ الصلاحيات والقفل</button>
+      </div>
+
+      <!-- Tab 1: Users list -->
+      <div id="aaTabUsers" style="display:flex;flex-direction:column;gap:8px;">
+        <div id="aaUsersList" style="display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto;"></div>
+      </div>
+
+      <!-- Tab 2: Add new user -->
+      <div id="aaTabAdd" style="display:none;flex-direction:column;gap:10px;">
+        <div class="fx-edit-grid">
+          <label>الاسم الظاهر (مثال: أحمد النهاري)
+            <input type="text" class="input" id="aaNewDisplay" placeholder="الاسم الكامل" />
+          </label>
+          <label>اسم الدخول (بالإنجليزي أو العربي)
+            <input type="text" class="input" id="aaNewUsername" placeholder="مثال: ahmed" />
+          </label>
+          <label>المسمى / الدور الوظيفي
+            <select class="input" id="aaNewRole">
+              <option value="cashier">كاشير (بيع وتحصيل فقط)</option>
+              <option value="collector">محصّل ميداني (تحصيل سريع مقفول)</option>
+              <option value="accountant">محاسب (تقارير وفواتير)</option>
+              <option value="hr">موارد بشرية HR (مستقل عن المالية)</option>
+              <option value="admin">مدير (صلاحية كاملة)</option>
+            </select>
+          </label>
+          <label>رمز الدخول PIN (4 أرقام+)
+            <input type="password" class="input" inputmode="numeric" id="aaNewPin" placeholder="مثال: 1234" />
+          </label>
+        </div>
+        <div style="font-size:12px;font-weight:800;">الصلاحيات التفصيلية لهذا المستخدم:</div>
+        <div class="cust-sb-list" id="aaNewPerms">
+          <label class="cust-sb-item"><input type="checkbox" value="pos" checked /><span>نقطة البيع (POS)</span></label>
+          <label class="cust-sb-item"><input type="checkbox" value="sales" checked /><span>فواتير البيع</span></label>
+          <label class="cust-sb-item"><input type="checkbox" value="purchases" /><span>فواتير الشراء</span></label>
+          <label class="cust-sb-item"><input type="checkbox" value="collections" checked /><span>التحصيل والسندات</span></label>
+          <label class="cust-sb-item"><input type="checkbox" value="reports" /><span>التقارير والأرباح</span></label>
+          <label class="cust-sb-item"><input type="checkbox" value="delete" /><span>الحذف والتعديل</span></label>
+          <label class="cust-sb-item"><input type="checkbox" value="manage_hr" /><span>الموارد البشرية (HR — مستقل عن المالية)</span></label>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="submitAuthAdminNewUser()" style="width:100%;min-height:42px;font-weight:800;">✅ حفظ المستخدم وتفعيله</button>
+      </div>
+
+      <!-- Tab 3: Permissions & Lock -->
+      <div id="aaTabPerms" style="display:none;flex-direction:column;gap:9px;">
+        <label class="cust-sb-item"><input type="checkbox" id="aaAuthEnabled" /><span>تفعيل شاشة تسجيل الدخول الإجبارية عند فتح التطبيق</span></label>
+        <label class="cust-sb-item"><input type="checkbox" id="aaLockClosedDates" checked /><span>منع تعديل تاريخ أي عملية بعد الإقفال اليومي</span></label>
+        <label class="cust-sb-item"><input type="checkbox" id="aaReqDelete" checked /><span>منع حذف أي حساب أو عملية إلا بصلاحية المدير</span></label>
+        <label class="cust-sb-item"><input type="checkbox" id="aaReqEdit" /><span>منع تعديل الفواتير والعمليات إلا بصلاحية المدير</span></label>
+        <label class="qs-label">رمز PIN الرئيسي للمدير (اتركه فارغاً لإبقائه كما هو)
+          <input type="password" class="input" inputmode="numeric" id="aaManagerPin" placeholder="مثال: 9999" />
+        </label>
+        <button type="button" class="btn btn-primary" onclick="saveAuthAdminPerms()" style="width:100%;min-height:42px;font-weight:800;">💾 حفظ إعدادات الأمان والصلاحيات</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="gnInfoModal" onclick="if(event.target===this)closeModal('gnInfoModal')">
+    <div class="modal" style="max-width:520px;max-height:88vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="gnInfoModalTitle">—</h3>
+        <button class="modal-close" type="button" onclick="closeModal('gnInfoModal')">✕</button>
+      </div>
+      <div class="modal-body" id="gnInfoModalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" type="button" onclick="closeModal('gnInfoModal')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- v80-PRO MODAL: Live Camera Barcode Scanner (POS & Invoice Builder) -->
+  <div class="modal-backdrop" id="liveBarcodeModal" style="z-index:10040;" onclick="if(event.target===this)closeLiveBarcodeScanner()">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="liveBarcodeTitle">📷 ماسح الباركود المباشر</h3>
+        <button class="icon-btn" type="button" onclick="closeLiveBarcodeScanner()">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+        <div id="liveBarcodeStatus" class="text-muted" style="font-size:12px;text-align:center;">وجّه الكاميرا نحو الباركود للقراءة التلقائية...</div>
+        <div style="position:relative;width:100%;border-radius:12px;overflow:hidden;background:#020617;border:1px solid var(--border,#334155);aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;">
+          <video id="liveBarcodeVideo" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+          <div style="position:absolute;inset:20% 10%;border:2px dashed #14b8a6;border-radius:10px;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,0.35);"></div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input type="text" class="input" id="manualBarcodeInput" placeholder="أو اكتب/ألصق رقم الباركود يدوياً..." style="flex:1;" onkeydown="if(event.key==='Enter')submitManualBarcode()" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="submitManualBarcode()">إضافة</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="triggerBarcodePhotoFallback()">🖼️ التقاط صورة باركود (بديل للأجهزة القديمة)</button>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeLiveBarcodeScanner()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v80-PRO MODAL: Field Collector Fast Mode -->
+  <div class="modal-backdrop" id="fastCollectModal" style="z-index:10025;" onclick="if(event.target===this)closeModal('fastCollectModal')">
+    <div class="modal" style="max-width:480px;max-height:92vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h3 class="modal-title">⚡ وضع التحصيل السريع</h3>
+        <button class="icon-btn" type="button" onclick="closeModal('fastCollectModal')">✕</button>
+      </div>
+      <div class="modal-body" id="fastCollectBody">
+        <div id="fcFormView" style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label class="label">ابحث واختر العميل</label>
+            <input type="search" class="input" id="fcSearch" placeholder="اسم العميل أو رقم الهاتف..." oninput="renderFastCollectPartyOptions()" style="margin-bottom:6px;" />
+            <select class="select" id="fcPartySelect" onchange="onFastCollectPartyChange()"></select>
+          </div>
+          <div id="fcBalanceBox" style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;">
+            <span class="text-muted" style="font-size:12.5px;">الرصيد الحالي على العميل</span>
+            <strong id="fcBalanceVal" style="font-size:16px;color:#ef4444;">0</strong>
+          </div>
+          <div>
+            <label class="label">المبلغ المحصّل</label>
+            <input type="number" inputmode="decimal" step="0.01" class="input" id="fcAmount" placeholder="0.00" style="font-size:18px;font-weight:800;text-align:center;" />
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="setFastCollectPct(0.25)">25%</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="setFastCollectPct(0.5)">50%</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="setFastCollectPct(1)">كامل الرصيد</button>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="label">طريقة الدفع</label>
+              <select class="select" id="fcMethod">
+                <option value="cash">نقداً</option>
+                <option value="transfer">حوالة / كريمي</option>
+                <option value="bank">بنك</option>
+                <option value="wallet">محفظة / جيب</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">التاريخ</label>
+              <input type="date" class="input" id="fcDate" />
+            </div>
+          </div>
+          <div>
+            <label class="label">ملاحظة / رقم سند (اختياري)</label>
+            <input type="text" class="input" id="fcNote" placeholder="مثال: دفعة تحصيل ميداني" />
+          </div>
+          <button type="button" class="btn btn-primary" id="fcSaveBtn" onclick="saveFastCollect()" style="width:100%;min-height:46px;font-size:15px;font-weight:800;">✅ حفظ السند وإصدار الإيصال</button>
+        </div>
+        <div id="fcReceiptView" style="display:none;flex-direction:column;gap:10px;">
+          <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);color:#10b981;border-radius:10px;padding:10px;text-align:center;font-weight:800;">✅ تم تسجيل التحصيل وتحديث رصيد العميل</div>
+          <pre id="fcReceiptText" style="white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.7;background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:10px;padding:12px;margin:0;"></pre>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <a class="btn btn-whatsapp btn-sm" id="fcWaLink" href="#" target="_blank" style="text-decoration:none;justify-content:center;">💬 إرسال واتساب</a>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="copyFastCollectReceipt()">📋 نسخ الإيصال</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="resetFastCollectForm()" style="width:100%;min-height:42px;">⚡ تحصيل عميل آخر</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./daftar_keygen.js"></script>
+  <button type="button" class="sb-tool-btn warning" onclick="closeSidebar();openDaftarKeygen('issue')">🔑 مولّد المفاتيح (للمالك)</button>
+</body>
+</html>

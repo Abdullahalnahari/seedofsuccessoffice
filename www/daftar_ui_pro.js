@@ -78,6 +78,14 @@
       use_watermark: saved.use_watermark !== false,
       watermark_opacity: Math.min(40, Math.max(4, Number(saved.watermark_opacity || 10))) / 100,
       watermark_opacity_pct: Math.min(40, Math.max(4, Number(saved.watermark_opacity || 10))),
+      watermark_size_pct: Math.min(90, Math.max(20, Number(saved.watermark_size || 60))),
+      header_height: Math.min(220, Math.max(40, Number(saved.header_height || 110))),
+      header_width_pct: Math.min(100, Math.max(30, Number(saved.header_width || 100))),
+      header_align: ["right", "center", "left"].includes(saved.header_align) ? saved.header_align : "center",
+      header_fit: saved.header_fit === "cover" ? "cover" : "contain",
+      footer_height: Math.min(160, Math.max(30, Number(saved.footer_height || 70))),
+      footer_width_pct: Math.min(100, Math.max(30, Number(saved.footer_width || 100))),
+      footer_align: ["right", "center", "left"].includes(saved.footer_align) ? saved.footer_align : "center",
       watermark_img: (function () { try { return localStorage.getItem(WATERMARK_IMG_KEY) || getDefWm(); } catch (e) { return getDefWm(); } })(),
       has_custom_wm_img: (function () { try { return !!localStorage.getItem(WATERMARK_IMG_KEY); } catch (e) { return false; } })(),
       has_custom_header_img: (function () { try { return !!localStorage.getItem(HEADER_IMG_KEY); } catch (e) { return false; } })(),
@@ -119,6 +127,14 @@
       use_footer_img: document.getElementById("repUseFooterImg") ? !!document.getElementById("repUseFooterImg").checked : true,
       use_watermark: document.getElementById("repUseWatermark") ? !!document.getElementById("repUseWatermark").checked : true,
       watermark_opacity: Number(document.getElementById("repWatermarkOpacity")?.value || 10),
+      watermark_size: Number(document.getElementById("repWmSize")?.value || 60),
+      header_height: Number(document.getElementById("repHeaderHeight")?.value || 110),
+      header_width: Number(document.getElementById("repHeaderWidth")?.value || 100),
+      header_align: document.getElementById("repHeaderAlign")?.value || "center",
+      header_fit: document.getElementById("repHeaderFit")?.value || "contain",
+      footer_height: Number(document.getElementById("repFooterHeight")?.value || 70),
+      footer_width: Number(document.getElementById("repFooterWidth")?.value || 100),
+      footer_align: document.getElementById("repFooterAlign")?.value || "center",
     };
     try {
       localStorage.setItem(STYLE_KEY, JSON.stringify(payload));
@@ -289,6 +305,19 @@
     const chW = document.getElementById("repUseWatermark"); if (chW) chW.checked = s.use_watermark;
     const rngW = document.getElementById("repWatermarkOpacity"); if (rngW) rngW.value = s.watermark_opacity_pct;
     const vW = document.getElementById("repWmOpVal"); if (vW) vW.textContent = `${s.watermark_opacity_pct}%`;
+    setV("repWmSize", s.watermark_size_pct);
+    const vWS = document.getElementById("repWmSizeVal"); if (vWS) vWS.textContent = `${s.watermark_size_pct}%`;
+    setV("repHeaderHeight", s.header_height);
+    const vHH = document.getElementById("repHeaderHVal"); if (vHH) vHH.textContent = `${s.header_height}px`;
+    setV("repHeaderWidth", s.header_width_pct);
+    const vHW = document.getElementById("repHeaderWVal"); if (vHW) vHW.textContent = `${s.header_width_pct}%`;
+    setV("repHeaderAlign", s.header_align);
+    setV("repHeaderFit", s.header_fit);
+    setV("repFooterHeight", s.footer_height);
+    const vFH = document.getElementById("repFooterHVal"); if (vFH) vFH.textContent = `${s.footer_height}px`;
+    setV("repFooterWidth", s.footer_width_pct);
+    const vFW = document.getElementById("repFooterWVal"); if (vFW) vFW.textContent = `${s.footer_width_pct}%`;
+    setV("repFooterAlign", s.footer_align);
     const pW = document.getElementById("repWmImgPrev"); if (pW) pW.src = s.watermark_img;
     const lW = document.getElementById("repWmImgLbl"); if (lW) lW.textContent = s.has_custom_wm_img ? "صورة مخصصة من الهاتف" : "العلامة المائية الرسمية الافتراضية";
     if (typeof window.refreshDaftarA4Preview === "function") window.refreshDaftarA4Preview();
@@ -305,7 +334,7 @@
     const kpis = Array.isArray(o.kpis) ? o.kpis : [];
     const signs = o.signatures !== false;
 
-    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${title}</title>
+    return `<!--DAFTAR_LETTERHEAD_APPLIED--><!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${title}</title>
     <style>
       ${s.custom_font_css}
       @page { size: A4 ${isLand ? "landscape" : "portrait"}; margin: 7mm; }
@@ -347,10 +376,10 @@
       .bn-foot span.rtl { direction: rtl; }
       @media print { .a4-page { border: none; border-radius: 0; } }
     </style></head><body>
-      ${s.use_watermark ? `<img class="a4-wm" src="${s.watermark_img}" style="opacity:${s.watermark_opacity};" alt="" onerror="this.style.display='none'" />` : ""}
+      ${s.use_watermark ? `<img class="a4-wm" src="${s.watermark_img}" style="opacity:${s.watermark_opacity};width:${s.watermark_size_pct}%;max-width:520px;" alt="" onerror="this.style.display='none'" />` : ""}
       <div class="a4-page">
         ${s.use_header_img
-          ? `<div class="bn-head-img" style="position:relative;z-index:1;width:100%;background:#fff;border-bottom:2px solid ${s.accent};"><img src="${s.header_img}" alt="الترويسة" style="width:100%;height:auto;display:block;max-height:115px;object-fit:contain;" /></div>`
+          ? `<div class="bn-head-img" style="position:relative;z-index:1;width:100%;background:#fff;border-bottom:2px solid ${s.accent};text-align:${s.header_align};padding:2px 0;"><img src="${s.header_img}" alt="الترويسة" style="width:${s.header_width_pct}%;max-width:100%;height:${s.header_height}px;object-fit:${s.header_fit};display:inline-block;vertical-align:middle;" /></div>`
           : `        <div class="bn-head">
           <div class="bn-right">
             <h1>${esc(s.header_text || "مركز بذرة نجاح للإستشارات والخدمات الزراعية")}</h1>
@@ -374,7 +403,7 @@
           ${signs ? `<div class="a4-signs"><div>المعدّ / المسؤول<div class="a4-sign-line">الاسم والتوقيع</div></div><div>المحاسب / المراجع<div class="a4-sign-line">الاسم والتوقيع</div></div><div>المدير العام<div class="a4-sign-line">الاعتماد والختم</div></div></div>` : ""}
         </div>
         ${s.use_footer_img
-          ? `<div class="bn-foot-img" style="position:relative;z-index:1;margin-top:auto;width:100%;background:#fff;"><img src="${s.footer_img}" alt="التذييل" style="width:100%;height:auto;display:block;max-height:70px;object-fit:contain;" /></div>`
+          ? `<div class="bn-foot-img" style="position:relative;z-index:1;margin-top:auto;width:100%;background:#fff;text-align:${s.footer_align};padding:2px 0;"><img src="${s.footer_img}" alt="التذييل" style="width:${s.footer_width_pct}%;max-width:100%;height:${s.footer_height}px;object-fit:contain;display:inline-block;vertical-align:middle;" /></div>`
           : `        <div class="bn-foot">
           <span class="rtl">📍 صنعاء - شملان جوار مصنع مياه صنعاء</span>
           <span>📞 +967 771990741 - 716675320</span>
@@ -411,7 +440,7 @@
     const fillers = Array.from({ length: emptyRowsCount }).map(() =>
       `<tr><td style="height:26px;">&nbsp;</td><td></td><td></td><td></td></tr>`
     ).join("");
-    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${modeLabel} #${invNo}</title>
+    return `<!--DAFTAR_LETTERHEAD_APPLIED--><!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${modeLabel} #${invNo}</title>
     <style>
       @page { size: A4 portrait; margin: 9mm; }
       * { box-sizing: border-box; }
@@ -433,7 +462,7 @@
       .signs { display: flex; justify-content: space-between; margin-top: 14px; font-weight: 900; font-size: 13px; padding: 0 12px; }
     </style></head><body>
       ${s.use_header_img
-        ? `<div style="border:1.5px solid #1f2937;border-radius:14px;overflow:hidden;background:#fff;margin-bottom:6px;"><img src="${s.header_img}" alt="الترويسة" style="width:100%;height:auto;display:block;max-height:110px;object-fit:contain;" /></div>`
+        ? `<div style="border:1.5px solid #1f2937;border-radius:14px;overflow:hidden;background:#fff;margin-bottom:6px;"><img src="${s.header_img}" alt="الترويسة" style="width:${s.header_width_pct}%;max-width:100%;height:${s.header_height}px;object-fit:${s.header_fit};display:block;margin:${s.header_align === 'center' ? '0 auto' : (s.header_align === 'right' ? '0 0 0 auto' : '0 auto 0 0')};" /></div>`
         : `      <div class="inv-head">
         <div><h2>مركز بذرة نجاح<br/>للاستشارات والمقاولات<br/>الزراعية</h2></div>
         <div><img src="./bithra-logo.png" alt="بذرة نجاح" onerror="this.src='./logo.jpg'" /></div>
@@ -460,7 +489,7 @@
       <div class="green-bar"><span>الإجمالي / ${total.toLocaleString("en-US")} ر.ي</span><span>${inv && inv.paid_amount !== undefined ? `المدفوع: ${Number(inv.paid_amount || 0).toLocaleString("en-US")} | المتبقي: ${Number(inv.remaining || 0).toLocaleString("en-US")}` : ""}</span></div>
       <div class="terms">استلمت البضاعة سليمة البضاعة لا ترد ولا تستبدل بعد خروجها</div>
       <div class="signs"><span>توقيع المشتري / ..............................</span><span>توقيع البائع / ..............................</span></div>
-      ${s.use_footer_img ? `<div style="margin-top:14px;"><img src="${s.footer_img}" alt="التذييل" style="width:100%;height:auto;display:block;max-height:66px;object-fit:contain;" /></div>` : ""}
+      ${s.use_footer_img ? `<div style="margin-top:14px;"><img src="${s.footer_img}" alt="التذييل" style="width:${s.footer_width_pct}%;max-width:100%;height:${s.footer_height}px;object-fit:contain;display:block;margin:${s.footer_align === 'center' ? '0 auto' : (s.footer_align === 'right' ? '0 0 0 auto' : '0 auto 0 0')};" /></div>` : ""}
     </body></html>`;
   };
 
@@ -743,4 +772,98 @@
   window.applyDaftarCustomFontToApp();
   wrapAppHooks();
   setTimeout(() => { wrapAppHooks(); autoDecorateKnownModals(); window.loadDaftarReportStyleUI(); }, 400);
+
+  /* ---------------- 4. GLOBAL Print Letterhead Injector (ALL App Reports) ---------------- */
+  window.wrapHtmlWithDaftarLetterhead = function (rawHtml, title, thermal) {
+    const html = String(rawHtml || "");
+    if (!html) return html;
+    if (thermal) return html;
+    const tLow = String(title || "").toLowerCase();
+    if (tLow.includes("barcode") || tLow.includes("باركود") || tLow.includes("thermal") || tLow.includes("حرار")) return html;
+    if (html.includes("<!--DAFTAR_LETTERHEAD_APPLIED-->") || html.includes('class="bn-head-img"') || html.includes('class="a4-page"')) return html;
+    // Skip very small thermal receipt snippets (explicit 58mm/80mm)
+    if (/size\s*:\s*(58|80)mm/i.test(html)) return html;
+
+    const s = window.getDaftarReportStyle();
+    const headerBlock = s.use_header_img
+      ? `<div class="bn-global-hdr" style="width:100%;background:#fff;border-bottom:2px solid ${s.accent};text-align:${s.header_align};padding:2px 0 4px;margin-bottom:8px;page-break-inside:avoid;"><img src="${s.header_img}" alt="الترويسة" style="width:${s.header_width_pct}%;max-width:100%;height:${s.header_height}px;object-fit:${s.header_fit};display:inline-block;vertical-align:middle;" /></div>`
+      : `<div class="bn-global-hdr" style="width:100%;border-bottom:3px solid ${s.accent};padding:8px 10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;"><strong style="color:${s.primary};font-size:17px;">${esc(s.header_text)}</strong><span style="font-size:11px;color:#475569;">${esc(s.address || "")}</span></div>`;
+    const footerBlock = s.use_footer_img
+      ? `<div class="bn-global-ftr" style="width:100%;background:#fff;text-align:${s.footer_align};padding:4px 0 0;margin-top:14px;border-top:2px solid ${s.accent};page-break-inside:avoid;"><img src="${s.footer_img}" alt="التذييل" style="width:${s.footer_width_pct}%;max-width:100%;height:${s.footer_height}px;object-fit:contain;display:inline-block;vertical-align:middle;" /></div>`
+      : `<div class="bn-global-ftr" style="width:100%;border-top:2px solid ${s.accent};padding:6px 10px;margin-top:14px;text-align:center;font-size:10.5px;color:${s.primary};font-weight:700;">${esc(s.footer_text)}</div>`;
+    const wmBlock = s.use_watermark
+      ? `<img class="bn-global-wm" src="${s.watermark_img}" alt="" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:${s.watermark_size_pct}%;max-width:520px;opacity:${s.watermark_opacity};pointer-events:none;z-index:0;" />`
+      : "";
+
+    const injectStyle = `<style id="daftarGlobalLetterheadStyle">
+      ${s.custom_font_css}
+      @page { margin: 7mm; }
+      body { font-family: ${s.font_family_css}; }
+      .bn-global-hdr, .bn-global-ftr { position: relative; z-index: 2; }
+      table { position: relative; z-index: 1; }
+    </style>`;
+
+    let out = "<!--DAFTAR_LETTERHEAD_APPLIED-->" + html;
+    if (/<\/head>/i.test(out)) {
+      out = out.replace(/<\/head>/i, injectStyle + "</head>");
+    } else {
+      out = injectStyle + out;
+    }
+    if (/<body[^>]*>/i.test(out)) {
+      out = out.replace(/(<body[^>]*>)/i, `$1
+${wmBlock}
+${headerBlock}
+`);
+    } else {
+      out = wmBlock + headerBlock + out;
+    }
+    if (/<\/body>/i.test(out)) {
+      out = out.replace(/<\/body>/i, `
+${footerBlock}
+</body>`);
+    } else {
+      out = out + footerBlock;
+    }
+    return out;
+  };
+
+  function installGlobalPrintHooks() {
+    // 1. Wrap window.nativePrintElement
+    if (typeof window.nativePrintElement === "function" && !window.nativePrintElement.__bnWrapped) {
+      const origNative = window.nativePrintElement;
+      const wrapped = function (elOrHtml, title, thermal) {
+        try {
+          if (!thermal) {
+            const raw = typeof elOrHtml === "string" ? elOrHtml : (elOrHtml && elOrHtml.outerHTML ? elOrHtml.outerHTML : "");
+            if (raw) {
+              const enhanced = window.wrapHtmlWithDaftarLetterhead(raw, title, false);
+              return origNative.call(this, enhanced, title, false);
+            }
+          }
+        } catch (e) {}
+        return origNative.call(this, elOrHtml, title, thermal);
+      };
+      wrapped.__bnWrapped = true;
+      window.nativePrintElement = wrapped;
+    }
+    // 2. Wrap window.DaftarNativeBridge.printHtml (used directly by PnL, DayClose, Debts, Shift, NightAudit!)
+    if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.printHtml === "function" && !window.DaftarNativeBridge.printHtml.__bnWrapped) {
+      const origPrint = window.DaftarNativeBridge.printHtml.bind(window.DaftarNativeBridge);
+      const wrappedPrint = function (html, title) {
+        try {
+          const enhanced = window.wrapHtmlWithDaftarLetterhead(html, title, false);
+          return origPrint(enhanced, title);
+        } catch (e) {
+          return origPrint(html, title);
+        }
+      };
+      wrappedPrint.__bnWrapped = true;
+      window.DaftarNativeBridge.printHtml = wrappedPrint;
+    }
+  }
+  installGlobalPrintHooks();
+  setTimeout(installGlobalPrintHooks, 150);
+  setTimeout(installGlobalPrintHooks, 800);
+  setTimeout(installGlobalPrintHooks, 2000);
+
 })();

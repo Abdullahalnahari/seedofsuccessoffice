@@ -3853,7 +3853,8 @@ function printReportsCenter(mode) {
     : false;
   if (!handled) {
     const pageSize = mode === "thermal" ? "80mm auto" : "A4 portrait";
-    const fullDoc = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(RC_LAST.title)}</title><style>@page{size:${pageSize};margin:6mm;}body{margin:0;padding:0;background:#fff;color:#000;font-family:sans-serif;}</style></head><body>${html}</body></html>`;
+    let fullDoc = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(RC_LAST.title)}</title><style>@page{size:${pageSize};margin:6mm;}body{margin:0;padding:0;background:#fff;color:#000;font-family:sans-serif;}</style></head><body>${html}</body></html>`;
+    if (mode !== "thermal" && typeof window.wrapHtmlWithDaftarLetterhead === "function") fullDoc = window.wrapHtmlWithDaftarLetterhead(fullDoc, RC_LAST.title, false);
     try {
       const w = window.open("", "_blank");
       if (w && w.document) {

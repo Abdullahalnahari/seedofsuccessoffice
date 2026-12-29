@@ -1212,6 +1212,18 @@ async function viewTransaction(txId) {
       <div class="inv-sum-line total"><span>المبلغ</span><strong class="${t.direction==='debit'?'text-debit':'text-credit'}">${money(t.amount)}</strong></div>
       ${balText ? `<div class="inv-sum-line"><span>صافي الرصيد بعد الحركة</span><strong>${esc(balText)}</strong></div>` : ""}
     </div>
+    <table style="width:100%;border-collapse:separate;border-spacing:16px 0;margin-top:18px;table-layout:fixed;break-inside:avoid;">
+      <tbody><tr>
+        <td style="width:50%;border:1px dashed #86efac;border-radius:6px;padding:8px;text-align:center;">
+          <div style="font-size:11.5px;font-weight:800;color:#0d5c2f;">مدير الحسابات</div>
+          <div style="margin:26px auto 0;border-top:1.2px solid #0d5c2f;width:72%;padding-top:3px;font-size:10px;color:#475569;">التوقيع والختم</div>
+        </td>
+        <td style="width:50%;border:1px dashed #86efac;border-radius:6px;padding:8px;text-align:center;">
+          <div style="font-size:11.5px;font-weight:800;color:#0d5c2f;">المدير العام</div>
+          <div style="margin:26px auto 0;border-top:1.2px solid #0d5c2f;width:72%;padding-top:3px;font-size:10px;color:#475569;">التوقيع والختم</div>
+        </td>
+      </tr></tbody>
+    </table>
     <div style="text-align:center;font-size:12.5px;margin-top:12px;" class="text-muted">${esc(STATE.settings.invoice_footer || "")}</div>
     <div style="text-align:center;font-size:10.5px;margin-top:6px;color:#64748b;" dir="ltr">تحميل التطبيق: ${esc(getAppDownloadUrl())}</div>
   `;
@@ -1543,10 +1555,24 @@ async function viewInvoice(invId) {
       ${inv.created_by_name ? `<div><strong>المستخدم:</strong> ${esc(inv.created_by_name)}</div>` : ""}
     </div>
     <div class="table-wrap">
-      <table>
-        <thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+      <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+        <thead><tr>
+          <th style="width:34%;text-align:right;padding:5px 6px;">البيان</th>
+          <th style="width:10%;text-align:center;padding:5px 2px;">الوحدة</th>
+          <th style="width:13%;text-align:center;padding:5px 2px;">سعر الوحدة</th>
+          <th style="width:9%;text-align:center;padding:5px 2px;">الكمية</th>
+          <th style="width:16%;text-align:center;padding:5px 2px;">الإجمالي الكلي</th>
+          <th style="width:18%;text-align:center;padding:5px 2px;">ملاحظات</th>
+        </tr></thead>
         <tbody>
-          ${data.items.map((i) => `<tr><td>${esc(i.product_name)}</td><td>${fmt(i.qty)}</td><td>${fmt(i.unit_price)}</td><td>${fmt(i.line_total)}</td></tr>`).join("")}
+          ${data.items.map((i) => `<tr>
+            <td style="text-align:right;font-weight:700;padding:5px 6px;">${esc(i.product_name || "")}</td>
+            <td style="text-align:center;white-space:nowrap;">${esc(i.unit || "قطعة")}</td>
+            <td style="text-align:center;white-space:nowrap;">${fmt(i.unit_price || 0)}</td>
+            <td style="text-align:center;white-space:nowrap;">${fmt(i.qty || 0)}</td>
+            <td style="text-align:center;font-weight:800;white-space:nowrap;">${fmt(i.line_total || (Number(i.qty || 0) * Number(i.unit_price || 0)))}</td>
+            <td style="text-align:right;font-size:10.5px;">${i.note ? esc(i.note) : ""}</td>
+          </tr>`).join("")}
         </tbody>
       </table>
     </div>
@@ -1564,7 +1590,7 @@ async function viewInvoice(invId) {
         <div style="line-height:1.6;">
           <div><strong>رمز تحقق الفاتورة</strong></div>
           <div class="text-muted">${esc(inv.invoice_no)} • ${esc(formatDaftarDateTime(inv.date, inv.created_at))}</div>
-          <div class="text-muted">جلاكسي تك | GALAXY -TEK</div>
+          <div class="text-muted">مركز بذرة نجاح للإستشارات والخدمات الزراعية</div>
         </div>
         ${typeof buildOfflineVerifySvg === "function" ? buildOfflineVerifySvg(`${inv.invoice_no}|${inv.total}|${inv.date}`) : ""}
       </div>
@@ -3557,7 +3583,7 @@ function buildQuotationPdfBody(q) {
         <tr>
           <th style="width:34%;text-align:right;padding-right:8px;">البيان</th>
           <th style="width:10%;text-align:center;">الوحدة</th>
-          <th style="width:13%;text-align:center;">سعر</th>
+          <th style="width:13%;text-align:center;">سعر الوحدة</th>
           <th style="width:9%;text-align:center;">الكمية</th>
           <th style="width:16%;text-align:center;">الإجمالي الكلي</th>
           <th style="width:18%;text-align:center;">ملاحظات</th>
@@ -8594,7 +8620,7 @@ async function printSingleShiftReport(shiftId) {
         <div>توقيع صاحب الصندوق (${esc(s.user_name || "—")}): ___________________</div>
         <div>مطابقة واعتماد المدقق الليلي (${esc(auditor)}): ___________________</div>
       </div>
-      <div style="margin-top:16px;text-align:center;font-size:10.5px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:6px;">تم الإنشاء عبر تطبيق دفتري — جلاكسي تك | GALAXY -TEK</div>
+      <div style="margin-top:16px;text-align:center;font-size:10.5px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:6px;">مركز بذرة نجاح للإستشارات والخدمات الزراعية</div>
     </body></html>`;
     if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.printHtml === "function") {
       window.DaftarNativeBridge.printHtml(html, `Daftar_Shift_${s.id || shiftId}`);
@@ -8792,7 +8818,7 @@ function buildNightAuditPdfHtml(data, selected) {
       ${logo ? `<img src="${logo}" style="width:52px;height:52px;border-radius:10px;" />` : ""}
     </div>
     ${body}
-    <div style="margin-top:16px;text-align:center;font-size:11px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:6px;">تم الإنشاء عبر تطبيق دفتري — جلاكسي تك | GALAXY -TEK</div>
+    <div style="margin-top:16px;text-align:center;font-size:11px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:6px;">مركز بذرة نجاح للإستشارات والخدمات الزراعية</div>
   </body></html>`;
 }
 

@@ -2262,11 +2262,11 @@
         </div>
         <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-bottom:6px;align-items:center;">
           <select class="input" id="qtProdSelect" onchange="fillQtPrice()"></select>
-          <input class="input" type="text" id="qtUnit" placeholder="الوحدة" value="قطعة" />
+          <input class="input" type="text" id="qtUnit" list="bithraUnitsList" placeholder="الوحدة (اختر أو اكتب)" value="قطعة" onchange="if(window.bithraSaveCustomUnit)window.bithraSaveCustomUnit(this.value)" />
           <input class="input" type="number" step="any" id="qtQty" value="1" placeholder="الكمية" />
         </div>
         <div style="display:grid;grid-template-columns:1fr 2fr auto;gap:6px;margin-bottom:8px;align-items:center;">
-          <input class="input" type="number" step="any" id="qtPrice" placeholder="سعر الواحد" />
+          <input class="input" type="number" step="any" id="qtPrice" placeholder="سعر الوحدة" />
           <input class="input" type="text" id="qtItemNote" placeholder="ملاحظة الصنف (اختياري)" />
           <button type="button" class="btn btn-primary btn-sm" onclick="addQtItem()">+ إضافة</button>
         </div>
@@ -2882,5 +2882,41 @@
     </div>
   </div>
 
+
+  <datalist id="bithraUnitsList">
+    <option value="قطعة"></option>
+    <option value="عدد"></option>
+    <option value="بيت محمي"></option>
+    <option value="حبة"></option>
+    <option value="متر"></option>
+    <option value="متر مربع"></option>
+    <option value="متر طولي"></option>
+    <option value="كيلو جرام"></option>
+    <option value="كيلو"></option>
+    <option value="جرام"></option>
+    <option value="طن"></option>
+    <option value="لتر"></option>
+    <option value="مل"></option>
+    <option value="كيس"></option>
+    <option value="شوال"></option>
+    <option value="عبوة"></option>
+    <option value="علبة"></option>
+    <option value="قنينة"></option>
+    <option value="صندوق"></option>
+    <option value="كرتون"></option>
+    <option value="باكت"></option>
+    <option value="لفة"></option>
+    <option value="ربطة"></option>
+    <option value="شدة"></option>
+    <option value="طقم"></option>
+    <option value="درزن"></option>
+    <option value="جركن"></option>
+    <option value="جالون"></option>
+    <option value="برميل"></option>
+    <option value="قوس"></option>
+    <option value="دعامة"></option>
+    <option value="ماصورة"></option>
+    <option value="خدمة"></option>
+  </datalist>
 </body>
 </html>

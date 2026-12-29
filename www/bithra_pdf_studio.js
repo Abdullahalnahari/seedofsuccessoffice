@@ -780,7 +780,7 @@
   @page { size: ${pageSize}; margin: 0mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; color: #111 !important; direction: rtl; font-family: ${_state.fontFamily}; font-size: ${_state.bodySize}px; line-height: ${_state.lineHeight}; width: 100% !important; }
-  .prt-page { position: relative; width: ${pw}; height: ${isLand ? "209mm" : "296mm"}; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; overflow: hidden; background: #fff; }
+  .prt-page { position: relative; width: ${pw}; min-height: ${isLand ? "208mm" : "295mm"}; height: auto; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; overflow: visible; background: #fff; }
   .prt-page:last-child { page-break-after: auto; break-after: auto; }
   .prt-wm { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(${_state.wmScale / 100}) rotate(${_state.wmRot}deg); width: 320px; opacity: ${(_state.wmOpacity / 100).toFixed(2)}; z-index: 0; pointer-events: none; }
   .prt-hdr { width: 100%; position: relative; z-index: 2; }
@@ -790,8 +790,8 @@
   .prt-body table { width: 100% !important; border-collapse: collapse !important; margin: 6px 0 !important; font-size: ${Math.max(10, _state.bodySize - 1)}px !important; }
   .prt-body thead { display: table-header-group; }
   .prt-body tr { break-inside: avoid; page-break-inside: avoid; }
-  .prt-body th { background: ${_state.primary} !important; color: #fff !important; border: 1px solid #083d1f !important; padding: 5px 6px !important; font-weight: 800 !important; text-align: center !important; }
-  .prt-body td { border: 1px solid #94a3b8 !important; padding: 5px 6px !important; color: #111 !important; vertical-align: middle !important; }
+  .prt-body th { background: ${_state.primary} !important; color: #fff !important; border: 1px solid #083d1f !important; padding: 4px 4px !important; font-weight: 800 !important; text-align: center !important; }
+  .prt-body td { border: 1px solid #94a3b8 !important; padding: 3.5px 4px !important; color: #111 !important; vertical-align: middle !important; }
   .prt-body tbody tr:nth-child(even) td { background: #f8faf8 !important; }
   .prt-body img { max-width: 100%; height: auto; object-fit: contain; }
   .prt-body .bwe-callout { background: #f0fdf4; border-right: 4px solid ${_state.primary}; border-radius: 6px; padding: 8px 11px; margin: 6px 0; }
@@ -1144,7 +1144,7 @@
   function sanitizeDomForPrint(doc) {
     if (!doc || !doc.body) return;
     // 1. Remove legacy duplicate letterhead nodes
-    doc.querySelectorAll(".dpe-hdr,.dpe-ftr,.dpe-wm,.bn-hdr,.bn-ftr,.bn-wm,.bps-hdr,.bps-ftr,.bps-wm").forEach((n) => n.remove());
+    doc.querySelectorAll(".dpe-hdr,.dpe-ftr,.dpe-wm,.bn-hdr,.bn-ftr,.bn-wm,.bps-hdr,.bps-ftr,.bps-wm,.inv-doc-head,.inv-doc-brand,.inv-footer,.inv-signs").forEach((n) => n.remove());
     // 2. Remove all screen-only UI controls (buttons, links, search/filter inputs, toolbars)
     doc.querySelectorAll("button,input,select,textarea,script,style,.no-print,.print-hide,.hide-on-print,.btn,.btn-whatsapp,.btn-sms,.btn-primary,.btn-secondary,.btn-danger,.tx-filters,.stmt-filters,.party-actions,.modal-actions,.table-toolbar,.image-toolbar,.search-bar,.search-box,.filter-bar,.filter-pills,.chip-row,.stmt-toolbar").forEach((n) => n.remove());
     // 3. Remove bare WhatsApp/SMS action links outside tables

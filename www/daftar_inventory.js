@@ -1,5 +1,5 @@
 /* =========================================================================
- * دفتري (Daftar) v1.97-PRO — Integrated Inventory, Purchases & Stocktake Hub
+ * مركز بذرة نجاح — نظام المخازن والمشتريات والجرد والتقارير الرسمية A4
  * - Product Master (Name, Barcode/Code, Unit, Cost, Sale, Min Stock)
  * - Purchase / Supply Invoices (Auto-updates stock & ledger via /api/invoices)
  * - Item Movement Tracking (Imported, Sold/Issued, Remaining & Low-Stock Alerts)
@@ -103,6 +103,17 @@
   }
 
   function previewInvPdf(html, title) {
+    if (window.BithraPdfStudio && typeof window.BithraPdfStudio.openEditor === "function") {
+      window.BithraPdfStudio.openEditor({
+        subject: title || "تقرير المخازن",
+        refNo: "INV-" + todayIso().replace(/-/g, ""),
+        date: todayIso(),
+        rawHtml: html,
+        jobName: "SeedOfSuccess_" + (title || "Inventory").replace(/\s+/g, "_") + "_" + todayIso(),
+        orientation: String(html || "").includes("A4 landscape") ? "landscape" : "portrait",
+      });
+      return;
+    }
     const old = document.getElementById("invDocPreviewOv");
     if (old) old.remove();
     const ov = document.createElement("div");
@@ -110,26 +121,17 @@
     ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0f172a;display:flex;flex-direction:column;";
     const bar = document.createElement("div");
     bar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#1e293b;border-bottom:1px solid #334155;color:#fff;";
-    bar.innerHTML = `
-      <div style="font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title || "تقرير المخازن")}</div>
-      <div style="display:flex;gap:6px;flex-shrink:0;">
-        <button type="button" id="invDocPrintBtn" class="btn btn-primary btn-sm" style="padding:6px 12px;font-weight:800;">🖨️ طباعة / PDF</button>
-        <button type="button" id="invDocCloseBtn" class="btn btn-secondary btn-sm" style="padding:6px 10px;">رجوع</button>
-      </div>`;
+    bar.innerHTML = `<div style="font-weight:800;font-size:13px;">${esc(title || "تقرير المخازن")}</div><div style="display:flex;gap:6px;"><button type="button" id="invDocPrintBtn" class="btn btn-primary btn-sm">🖨️ طباعة / PDF</button><button type="button" id="invDocCloseBtn" class="btn btn-secondary btn-sm">رجوع</button></div>`;
     const frame = document.createElement("iframe");
-    frame.style.cssText = "flex:1;width:100%;border:0;background:#e2e8f0;";
-    ov.appendChild(bar);
-    ov.appendChild(frame);
-    document.body.appendChild(ov);
+    frame.style.cssText = "flex:1;width:100%;border:0;background:#fff;";
+    ov.appendChild(bar); ov.appendChild(frame); document.body.appendChild(ov);
     const fdoc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
     if (fdoc) { fdoc.open(); fdoc.write(html); fdoc.close(); }
     bar.querySelector("#invDocCloseBtn").onclick = () => ov.remove();
     bar.querySelector("#invDocPrintBtn").onclick = () => {
-      if (typeof window.nativePrintElement === "function") {
-        window.nativePrintElement(html, title || "Inventory_Report", false);
-      } else if (frame.contentWindow) {
-        frame.contentWindow.print();
-      }
+      if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.printHtmlNow === "function") {
+        window.DaftarNativeBridge.printHtmlNow(html, title || "Inventory_Report");
+      } else if (frame.contentWindow) { frame.contentWindow.print(); }
     };
   }
 
@@ -439,9 +441,7 @@
         <label style="font-size:11.5px;">اسم الصنف *<input id="invEpName" class="input" value="${esc(pr ? pr.name : "")}" placeholder="مثال: راوتر TP-Link" /></label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <label style="font-size:11.5px;">الكود / الباركود<input id="invEpBarcode" class="input" value="${esc(pr ? (pr.barcode || "") : "")}" placeholder="6281..." /></label>
-          <label style="font-size:11.5px;">الوحدة<select id="invEpUnit" class="input">
-            ${["حبة","كيس","كرتون","باكت","قطعة","لتر","مل","كيلو","جرام","متر","لفة","جركن","عبوة","قنينة","شدة","طقم","صندوق","درزن","علبة","طن","شوال","برميل","خدمة","ساعة","يوم"].concat(pr && pr.unit && !["حبة","كيس","كرتون","باكت","قطعة","لتر","مل","كيلو","جرام","متر","لفة","جركن","عبوة","قنينة","شدة","طقم","صندوق","درزن","علبة","طن","شوال","برميل","خدمة","ساعة","يوم"].includes(pr.unit) ? [pr.unit] : []).map((u) => `<option value="${esc(u)}" ${(pr ? (pr.unit || "حبة") : "حبة") === u ? "selected" : ""}>${esc(u)}</option>`).join("")}
-          </select></label>
+          <label style="font-size:11.5px;">الوحدة (اختر أو اكتب وحدة جديدة)<input id="invEpUnit" type="text" list="bithraUnitsList" class="input" value="${esc(p.unit || "قطعة")}" placeholder="مثال: قطعة، بيت محمي، كيلو جرام..." onchange="if(window.bithraSaveCustomUnit)window.bithraSaveCustomUnit(this.value)" /></label>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <label style="font-size:11.5px;">سعر الشراء<input id="invEpCost" type="number" step="0.01" class="input" value="${pr ? Number(pr.cost_price || 0) : 0}" /></label>
@@ -596,116 +596,184 @@
     } catch (e) { toast(e.message); }
   };
 
-  function docHeaderHtml(title, subtitle) {
-    const th = getInvTheme();
-    return `<div class="inv-doc-head">
-      <div class="inv-doc-brand">
-        <img src="${th.logo}" alt="logo" onerror="this.style.display='none'" />
-        <div>
-          <div class="inv-doc-title">${esc(title)}</div>
-          <div class="inv-doc-sub">${esc(th.shopName)}${th.address ? " • " + esc(th.address) : ""}${th.phone ? " • " + esc(th.phone) : ""}</div>
-          ${subtitle ? `<div class="inv-doc-sub" style="margin-top:2px;font-weight:700;color:${th.accent};">${esc(subtitle)}</div>` : ""}
-        </div>
-      </div>
-      <div class="inv-doc-meta">
-        <div>التاريخ: <b>${todayIso()}</b></div>
-        <div>العملة: <b>${esc(cur())}</b></div>
-        <div>النظام: <b>دفتري v1.97-PRO</b></div>
-      </div>
-    </div>`;
+  function invKpiBarHtml(items) {
+    const cells = items.map((it) => `
+      <td style="width:${(100 / items.length).toFixed(2)}%;background:${it.bg || "#f0fdf4"};border:1px solid #bbf7d0;border-top:3px solid ${it.accent || "#0d5c2f"};padding:6px 6px;text-align:center;vertical-align:middle;">
+        <div style="font-size:9px;color:#475569;font-weight:700;margin-bottom:2px;">${esc(it.label)}</div>
+        <div style="font-size:12.5px;font-weight:900;color:${it.color || "#0d5c2f"};white-space:nowrap;">${it.value}</div>
+      </td>`).join("");
+    return `<table style="width:100%;border-collapse:separate;border-spacing:5px 0;margin:0 0 8px;table-layout:fixed;"><tbody><tr>${cells}</tr></tbody></table>`;
   }
 
-  function signaturesHtml() {
-    return `<div class="inv-signs">
-      <div class="inv-sign-box">أمين المخزن<div class="inv-sign-line">الاسم والتوقيع</div></div>
-      <div class="inv-sign-box">المحاسب / المراجع<div class="inv-sign-line">الاسم والتوقيع</div></div>
-      <div class="inv-sign-box">المدير العام<div class="inv-sign-line">الاعتماد والختم</div></div>
-    </div>
-    <div class="inv-footer">${esc(getInvTheme().footerText || "مكتب بذرة نجاح للخدمات والإستشارات الزراعية")}</div>`;
+  function invSignaturesHtml() {
+    return `<table style="width:100%;border-collapse:separate;border-spacing:10px 0;margin-top:20px;table-layout:fixed;break-inside:avoid;page-break-inside:avoid;">
+      <tbody><tr>
+        <td style="width:33.33%;border:1px dashed #86efac;border-radius:6px;padding:8px;text-align:center;vertical-align:top;">
+          <div style="font-size:11px;font-weight:800;color:#0d5c2f;">أمين المخزن</div>
+          <div style="margin:28px auto 0;border-top:1.2px solid #0d5c2f;width:78%;padding-top:3px;font-size:9.5px;color:#475569;">الاسم والتوقيع</div>
+        </td>
+        <td style="width:33.33%;border:1px dashed #86efac;border-radius:6px;padding:8px;text-align:center;vertical-align:top;">
+          <div style="font-size:11px;font-weight:800;color:#0d5c2f;">مدير الحسابات</div>
+          <div style="margin:28px auto 0;border-top:1.2px solid #0d5c2f;width:78%;padding-top:3px;font-size:9.5px;color:#475569;">التوقيع والاعتماد</div>
+        </td>
+        <td style="width:33.33%;border:1px dashed #86efac;border-radius:6px;padding:8px;text-align:center;vertical-align:top;">
+          <div style="font-size:11px;font-weight:800;color:#0d5c2f;">المدير العام</div>
+          <div style="margin:28px auto 0;border-top:1.2px solid #0d5c2f;width:78%;padding-top:3px;font-size:9.5px;color:#475569;">التوقيع والختم</div>
+        </td>
+      </tr></tbody>
+    </table>`;
   }
 
-  window.printStockAvailabilityReport = async function () {
+  function openInvInStudio(opts) {
+    if (window.BithraPdfStudio && typeof window.BithraPdfStudio.openEditor === "function") {
+      window.BithraPdfStudio.openEditor(opts);
+    } else {
+      toast("محرر المستندات A4 غير محمل، أعد تشغيل التطبيق");
+    }
+  }
+
+  window.printStockAvailabilityReport = async function (section) {
     await refreshInvData();
-    const rows = _invCache.products.map((p, i) => {
+    const activeSec = section || window._INV_ACTIVE_SEC || "all";
+    let prods = _invCache.products || [];
+    if (activeSec !== "all") {
+      prods = prods.filter((p) => (String(p.category || "").includes("دواجن") ? "الدواجن" : "المحميات الزراعية") === activeSec);
+    }
+    const rows = prods.map((p, i) => {
       const q = Number(p.stock_qty || 0);
       const isLow = q <= Number(p.min_stock || 0);
       const val = round2(Math.max(0, q) * Number(p.cost_price || 0));
-      return `<tr class="${isLow ? "low-row" : ""}">
-        <td class="num">${i + 1}</td>
-        <td><b>${esc(p.name)}</b></td>
-        <td class="num">${esc(p.barcode || "—")}</td>
-        <td class="num">${esc(p.unit || "حبة")}</td>
-        <td class="num">${fmt(p.cost_price || 0)}</td>
-        <td class="num">${fmt(p.sale_price || 0)}</td>
-        <td class="num">${fmt(q)}</td>
-        <td class="num">${fmt(p.min_stock || 0)}</td>
-        <td class="num">${fmt(val)}</td>
-        <td class="num">${isLow ? "قريب من النفاد" : "متوفر"}</td>
+      const rowBg = isLow ? "background:#fef2f2;" : (i % 2 === 1 ? "background:#f8faf8;" : "");
+      return `<tr style="${rowBg}">
+        <td style="width:5%;text-align:center;font-size:9.5px;">${i + 1}</td>
+        <td style="width:33%;text-align:right;font-weight:700;font-size:9.5px;line-height:1.35;">${esc(p.name || "")}</td>
+        <td style="width:8%;text-align:center;font-size:9.5px;white-space:nowrap;">${esc(p.unit || "قطعة")}</td>
+        <td style="width:11%;text-align:center;font-size:9.5px;white-space:nowrap;">${fmt(p.cost_price || 0)}</td>
+        <td style="width:11%;text-align:center;font-size:9.5px;white-space:nowrap;">${fmt(p.sale_price || 0)}</td>
+        <td style="width:9%;text-align:center;font-weight:800;font-size:9.5px;color:${isLow ? "#dc2626" : "#0d5c2f"};">${fmt(q)}</td>
+        <td style="width:13%;text-align:center;font-weight:800;font-size:9.5px;white-space:nowrap;">${fmt(val)}</td>
+        <td style="width:10%;text-align:center;font-size:8.5px;font-weight:800;color:${isLow ? "#b91c1c" : "#15803d"};">${isLow ? "منخفض" : "متوفر"}</td>
       </tr>`;
     }).join("");
-    const totalCost = round2(_invCache.products.reduce((s, p) => s + Math.max(0, Number(p.stock_qty || 0)) * Number(p.cost_price || 0), 0));
-    const lowCnt = _invCache.products.filter((p) => Number(p.stock_qty || 0) <= Number(p.min_stock || 0)).length;
-    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف المخازن والتوفر</title><style>${invReportCss(false)}</style></head><body>
-      ${docHeaderHtml("كشف المخازن والتوفر", "أرصدة الأصناف الحالية وقيمتها التقديرية")}
-      <div class="inv-kpis">
-        <div class="inv-kpi"><div class="lbl">عدد الأصناف</div><div class="val">${_invCache.products.length}</div></div>
-        <div class="inv-kpi"><div class="lbl">أصناف قريبة من النفاد</div><div class="val" style="color:#dc2626;">${lowCnt}</div></div>
-        <div class="inv-kpi"><div class="lbl">إجمالي الكميات</div><div class="val">${fmt(_invCache.summary.total_remaining_qty || 0)}</div></div>
-        <div class="inv-kpi"><div class="lbl">قيمة المخزون (شراء)</div><div class="val">${fmt(totalCost)} ${esc(cur())}</div></div>
-      </div>
-      <table><thead><tr><th>م</th><th>اسم الصنف</th><th>الكود</th><th>الوحدة</th><th>شراء</th><th>بيع</th><th>المتوفر</th><th>حد الطلب</th><th>القيمة</th><th>الحالة</th></tr></thead>
-      <tbody>${rows}
-      <tr class="totals-row"><td colspan="8" style="text-align:left;">الإجمالي الكلي لقيمة المخزون</td><td class="num">${fmt(totalCost)}</td><td></td></tr>
-      </tbody></table>
-      ${signaturesHtml()}
-    </body></html>`;
-    previewInvPdf(html, "كشف المخازن والتوفر");
+    const totalQty = round2(prods.reduce((s, p) => s + Number(p.stock_qty || 0), 0));
+    const totalCost = round2(prods.reduce((s, p) => s + Math.max(0, Number(p.stock_qty || 0)) * Number(p.cost_price || 0), 0));
+    const lowCnt = prods.filter((p) => Number(p.stock_qty || 0) <= Number(p.min_stock || 0)).length;
+    const secLabel = activeSec !== "all" ? ` — قسم ${activeSec}` : "";
+    const bodyHtml =
+      invKpiBarHtml([
+        { label: "عدد الأصناف", value: `${prods.length}` },
+        { label: "قريبة من النفاد", value: `${lowCnt}`, color: lowCnt > 0 ? "#dc2626" : "#0d5c2f", accent: lowCnt > 0 ? "#dc2626" : "#0d5c2f", bg: lowCnt > 0 ? "#fef2f2" : "#f0fdf4" },
+        { label: "إجمالي الكميات", value: fmt(totalQty) },
+        { label: "قيمة المخزون (شراء)", value: `${fmt(totalCost)} ${esc(cur())}` },
+      ]) +
+      `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5px;">
+        <thead><tr>
+          <th style="width:5%;text-align:center;padding:5px 2px;">م</th>
+          <th style="width:33%;text-align:right;padding:5px 6px;">اسم الصنف</th>
+          <th style="width:8%;text-align:center;padding:5px 2px;">الوحدة</th>
+          <th style="width:11%;text-align:center;padding:5px 2px;">شراء</th>
+          <th style="width:11%;text-align:center;padding:5px 2px;">بيع</th>
+          <th style="width:9%;text-align:center;padding:5px 2px;">المتوفر</th>
+          <th style="width:13%;text-align:center;padding:5px 2px;">القيمة (شراء)</th>
+          <th style="width:10%;text-align:center;padding:5px 2px;">الحالة</th>
+        </tr></thead>
+        <tbody>${rows}
+          <tr style="background:#e2f3e6;font-weight:900;">
+            <td colspan="5" style="text-align:left;padding:6px;font-size:10px;">الإجمالي الكلي</td>
+            <td style="text-align:center;padding:6px;font-size:10px;">${fmt(totalQty)}</td>
+            <td style="text-align:center;padding:6px;font-size:10px;color:#0d5c2f;white-space:nowrap;">${fmt(totalCost)}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>` +
+      invSignaturesHtml();
+    openInvInStudio({
+      subject: `كشف المخازن والتوفر${secLabel}`,
+      refNo: "STK-" + todayIso().replace(/-/g, ""),
+      date: todayIso(),
+      bodyHtml,
+      jobName: "SeedOfSuccess_Stock_Availability_" + todayIso(),
+      orientation: "portrait",
+    });
   };
 
-  window.printStockMovementReport = async function () {
+  window.printStockMovementReport = async function (section) {
     await refreshInvData();
-    const mvs = _invCache.movements || [];
-    const s = _invCache.summary || {};
-    const rows = mvs.map((m, i) => `<tr class="${m.low_stock ? "low-row" : ""}">
-      <td class="num">${i + 1}</td>
-      <td><b>${esc(m.name)}</b></td>
-      <td class="num">${esc(m.unit)}</td>
-      <td class="num">${fmt(m.purchased_qty)}</td>
-      <td class="num">${fmt(m.sale_return_qty)}</td>
-      <td class="num">${fmt(m.total_in)}</td>
-      <td class="num">${fmt(m.sold_qty)}</td>
-      <td class="num">${fmt(m.total_out)}</td>
-      <td class="num">${fmt(m.current_stock)}</td>
-      <td class="num">${fmt(m.stock_value_cost)}</td>
+    const activeSec = section || window._INV_ACTIVE_SEC || "all";
+    let mvs = _invCache.movements || [];
+    if (activeSec !== "all") {
+      const allowed = new Set((_invCache.products || [])
+        .filter((p) => (String(p.category || "").includes("دواجن") ? "الدواجن" : "المحميات الزراعية") === activeSec)
+        .map((p) => Number(p.id)));
+      mvs = mvs.filter((m) => allowed.has(Number(m.id || m.product_id)));
+    }
+    const totalIn = round2(mvs.reduce((s, m) => s + Number(m.total_in || 0), 0));
+    const totalOut = round2(mvs.reduce((s, m) => s + Number(m.total_out || 0), 0));
+    const totalRem = round2(mvs.reduce((s, m) => s + Number(m.current_stock || 0), 0));
+    const totalVal = round2(mvs.reduce((s, m) => s + Number(m.stock_value_cost || 0), 0));
+    const rows = mvs.map((m, i) => `<tr style="${m.low_stock ? "background:#fef2f2;" : (i % 2 === 1 ? "background:#f8faf8;" : "")}">
+      <td style="width:4%;text-align:center;font-size:9.5px;">${i + 1}</td>
+      <td style="width:28%;text-align:right;font-weight:700;font-size:9.5px;line-height:1.35;">${esc(m.name || "")}</td>
+      <td style="width:7%;text-align:center;font-size:9.5px;">${esc(m.unit || "قطعة")}</td>
+      <td style="width:9%;text-align:center;font-size:9.5px;">${fmt(m.purchased_qty || 0)}</td>
+      <td style="width:8%;text-align:center;font-size:9.5px;">${fmt(m.sale_return_qty || 0)}</td>
+      <td style="width:9%;text-align:center;font-size:9.5px;font-weight:700;">${fmt(m.total_in || 0)}</td>
+      <td style="width:9%;text-align:center;font-size:9.5px;">${fmt(m.sold_qty || 0)}</td>
+      <td style="width:10%;text-align:center;font-size:9.5px;font-weight:800;color:${m.low_stock ? "#dc2626" : "#0d5c2f"};">${fmt(m.current_stock || 0)}</td>
+      <td style="width:16%;text-align:center;font-size:9.5px;font-weight:800;white-space:nowrap;">${fmt(m.stock_value_cost || 0)}</td>
     </tr>`).join("");
-    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الكمية والمباع والمتبقي</title><style>${invReportCss(true)}</style></head><body>
-      ${docHeaderHtml("تقرير الكمية والمباع والمتبقي", "حركة الأصناف (الوارد / المباع والمنصرف / المتبقي الحالي)")}
-      <div class="inv-kpis">
-        <div class="inv-kpi"><div class="lbl">إجمالي الوارد</div><div class="val">${fmt(s.total_in_qty || 0)}</div></div>
-        <div class="inv-kpi"><div class="lbl">إجمالي المباع/المنصرف</div><div class="val">${fmt(s.total_out_qty || 0)}</div></div>
-        <div class="inv-kpi"><div class="lbl">المتبقي الحالي</div><div class="val">${fmt(s.total_remaining_qty || 0)}</div></div>
-        <div class="inv-kpi"><div class="lbl">قيمة المتبقي</div><div class="val">${fmt(s.total_stock_cost || 0)} ${esc(cur())}</div></div>
-      </div>
-      <table><thead><tr><th>م</th><th>اسم الصنف</th><th>الوحدة</th><th>مشتريات</th><th>مرتجع بيع</th><th>إجمالي الوارد</th><th>المباع</th><th>إجمالي المنصرف</th><th>المتبقي الحالي</th><th>قيمة المتبقي</th></tr></thead>
-      <tbody>${rows}
-      <tr class="totals-row"><td colspan="5" style="text-align:left;">الإجماليات</td><td class="num">${fmt(s.total_in_qty || 0)}</td><td></td><td class="num">${fmt(s.total_out_qty || 0)}</td><td class="num">${fmt(s.total_remaining_qty || 0)}</td><td class="num">${fmt(s.total_stock_cost || 0)}</td></tr>
-      </tbody></table>
-      ${signaturesHtml()}
-    </body></html>`;
-    previewInvPdf(html, "تقرير الكمية والمباع والمتبقي");
+    const secLabel = activeSec !== "all" ? ` — قسم ${activeSec}` : "";
+    const bodyHtml =
+      invKpiBarHtml([
+        { label: "إجمالي الوارد", value: fmt(totalIn) },
+        { label: "إجمالي المباع / المنصرف", value: fmt(totalOut) },
+        { label: "المتبقي الحالي", value: fmt(totalRem) },
+        { label: "قيمة المتبقي (شراء)", value: `${fmt(totalVal)} ${esc(cur())}` },
+      ]) +
+      `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5px;">
+        <thead><tr>
+          <th style="width:4%;text-align:center;padding:5px 2px;">م</th>
+          <th style="width:28%;text-align:right;padding:5px 6px;">اسم الصنف</th>
+          <th style="width:7%;text-align:center;padding:5px 2px;">الوحدة</th>
+          <th style="width:9%;text-align:center;padding:5px 2px;">مشتريات</th>
+          <th style="width:8%;text-align:center;padding:5px 2px;">مرتجع</th>
+          <th style="width:9%;text-align:center;padding:5px 2px;">الوارد</th>
+          <th style="width:9%;text-align:center;padding:5px 2px;">المباع</th>
+          <th style="width:10%;text-align:center;padding:5px 2px;">المتبقي</th>
+          <th style="width:16%;text-align:center;padding:5px 2px;">قيمة المتبقي</th>
+        </tr></thead>
+        <tbody>${rows}
+          <tr style="background:#e2f3e6;font-weight:900;">
+            <td colspan="5" style="text-align:left;padding:6px;">الإجماليات</td>
+            <td style="text-align:center;padding:6px;">${fmt(totalIn)}</td>
+            <td style="text-align:center;padding:6px;">${fmt(totalOut)}</td>
+            <td style="text-align:center;padding:6px;">${fmt(totalRem)}</td>
+            <td style="text-align:center;padding:6px;color:#0d5c2f;white-space:nowrap;">${fmt(totalVal)}</td>
+          </tr>
+        </tbody>
+      </table>` +
+      invSignaturesHtml();
+    openInvInStudio({
+      subject: `تقرير الحركة والمباع والمتبقي${secLabel}`,
+      refNo: "MOV-" + todayIso().replace(/-/g, ""),
+      date: todayIso(),
+      bodyHtml,
+      jobName: "SeedOfSuccess_Stock_Movement_" + todayIso(),
+      orientation: "landscape",
+    });
   };
 
   window.printStocktakeReport = async function (stId) {
     await refreshInvData();
     let rec = stId ? _invCache.stocktakes.find((x) => Number(x.id) === Number(stId)) : null;
     if (!rec) {
-      const items = _invCache.products.map((p) => {
+      const items = (_invCache.products || []).map((p) => {
         const inp = document.getElementById("invStAct_" + p.id);
         const book = Number(p.stock_qty || 0);
         const act = inp ? Number(inp.value || 0) : book;
         const diff = round2(act - book);
         const unitCost = Number(p.cost_price || 0);
-        return { name: p.name, barcode: p.barcode || "", unit: p.unit || "حبة", book_qty: book, actual_qty: act, diff_qty: diff, unit_cost: unitCost, diff_value: round2(diff * unitCost) };
+        return { name: p.name, barcode: p.barcode || "", unit: p.unit || "قطعة", book_qty: book, actual_qty: act, diff_qty: diff, unit_cost: unitCost, diff_value: round2(diff * unitCost) };
       });
       const sv = round2(items.filter((x) => x.diff_value < 0).reduce((s, x) => s + Math.abs(x.diff_value), 0));
       const pv = round2(items.filter((x) => x.diff_value > 0).reduce((s, x) => s + x.diff_value, 0));
@@ -716,33 +784,61 @@
         items, total_shortage_value: sv, total_surplus_value: pv, net_variance_value: round2(pv - sv),
       };
     }
-    const rows = (rec.items || []).map((it, i) => {
-      const cls = it.diff_qty < 0 ? "short-val" : (it.diff_qty > 0 ? "surp-val" : "");
-      return `<tr>
-        <td class="num">${i + 1}</td>
-        <td><b>${esc(it.name)}</b></td>
-        <td class="num">${esc(it.unit)}</td>
-        <td class="num">${fmt(it.book_qty)}</td>
-        <td class="num">${fmt(it.actual_qty)}</td>
-        <td class="num ${cls}">${it.diff_qty > 0 ? "+" : ""}${fmt(it.diff_qty)}</td>
-        <td class="num">${fmt(it.unit_cost)}</td>
-        <td class="num ${cls}">${it.diff_value > 0 ? "+" : ""}${fmt(it.diff_value)}</td>
-        <td class="num">${it.diff_qty < 0 ? "عجز" : (it.diff_qty > 0 ? "فائض" : "مطابق")}</td>
+    const itemsList = rec.items || [];
+    const totalDiffQty = round2(itemsList.reduce((s, x) => s + Number(x.diff_qty || 0), 0));
+    const rows = itemsList.map((it, i) => {
+      const dColor = it.diff_qty < 0 ? "#dc2626" : (it.diff_qty > 0 ? "#16a34a" : "#334155");
+      const rBg = it.diff_qty < 0 ? "background:#fef2f2;" : (it.diff_qty > 0 ? "background:#f0fdf4;" : (i % 2 === 1 ? "background:#f8faf8;" : ""));
+      return `<tr style="${rBg}">
+        <td style="width:4%;text-align:center;font-size:9.5px;">${i + 1}</td>
+        <td style="width:30%;text-align:right;font-weight:700;font-size:9.5px;line-height:1.35;">${esc(it.name || "")}</td>
+        <td style="width:7%;text-align:center;font-size:9.5px;">${esc(it.unit || "قطعة")}</td>
+        <td style="width:8%;text-align:center;font-size:9.5px;">${fmt(it.book_qty || 0)}</td>
+        <td style="width:8%;text-align:center;font-size:9.5px;font-weight:700;">${fmt(it.actual_qty || 0)}</td>
+        <td style="width:8%;text-align:center;font-size:9.5px;font-weight:800;color:${dColor};">${it.diff_qty > 0 ? "+" : ""}${fmt(it.diff_qty || 0)}</td>
+        <td style="width:11%;text-align:center;font-size:9.5px;white-space:nowrap;">${fmt(it.unit_cost || 0)}</td>
+        <td style="width:13%;text-align:center;font-size:9.5px;font-weight:800;color:${dColor};white-space:nowrap;">${it.diff_value > 0 ? "+" : ""}${fmt(it.diff_value || 0)}</td>
+        <td style="width:11%;text-align:center;font-size:9px;font-weight:800;color:${dColor};">${it.diff_qty < 0 ? "عجز" : (it.diff_qty > 0 ? "فائض" : "مطابق")}</td>
       </tr>`;
     }).join("");
-    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الحصر والجرد</title><style>${invReportCss(true)}</style></head><body>
-      ${docHeaderHtml("تقرير الحصر والجرد " + (rec.audit_type === "annual" ? "السنوي" : "الدوري"), `${rec.period_label} — تاريخ الجرد: ${rec.audit_date}`)}
-      <div class="inv-kpis">
-        <div class="inv-kpi"><div class="lbl">الأصناف المجرودة</div><div class="val">${(rec.items || []).length}</div></div>
-        <div class="inv-kpi"><div class="lbl">إجمالي قيمة العجز</div><div class="val" style="color:#dc2626;">${fmt(rec.total_shortage_value || 0)} ${esc(cur())}</div></div>
-        <div class="inv-kpi"><div class="lbl">إجمالي قيمة الفائض</div><div class="val" style="color:#16a34a;">${fmt(rec.total_surplus_value || 0)} ${esc(cur())}</div></div>
-        <div class="inv-kpi"><div class="lbl">صافي الفروقات</div><div class="val">${rec.net_variance_value > 0 ? "+" : ""}${fmt(rec.net_variance_value || 0)} ${esc(cur())}</div></div>
-      </div>
-      <table><thead><tr><th>م</th><th>اسم الصنف</th><th>الوحدة</th><th>الرصيد الدفتري</th><th>الكمية الفعلية</th><th>الفرق (كمية)</th><th>سعر الوحدة</th><th>قيمة الفرق</th><th>النتيجة</th></tr></thead>
-      <tbody>${rows}</tbody></table>
-      ${signaturesHtml()}
-    </body></html>`;
-    previewInvPdf(html, `تقرير الجرد — ${rec.period_label}`);
+    const bodyHtml =
+      invKpiBarHtml([
+        { label: "الأصناف المجرودة", value: `${itemsList.length}` },
+        { label: "إجمالي قيمة العجز", value: `${fmt(rec.total_shortage_value || 0)} ${esc(cur())}`, color: "#dc2626", accent: "#dc2626", bg: "#fef2f2" },
+        { label: "إجمالي قيمة الفائض", value: `${fmt(rec.total_surplus_value || 0)} ${esc(cur())}`, color: "#16a34a", accent: "#16a34a", bg: "#f0fdf4" },
+        { label: "صافي الفروقات", value: `${rec.net_variance_value > 0 ? "+" : ""}${fmt(rec.net_variance_value || 0)} ${esc(cur())}` },
+      ]) +
+      `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5px;">
+        <thead><tr>
+          <th style="width:4%;text-align:center;padding:5px 2px;">م</th>
+          <th style="width:30%;text-align:right;padding:5px 6px;">اسم الصنف</th>
+          <th style="width:7%;text-align:center;padding:5px 2px;">الوحدة</th>
+          <th style="width:8%;text-align:center;padding:5px 2px;">الدفتري</th>
+          <th style="width:8%;text-align:center;padding:5px 2px;">الفعلي</th>
+          <th style="width:8%;text-align:center;padding:5px 2px;">الفرق</th>
+          <th style="width:11%;text-align:center;padding:5px 2px;">سعر الوحدة</th>
+          <th style="width:13%;text-align:center;padding:5px 2px;">قيمة الفرق</th>
+          <th style="width:11%;text-align:center;padding:5px 2px;">النتيجة</th>
+        </tr></thead>
+        <tbody>${rows}
+          <tr style="background:#e2f3e6;font-weight:900;">
+            <td colspan="5" style="text-align:left;padding:6px;">ملخص صافي الفروقات</td>
+            <td style="text-align:center;padding:6px;">${totalDiffQty > 0 ? "+" : ""}${fmt(totalDiffQty)}</td>
+            <td></td>
+            <td style="text-align:center;padding:6px;white-space:nowrap;">${rec.net_variance_value > 0 ? "+" : ""}${fmt(rec.net_variance_value || 0)}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>` +
+      invSignaturesHtml();
+    openInvInStudio({
+      subject: `تقرير الحصر والجرد ${rec.audit_type === "annual" ? "السنوي" : "الدوري"} — ${rec.period_label}`,
+      refNo: "AUD-" + String(rec.audit_date || todayIso()).replace(/-/g, ""),
+      date: rec.audit_date || todayIso(),
+      bodyHtml,
+      jobName: "SeedOfSuccess_Stocktake_" + (rec.audit_date || todayIso()),
+      orientation: "landscape",
+    });
   };
 
   /* -------- PRICE CATALOG A4 PDF (Seed of Success Official Letterhead) -------- */
@@ -759,6 +855,42 @@
       tr.style.display = (window._INV_ACTIVE_SEC === "all" || rSec === window._INV_ACTIVE_SEC) ? "" : "none";
     });
   };
+
+  const BASE_UNITS = ["قطعة","عدد","بيت محمي","حبة","متر","متر مربع","متر طولي","كيلو جرام","كيلو","جرام","طن","لتر","مل","كيس","شوال","عبوة","علبة","قنينة","صندوق","كرتون","باكت","لفة","ربطة","شدة","طقم","درزن","جركن","جالون","برميل","قوس","دعامة","ماصورة","خدمة"];
+  function getAllUnits() {
+    let custom = [];
+    try { custom = JSON.parse(localStorage.getItem("bithra_custom_units") || "[]"); } catch (e) { custom = []; }
+    if (!Array.isArray(custom)) custom = [];
+    return Array.from(new Set([...BASE_UNITS, ...custom.map((x) => String(x || "").trim()).filter(Boolean)]));
+  }
+  window.bithraRefreshUnitsDatalist = function () {
+    let dl = document.getElementById("bithraUnitsList");
+    if (!dl) {
+      dl = document.createElement("datalist");
+      dl.id = "bithraUnitsList";
+      document.body.appendChild(dl);
+    }
+    dl.innerHTML = getAllUnits().map((u) => `<option value="${esc(u)}"></option>`).join("");
+  };
+  window.bithraSaveCustomUnit = function (val) {
+    const u = String(val || "").trim();
+    if (!u || BASE_UNITS.includes(u)) return;
+    try {
+      let custom = JSON.parse(localStorage.getItem("bithra_custom_units") || "[]");
+      if (!Array.isArray(custom)) custom = [];
+      if (!custom.includes(u)) {
+        custom.push(u);
+        localStorage.setItem("bithra_custom_units", JSON.stringify(custom));
+        window.bithraRefreshUnitsDatalist();
+        if (typeof toast === "function") toast("✅ تم حفظ الوحدة الجديدة: " + u);
+      }
+    } catch (e) {}
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => window.bithraRefreshUnitsDatalist());
+  } else {
+    setTimeout(() => window.bithraRefreshUnitsDatalist(), 200);
+  }
 
   window.invPrintPriceCatalogPdf = async function (section) {
     try {
@@ -778,56 +910,57 @@
       }, 0);
       const rows = products.map((p, idx) => {
         const q = Number(p.stock_qty != null ? p.stock_qty : (p.stock || 0));
+        const unitPrice = Number(p.sale_price || 0);
+        const lineTotal = round2(q * unitPrice);
         const unit = esc(p.unit || "قطعة");
-        const price = fmt(Number(p.sale_price || 0));
-        const note = p.category ? esc(p.category) : (p.barcode ? esc(p.barcode) : "—");
-        return `<tr>
-          <td style="width:6%;text-align:center;font-weight:700;">${idx + 1}</td>
-          <td style="width:44%;text-align:right;font-weight:700;line-height:1.45;word-break:normal;">${esc(p.name || "")}</td>
-          <td style="width:10%;text-align:center;white-space:nowrap;">${unit}</td>
-          <td style="width:16%;text-align:center;font-weight:800;color:#0d5c2f;white-space:nowrap;">${price} ${cur()}</td>
-          <td style="width:10%;text-align:center;white-space:nowrap;">${fmt(q)}</td>
-          <td style="width:14%;text-align:center;font-size:10px;color:#475569;">${note}</td>
+        const bg = idx % 2 === 1 ? "background:#f8faf8;" : "";
+        return `<tr style="${bg}">
+          <td style="width:34%;text-align:right;font-weight:700;font-size:9px;line-height:1.25;padding:3px 5px;word-break:normal;">${esc(p.name || "")}</td>
+          <td style="width:10%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${unit}</td>
+          <td style="width:13%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${fmt(unitPrice)}</td>
+          <td style="width:9%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${fmt(q)}</td>
+          <td style="width:16%;text-align:center;font-size:9px;font-weight:800;color:#0d5c2f;white-space:nowrap;padding:3px 2px;">${fmt(lineTotal)} ${esc(cur())}</td>
+          <td style="width:18%;text-align:right;font-size:8.5px;padding:3px 4px;"></td>
         </tr>`;
       }).join("");
-      const bodyHtml = `
-        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-          <div style="flex:1;min-width:110px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:7px 10px;text-align:center;">
-            <div style="font-size:10px;color:#166534;">إجمالي الأصناف</div>
-            <div style="font-size:15px;font-weight:900;color:#14532d;">${products.length}</div>
-          </div>
-          <div style="flex:1;min-width:110px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:7px 10px;text-align:center;">
-            <div style="font-size:10px;color:#166534;">إجمالي الكميات المتوفرة</div>
-            <div style="font-size:15px;font-weight:900;color:#14532d;">${fmt(totalQty)}</div>
-          </div>
-          <div style="flex:1;min-width:140px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:7px 10px;text-align:center;">
-            <div style="font-size:10px;color:#166534;">إجمالي القيمة البيعية للمخزون</div>
-            <div style="font-size:14px;font-weight:900;color:#14532d;">${fmt(totalSaleVal)} ${cur()}</div>
-          </div>
-        </div>
-        <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+      const bodyHtml =
+        invKpiBarHtml([
+          { label: "إجمالي الأصناف", value: `${products.length}` },
+          { label: "إجمالي الكميات", value: fmt(totalQty) },
+          { label: "الإجمالي الكلي", value: `${fmt(totalSaleVal)} ${esc(cur())}` },
+        ]) +
+        `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px;">
           <thead>
             <tr>
-              <th style="width:6%;text-align:center;">م</th>
-              <th style="width:44%;text-align:right;padding-right:8px;">اسم الصنف / المواصفات</th>
-              <th style="width:10%;text-align:center;">الوحدة</th>
-              <th style="width:16%;text-align:center;">سعر البيع</th>
-              <th style="width:10%;text-align:center;">المتوفر</th>
-              <th style="width:14%;text-align:center;">التصنيف / الكود</th>
+              <th style="width:34%;text-align:right;padding:4px 5px;">البيان</th>
+              <th style="width:10%;text-align:center;padding:4px 2px;">الوحدة</th>
+              <th style="width:13%;text-align:center;padding:4px 2px;">سعر الوحدة</th>
+              <th style="width:9%;text-align:center;padding:4px 2px;">الكمية</th>
+              <th style="width:16%;text-align:center;padding:4px 2px;">الإجمالي الكلي</th>
+              <th style="width:18%;text-align:center;padding:4px 2px;">ملاحظات</th>
             </tr>
           </thead>
-          <tbody>${rows}</tbody>
+          <tbody>${rows}
+            <tr style="background:#e2f3e6;font-weight:900;">
+              <td colspan="3" style="text-align:left;padding:5px;font-size:9.5px;">الإجمالي الكلي</td>
+              <td style="text-align:center;padding:5px;font-size:9.5px;">${fmt(totalQty)}</td>
+              <td style="text-align:center;padding:5px;font-size:9.5px;color:#0d5c2f;white-space:nowrap;">${fmt(totalSaleVal)} ${esc(cur())}</td>
+              <td></td>
+            </tr>
+          </tbody>
         </table>
-        <div class="bwe-sig-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;text-align:center;font-weight:800;font-size:12.5px;color:#0d5c2f;">
-          <div class="bwe-sig-box" style="border:1px dashed #86efac;border-radius:8px;padding:10px;">
-            <div>مدير الحسابات</div>
-            <div class="bwe-sig-line" style="margin:34px auto 0;border-top:1.5px solid #0d5c2f;width:72%;padding-top:4px;font-size:11px;color:#475569;font-weight:600;">التوقيع والختم</div>
-          </div>
-          <div class="bwe-sig-box" style="border:1px dashed #86efac;border-radius:8px;padding:10px;">
-            <div>المدير العام</div>
-            <div class="bwe-sig-line" style="margin:34px auto 0;border-top:1.5px solid #0d5c2f;width:72%;padding-top:4px;font-size:11px;color:#475569;font-weight:600;">التوقيع والختم</div>
-          </div>
-        </div>`;
+        <table style="width:100%;border-collapse:separate;border-spacing:16px 0;margin-top:14px;table-layout:fixed;break-inside:avoid;page-break-inside:avoid;">
+          <tbody><tr>
+            <td style="width:50%;border:1px dashed #86efac;border-radius:6px;padding:7px;text-align:center;">
+              <div style="font-size:11px;font-weight:800;color:#0d5c2f;">مدير الحسابات</div>
+              <div style="margin:24px auto 0;border-top:1.2px solid #0d5c2f;width:72%;padding-top:3px;font-size:9.5px;color:#475569;">التوقيع والختم</div>
+            </td>
+            <td style="width:50%;border:1px dashed #86efac;border-radius:6px;padding:7px;text-align:center;">
+              <div style="font-size:11px;font-weight:800;color:#0d5c2f;">المدير العام</div>
+              <div style="margin:24px auto 0;border-top:1.2px solid #0d5c2f;width:72%;padding-top:3px;font-size:9.5px;color:#475569;">التوقيع والختم</div>
+            </td>
+          </tr></tbody>
+        </table>`;
       const refNo = "CAT-" + todayIso().replace(/-/g, "");
       if (window.BithraPdfStudio && typeof window.BithraPdfStudio.openEditor === "function") {
         window.BithraPdfStudio.openEditor({

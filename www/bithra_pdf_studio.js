@@ -1,440 +1,1150 @@
 /*
  * مكتب بذرة نجاح للخدمات والإستشارات الزراعية — Seed of Success
- * محرر ومعاينة مستندات A4 PDF الرسمي الموحّد (Bithra PDF Studio v1.0)
- * يطابق النموذج الرسمي (ترويسة + الرقم/التاريخ/الموضوع + علامة مائية + فوتر)
- * ويفتح قبل الحفظ أو الطباعة لأي نموذج أو تقرير أو عرض سعر A4 PDF.
+ * محرر بذرة نجاح الاحترافي — تطبيق وورد ومعاينة A4 PDF الرسمية (v2.14)
+ * كل زر يعمل فعلياً: تحرير حقيقي + معاينة ورق A4 حقيقية + طباعة/حفظ PDF عبر PrintManager
+ * + تصدير Word (.doc) عبر saveHtmlToDownloads + حفظ/تراجع/إعادة/بحث/استبدال/جداول/صور/تواقيع.
  */
 (function () {
   "use strict";
 
-  const MODAL_ID = "bithraPdfStudioModal";
-  const PREVIEW_IFRAME_ID = "bpsPreviewIframe";
+  const MODAL_ID = "bithraWordEditorModal";
+  const SAVE_KEY = "bithra_word_last_doc_v214";
+  const A4_W_PORT = 794;
+  const A4_H_PORT = 1123;
+
   let _origBridgePrint = null;
   let _origNativePrintEl = null;
-  let _hookInstalled = false;
   let _bypassOnce = false;
-  let _activeDoc = null;
+  let _activeJobName = "SeedOfSuccess_Document";
+  let _activeEditable = null;
+  let _activeTableCell = null;
+  let _activeTableWrap = null;
+  let _activeImgBlock = null;
+  let _activeTextBox = null;
+  let _history = [];
+  let _histIdx = -1;
+  let _saveTimer = null;
+
+  const _state = {
+    docName: "مستند رسمي - بذرة نجاح",
+    orientation: "portrait",
+    showHeader: true,
+    showFooter: true,
+    showWatermark: true,
+    repeatHF: true,
+    showGuides: false,
+    showRuler: true,
+    darkDesk: false,
+    wmOpacity: 10,
+    wmScale: 100,
+    wmRot: 0,
+    hdrHeight: 160,
+    ftrHeight: 68,
+    margins: { top: 8, bottom: 6, right: 12, left: 12 },
+    fontFamily: "'Cairo','Tajawal','Noto Sans Arabic',Arial,sans-serif",
+    bodySize: 13,
+    lineHeight: 1.6,
+    primary: "#0d5c2f",
+    accent: "#a6ce39",
+    zoom: 1,
+    headerUri: "",
+    footerUri: "",
+    wmUri: "",
+  };
+
+  function getHeaderUri() {
+    return _state.headerUri || window.__BITHRA_HEADER_B64__ || "./bithra-header.jpg";
+  }
+  function getFooterUri() {
+    return _state.footerUri || window.__BITHRA_FOOTER_B64__ || "./bithra-footer.jpg";
+  }
+  function getWmUri() {
+    return _state.wmUri || window.__BITHRA_LOGO_B64__ || "./bithra-logo.png";
+  }
 
   function esc(s) {
     return String(s == null ? "" : s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   function todayIso() {
     const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
-  function getHeaderUri() {
-    return window.__BITHRA_HEADER_B64__ || "./bithra-header.jpg";
-  }
-  function getFooterUri() {
-    return window.__BITHRA_FOOTER_B64__ || "./bithra-footer.jpg";
-  }
-  function getLogoWmUri() {
-    return window.__BITHRA_LOGO_B64__ || "./bithra-logo.png";
-  }
-
-  function extractBodyAndStyles(rawHtml) {
-    const str = String(rawHtml || "");
-    if (!/<html/i.test(str) && !/<body/i.test(str)) {
-      return { body: str, styles: "" };
+  function notify(msg) {
+    if (typeof window.toast === "function") { window.toast(msg); return; }
+    const m = document.getElementById(MODAL_ID);
+    if (!m) return;
+    let t = document.getElementById("bweToast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "bweToast";
+      t.style.cssText = "position:fixed;bottom:42px;left:50%;transform:translateX(-50%);z-index:10100;background:#0d5c2f;color:#fff;padding:7px 16px;border-radius:99px;font-size:12px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,0.35);transition:opacity 0.2s;";
+      m.appendChild(t);
     }
-    try {
-      const doc = new DOMParser().parseFromString(str, "text/html");
-      // Remove any old duplicated header/footer images injected by legacy wrappers
-      doc.querySelectorAll(".dpe-hdr,.dpe-ftr,.dpe-wm,.bn-hdr,.bn-ftr,.bn-wm,.dpe-hdr-img,.dpe-ftr-img,.print-banner-img").forEach((n) => n.remove());
-      const styles = Array.from(doc.querySelectorAll("style"))
-        .map((s) => s.textContent || "")
-        .join("\n")
-        .replace(/@page\s*\{[^}]*\}/gi, "")
-        .replace(/body\s*\{[^}]*\}/gi, "");
-      const body = doc.body ? doc.body.innerHTML : str;
-      return { body, styles };
-    } catch (e) {
-      return { body: str, styles: "" };
-    }
+    t.textContent = msg;
+    t.style.opacity = "1";
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => { t.style.opacity = "0"; }, 2200);
   }
 
-  function buildOfficialA4Html(cfg) {
-    const c = cfg || {};
-    const title = String(c.subject || c.title || "مستند رسمي").trim();
-    const refNo = String(c.refNo || "").trim();
-    const date = String(c.date || todayIso()).trim();
-    const recipient = String(c.recipient || "").trim();
-    const notes = String(c.notes || "").trim();
-    const showHeader = c.showHeader !== false;
-    const showFooter = c.showFooter !== false;
-    const showWatermark = c.showWatermark !== false;
-    const wmOpacity = Math.max(0.03, Math.min(0.30, Number(c.wmOpacity != null ? c.wmOpacity : 0.09)));
-    const isLandscape = c.orientation === "landscape";
-    const fontSizePx = Number(c.fontSize || 11.5);
-    const bodyHtml = String(c.bodyHtml || "");
-    const extraStyles = String(c.extraStyles || "");
-
-    const hdrImg = getHeaderUri();
-    const ftrImg = getFooterUri();
-    const wmImg = getLogoWmUri();
-
-    const pageW = isLandscape ? "297mm" : "210mm";
-    const pageH = isLandscape ? "210mm" : "297mm";
-    const pageSize = isLandscape ? "A4 landscape" : "A4 portrait";
-
-    const metaRow = `
-      <div class="bps-meta-bar">
-        <div class="bps-meta-right">
-          <div><span class="bps-lbl">الرقم:</span> <span class="bps-val">${esc(refNo || "—")}</span></div>
-          <div><span class="bps-lbl">التاريخ:</span> <span class="bps-val">${esc(date)}</span></div>
-        </div>
-        <div class="bps-meta-left">
-          <div><span class="bps-lbl">الموضوع:</span> <span class="bps-val bps-subject">${esc(title)}</span></div>
-          ${recipient ? `<div><span class="bps-lbl">إلى / السادة:</span> <span class="bps-val">${esc(recipient)}</span></div>` : ""}
-        </div>
-      </div>`;
-
-    const notesBlock = notes
-      ? `<div class="bps-notes-box"><div class="bps-notes-title">ملاحظات وشروط:</div><div>${esc(notes).replace(/\n/g, "<br/>")}</div></div>`
-      : "";
-
-    return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>${esc(title)}</title>
-<style>
-  @page { size: ${pageSize}; margin: 0mm; }
-  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  html, body {
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #ffffff !important;
-    color: #0f172a !important;
-    font-family: "Cairo", "Tajawal", "Noto Sans Arabic", "Arial", sans-serif !important;
-    font-size: ${fontSizePx}px !important;
-    line-height: 1.55 !important;
-    direction: rtl;
-    width: 100% !important;
-  }
-  .bps-sheet {
-    position: relative;
-    width: ${pageW};
-    max-width: 100%;
-    min-height: ${pageH};
-    margin: 0 auto;
-    background: #ffffff;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .bps-wm {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: ${isLandscape ? "240px" : "290px"};
-    height: auto;
-    opacity: ${wmOpacity};
-    pointer-events: none;
-    z-index: 0;
-  }
-  .bps-hdr {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    background: #fff;
-    padding: 0;
-    margin: 0;
-  }
-  .bps-hdr img {
-    display: block;
-    width: 100%;
-    height: auto;
-    object-fit: contain;
-  }
-  .bps-meta-bar {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 6px 14mm 7px;
-    border-bottom: 2px solid #2e7d32;
-    margin-bottom: 4mm;
-    background: rgba(248, 250, 248, 0.9);
-  }
-  .bps-meta-right { min-width: 34%; font-size: ${Math.max(10.5, fontSizePx)}px; line-height: 1.7; }
-  .bps-meta-left { flex: 1; text-align: right; font-size: ${Math.max(10.5, fontSizePx)}px; line-height: 1.7; }
-  .bps-lbl { font-weight: 800; color: #14532d; }
-  .bps-val { font-weight: 600; color: #0f172a; }
-  .bps-subject { font-size: ${fontSizePx + 1.5}px; font-weight: 900; color: #0f5132; }
-  .bps-content {
-    position: relative;
-    z-index: 2;
-    flex: 1 0 auto;
-    padding: 0 12mm 6mm;
-    width: 100% !important;
-  }
-  .bps-content img { max-width: 100%; object-fit: contain; }
-  .bps-content table {
-    width: 100% !important;
-    border-collapse: collapse !important;
-    margin: 8px 0 !important;
-    font-size: ${Math.max(9.5, fontSizePx - 0.5)}px !important;
-  }
-  .bps-content thead { display: table-header-group; }
-  .bps-content tr { break-inside: avoid; page-break-inside: avoid; }
-  .bps-content th {
-    background: #14532d !important;
-    color: #ffffff !important;
-    border: 1px solid #0f5132 !important;
-    padding: 6px 5px !important;
-    font-weight: 800 !important;
-    text-align: center !important;
-  }
-  .bps-content td {
-    border: 1px solid #cbd5e1 !important;
-    padding: 5px 5px !important;
-    color: #0f172a !important;
-    vertical-align: middle !important;
-  }
-  .bps-content tbody tr:nth-child(even) td { background: #f8faf8 !important; }
-  .bps-notes-box {
-    position: relative;
-    z-index: 2;
-    margin: 6px 12mm 8px;
-    padding: 8px 11px;
-    border: 1px solid #a7d7a9;
-    border-right: 4px solid #2e7d32;
-    border-radius: 6px;
-    background: #f6fbf6;
-    font-size: ${Math.max(10, fontSizePx - 0.5)}px;
-    color: #1e293b;
-  }
-  .bps-notes-title { font-weight: 800; color: #14532d; margin-bottom: 2px; }
-  .bps-ftr {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    margin-top: auto;
-    padding: 0;
-    background: #fff;
-  }
-  .bps-ftr img {
-    display: block;
-    width: 100%;
-    height: auto;
-    object-fit: contain;
-  }
-  /* Make sure legacy wrapper images inside content don't break layout */
-  .bps-content .print-head-card,
-  .bps-content .rep-hdr { border-color: #2e7d32 !important; }
-  @media print {
-    html, body { width: ${pageW} !important; margin: 0 !important; padding: 0 !important; }
-    .bps-sheet { width: 100% !important; min-height: ${isLandscape ? "208mm" : "294mm"} !important; margin: 0 !important; }
-    .bps-ftr { position: relative; margin-top: auto; }
-  }
-  ${extraStyles}
-</style>
-</head>
-<body>
-  ${showWatermark ? `<img class="bps-wm" src="${wmImg}" alt="" />` : ""}
-  <div class="bps-sheet">
-    ${showHeader ? `<div class="bps-hdr"><img src="${hdrImg}" alt="ترويسة بذرة نجاح" /></div>` : `<div style="height:10mm;"></div>`}
-    ${metaRow}
-    <div class="bps-content">
-      ${bodyHtml}
-    </div>
-    ${notesBlock}
-    ${showFooter ? `<div class="bps-ftr"><img src="${ftrImg}" alt="تذييل بذرة نجاح" /></div>` : `<div style="height:8mm;"></div>`}
-  </div>
-</body>
-</html>`;
+  function injectStylesOnce() {
+    if (document.getElementById("bweStyles")) return;
+    const st = document.createElement("style");
+    st.id = "bweStyles";
+    st.textContent = `
+      #${MODAL_ID} { display:none; position:fixed; inset:0; z-index:10060; flex-direction:column; background:#e2e7ec; color:#1f2933; direction:rtl; font-family:'Cairo','Tajawal','Noto Sans Arabic',Arial,sans-serif; overflow:hidden; }
+      #${MODAL_ID}.dark-desk { background:#1e242a; color:#e8eef2; }
+      .bwe-titlebar { background:#0d5c2f; color:#fff; min-height:44px; padding:4px 8px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; flex-shrink:0; box-shadow:0 2px 6px rgba(0,0,0,0.2); }
+      .bwe-tb-group { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+      .bwe-badge { width:26px; height:26px; border-radius:6px; background:#fff; color:#0d5c2f; font-weight:900; font-size:13px; display:inline-flex; align-items:center; justify-content:center; }
+      .bwe-qbtn { font-family:inherit; font-size:11.5px; font-weight:700; color:#fff; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.22); border-radius:6px; height:30px; padding:0 9px; cursor:pointer; white-space:nowrap; }
+      .bwe-qbtn:hover { background:rgba(255,255,255,0.26); }
+      .bwe-qbtn:disabled { opacity:0.4; cursor:not-allowed; }
+      .bwe-qbtn.accent { background:#a6ce39; color:#083d1f; border-color:#a6ce39; font-weight:900; }
+      .bwe-qbtn.close { background:#b91c1c; border-color:#dc2626; }
+      .bwe-name-inp { font-family:inherit; font-size:12px; font-weight:700; color:#fff; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.2); border-radius:6px; padding:4px 8px; width:170px; max-width:45vw; outline:none; text-align:center; }
+      .bwe-ribbon { background:#f8fafb; border-bottom:1px solid #cbd5e1; flex-shrink:0; }
+      #${MODAL_ID}.dark-desk .bwe-ribbon { background:#273038; border-color:#3a4652; }
+      .bwe-tabs { display:flex; gap:2px; padding:3px 8px 0; border-bottom:1px solid #dce3e8; overflow-x:auto; scrollbar-width:none; }
+      .bwe-tabs::-webkit-scrollbar { display:none; }
+      .bwe-tab { font-family:inherit; font-size:11.5px; font-weight:700; color:#475569; background:transparent; border:none; border-bottom:2.5px solid transparent; padding:6px 10px; cursor:pointer; white-space:nowrap; border-radius:6px 6px 0 0; }
+      #${MODAL_ID}.dark-desk .bwe-tab { color:#cbd5e1; }
+      .bwe-tab.active { color:#0d5c2f; border-bottom-color:#0d5c2f; background:#fff; font-weight:800; }
+      #${MODAL_ID}.dark-desk .bwe-tab.active { color:#a6ce39; border-bottom-color:#a6ce39; background:#222930; }
+      .bwe-panels { background:#fff; padding:5px 8px; overflow-x:auto; min-height:46px; }
+      #${MODAL_ID}.dark-desk .bwe-panels { background:#222930; }
+      .bwe-panel { display:none; align-items:center; gap:6px; min-width:max-content; }
+      .bwe-panel.active { display:flex; }
+      .bwe-grp { display:flex; align-items:center; gap:4px; padding-left:7px; border-left:1px solid #e2e8f0; }
+      .bwe-grp:last-child { border-left:none; padding-left:0; }
+      .bwe-rbtn { font-family:inherit; font-size:11px; font-weight:700; color:#1e293b; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; height:30px; padding:0 7px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; }
+      #${MODAL_ID}.dark-desk .bwe-rbtn { background:#334155; color:#f1f5f9; border-color:#475569; }
+      .bwe-rbtn.soft { background:#ecfdf5; border-color:#86efac; color:#0d5c2f; }
+      .bwe-rbtn.danger { color:#b91c1c; background:#fef2f2; border-color:#fca5a5; }
+      .bwe-sel { font-family:inherit; font-size:11px; font-weight:700; height:30px; padding:0 5px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; color:#1e293b; }
+      .bwe-col { display:inline-flex; align-items:center; gap:2px; font-size:11px; font-weight:700; border:1px solid #cbd5e1; border-radius:6px; height:30px; padding:0 4px; background:#fff; color:#1e293b; }
+      .bwe-col input { width:18px; height:18px; border:none; background:transparent; padding:0; cursor:pointer; }
+      .bwe-sl { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:700; border:1px solid #cbd5e1; border-radius:6px; height:30px; padding:0 6px; background:#f8fafc; color:#334155; }
+      .bwe-sl input[type=range] { width:58px; accent-color:#0d5c2f; }
+      .bwe-findbar { display:none; gap:6px; flex-wrap:wrap; align-items:center; background:#f0fdf4; border-bottom:1.5px solid #0d5c2f; padding:6px 10px; flex-shrink:0; }
+      .bwe-findbar.open { display:flex; }
+      .bwe-findbar input { font-family:inherit; font-size:12px; padding:4px 8px; border:1px solid #94a3b8; border-radius:6px; background:#fff; color:#111; }
+      .bwe-scroll { flex:1; overflow:auto; padding:10px 8px 40px; display:flex; flex-direction:column; align-items:center; gap:14px; }
+      .bwe-ruler { height:20px; background:#fff; border:1px solid #cbd5e1; border-radius:3px; position:relative; overflow:hidden; flex-shrink:0; font-size:8px; color:#475569; display:flex; justify-content:space-between; align-items:flex-end; padding:0 4px; }
+      .bwe-ruler.hidden { display:none; }
+      .bwe-page-card { display:flex; flex-direction:column; align-items:center; width:100%; }
+      .bwe-page-bar { display:flex; justify-content:space-between; align-items:center; gap:6px; background:#fff; border:1px solid #cbd5e1; border-bottom:none; border-radius:8px 8px 0 0; padding:3px 10px; font-size:11px; font-weight:800; color:#475569; }
+      .bwe-page-scaler { position:relative; flex-shrink:0; }
+      .bwe-page { width:794px; min-height:1123px; background:#fff; color:#111; position:absolute; top:0; right:0; transform-origin:top right; box-shadow:0 8px 28px rgba(0,0,0,0.22); display:flex; flex-direction:column; justify-content:space-between; overflow:hidden; direction:rtl; }
+      .bwe-page.landscape { width:1123px; min-height:794px; }
+      .bwe-guides { display:none; position:absolute; inset:0; pointer-events:none; z-index:9; }
+      #${MODAL_ID}.show-guides .bwe-guides { display:block; }
+      .bwe-guides-in { position:absolute; border:1.5px dashed rgba(220,38,38,0.55); }
+      .bwe-wm { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); pointer-events:none; z-index:1; width:340px; max-width:70%; opacity:0.10; }
+      .bwe-wm img { width:100%; height:auto; display:block; object-fit:contain; }
+      .bwe-hdr { position:relative; z-index:2; width:100%; background:#fff; flex-shrink:0; }
+      .bwe-hdr img { width:100%; height:100%; display:block; object-fit:contain; }
+      .bwe-meta { position:relative; z-index:2; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:6px 12mm 6px; border-bottom:2px solid #0d5c2f; background:rgba(240,253,244,0.65); font-size:12px; }
+      .bwe-meta [contenteditable="true"] { min-width:50px; display:inline-block; padding:0 3px; border-radius:3px; outline:none; }
+      .bwe-meta [contenteditable="true"]:focus { background:#fef9c3; }
+      .bwe-lbl { font-weight:800; color:#0d5c2f; }
+      .bwe-content { position:relative; z-index:2; flex:1 0 auto; padding:8px 12mm; font-size:13px; line-height:1.6; outline:none; }
+      .bwe-content [contenteditable="true"]:focus, .bwe-content:focus { background:rgba(166,206,57,0.06); }
+      .bwe-content table { width:100%; border-collapse:collapse; margin:6px 0; font-size:12px; }
+      .bwe-content th { background:#0d5c2f; color:#fff; border:1px solid #083d1f; padding:5px 6px; font-weight:800; text-align:center; }
+      .bwe-content td { border:1px solid #94a3b8; padding:5px 6px; color:#111; vertical-align:middle; }
+      .bwe-content tbody tr:nth-child(even) td { background:#f8faf8; }
+      .bwe-content table.borderless td, .bwe-content table.borderless th { border-color:transparent !important; }
+      .bwe-content .bwe-callout { background:#f0fdf4; border-right:4px solid #0d5c2f; border-radius:6px; padding:8px 11px; margin:6px 0; font-weight:600; }
+      .bwe-content .bwe-doc-title { text-align:center; font-size:18px; font-weight:900; color:#0d5c2f; text-decoration:underline; margin:4px 0 8px; }
+      .bwe-content .bwe-subject-box { text-align:center; font-size:14px; font-weight:800; color:#0b4a26; border-bottom:1.5px solid #0d5c2f; padding-bottom:5px; margin-bottom:6px; }
+      .bwe-content .bwe-sub-title { font-size:13.5px; font-weight:800; color:#0d5c2f; margin-top:6px; }
+      .bwe-content .bwe-sig-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:14px; text-align:center; font-weight:700; }
+      .bwe-content .bwe-sig-box { border:1px dashed #94a3b8; border-radius:6px; padding:8px; }
+      .bwe-content .bwe-sig-line { margin:28px auto 0; border-top:1.2px solid #334155; width:75%; padding-top:3px; font-size:11px; color:#475569; }
+      .bwe-floating { position:absolute; inset:0; z-index:7; pointer-events:none; }
+      .bwe-tb { position:absolute; min-width:120px; min-height:46px; background:rgba(255,255,255,0.96); border:1.5px solid #0d5c2f; border-radius:6px; padding:20px 8px 8px; pointer-events:auto; box-shadow:0 3px 12px rgba(0,0,0,0.16); }
+      .bwe-tb-drag { position:absolute; top:0; left:0; right:0; height:18px; background:#0d5c2f; color:#fff; font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:space-between; padding:0 6px; cursor:move; border-radius:4px 4px 0 0; }
+      .bwe-tb-body { outline:none; font-size:12.5px; min-height:22px; }
+      .bwe-ftr { position:relative; z-index:2; width:100%; background:#fff; margin-top:auto; flex-shrink:0; }
+      .bwe-ftr img { width:100%; height:100%; display:block; object-fit:contain; }
+      .bwe-status { height:28px; background:#0d5c2f; color:#e8f5e9; display:flex; align-items:center; justify-content:space-between; padding:0 10px; font-size:10.5px; font-weight:700; flex-shrink:0; gap:8px; }
+      .bwe-sbtn { background:rgba(255,255,255,0.16); border:none; color:#fff; border-radius:4px; padding:2px 6px; font-size:10.5px; font-weight:800; cursor:pointer; }
+    `;
+    document.head.appendChild(st);
   }
 
   function ensureModal() {
+    injectStylesOnce();
     let m = document.getElementById(MODAL_ID);
     if (m) return m;
     m = document.createElement("div");
     m.id = MODAL_ID;
-    m.style.cssText = "display:none;position:fixed;inset:0;z-index:10050;background:rgba(6,15,28,0.96);overflow:hidden;flex-direction:column;direction:rtl;";
     m.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#0f1f17;border-bottom:2px solid #2e7d32;color:#fff;flex-shrink:0;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <img src="./bithra-logo-sq.png" alt="بذرة نجاح" style="width:32px;height:32px;border-radius:8px;object-fit:contain;background:#fff;padding:2px;" />
-          <div>
-            <div style="font-weight:900;font-size:13.5px;line-height:1.2;">محرر ومعاينة مستند A4 PDF الرسمي</div>
-            <div style="font-size:10.5px;color:#bbf7d0;">مركز بذرة نجاح — حرّر البيانات ثم اطبع أو احفظ PDF</div>
+      <input type="file" id="bweHdrFile" accept="image/*" style="display:none;" />
+      <input type="file" id="bweFtrFile" accept="image/*" style="display:none;" />
+      <input type="file" id="bweWmFile" accept="image/*" style="display:none;" />
+      <input type="file" id="bweImgFile" accept="image/*" style="display:none;" />
+      <input type="file" id="bweJsonFile" accept=".json,application/json" style="display:none;" />
+
+      <div class="bwe-titlebar">
+        <div class="bwe-tb-group">
+          <span class="bwe-badge">W</span>
+          <button type="button" class="bwe-qbtn" id="bweSaveBtn" title="حفظ داخل الجهاز">💾 حفظ</button>
+          <button type="button" class="bwe-qbtn" id="bweUndoBtn" title="تراجع" disabled>↩</button>
+          <button type="button" class="bwe-qbtn" id="bweRedoBtn" title="إعادة" disabled>↪</button>
+          <button type="button" class="bwe-qbtn" id="bweFindBtn" title="بحث واستبدال">🔍</button>
+          <input type="text" id="bweDocName" class="bwe-name-inp" value="مستند رسمي - بذرة نجاح" />
+        </div>
+        <div class="bwe-tb-group">
+          <button type="button" class="bwe-qbtn" id="bweWordBtn" title="تصدير ملف Word">📘 Word</button>
+          <button type="button" class="bwe-qbtn accent" id="bwePrintBtn" title="طباعة أو حفظ PDF حقيقي">🖨️ طباعة / PDF</button>
+          <button type="button" class="bwe-qbtn close" id="bweCloseBtn">إغلاق</button>
+        </div>
+      </div>
+
+      <div class="bwe-ribbon">
+        <div class="bwe-tabs">
+          <button type="button" class="bwe-tab active" data-bwe-tab="home">الصفحة الرئيسية</button>
+          <button type="button" class="bwe-tab" data-bwe-tab="insert">إدراج</button>
+          <button type="button" class="bwe-tab" data-bwe-tab="layout">تخطيط الصفحة</button>
+          <button type="button" class="bwe-tab" data-bwe-tab="design">الترويسة والهوية</button>
+          <button type="button" class="bwe-tab" data-bwe-tab="view">عرض وملف</button>
+        </div>
+        <div class="bwe-panels">
+          <div class="bwe-panel active" id="bwe-p-home">
+            <div class="bwe-grp">
+              <select class="bwe-sel" id="bweFontSel">
+                <option value="'Cairo','Tajawal',sans-serif">Cairo (كايرو)</option>
+                <option value="'Tajawal',sans-serif">Tajawal (تجوال)</option>
+                <option value="'Amiri',serif">Amiri (أميري)</option>
+                <option value="'Noto Sans Arabic',sans-serif">Noto Arabic</option>
+                <option value="Arial,Tahoma,sans-serif">Arial / Tahoma</option>
+              </select>
+              <button type="button" class="bwe-rbtn" id="bweFontMinus">A−</button>
+              <select class="bwe-sel" id="bweSizeSel">
+                <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+                <option value="13" selected>13</option><option value="14">14</option><option value="16">16</option>
+                <option value="18">18</option><option value="20">20</option><option value="24">24</option>
+              </select>
+              <button type="button" class="bwe-rbtn" id="bweFontPlus">A+</button>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn" data-cmd="bold"><b>B</b></button>
+              <button type="button" class="bwe-rbtn" data-cmd="italic"><i>I</i></button>
+              <button type="button" class="bwe-rbtn" data-cmd="underline"><u>U</u></button>
+              <button type="button" class="bwe-rbtn" data-cmd="strikeThrough"><s>S</s></button>
+              <label class="bwe-col">A<input type="color" id="bweTxtColor" value="#111111" /></label>
+              <label class="bwe-col">🖍<input type="color" id="bweHiColor" value="#fef08a" /></label>
+              <button type="button" class="bwe-rbtn" data-cmd="removeFormat">🧹</button>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn" data-align="right">يمين</button>
+              <button type="button" class="bwe-rbtn" data-align="center">وسط</button>
+              <button type="button" class="bwe-rbtn" data-align="left">يسار</button>
+              <button type="button" class="bwe-rbtn" data-align="justify">ضبط</button>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn" data-cmd="insertUnorderedList">• قائمة</button>
+              <button type="button" class="bwe-rbtn" data-cmd="insertOrderedList">1. ترقيم</button>
+              <button type="button" class="bwe-rbtn" id="bweDirToggle">RTL⇄LTR</button>
+              <select class="bwe-sel" id="bweLhSel">
+                <option value="1.3">تباعد 1.3</option><option value="1.6" selected>تباعد 1.6</option>
+                <option value="1.85">تباعد 1.85</option><option value="2.1">تباعد 2.1</option>
+              </select>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn soft" data-qstyle="bwe-doc-title">عنوان</button>
+              <button type="button" class="bwe-rbtn soft" data-qstyle="bwe-subject-box">موضوع</button>
+              <button type="button" class="bwe-rbtn soft" data-qstyle="bwe-sub-title">فرعي</button>
+              <button type="button" class="bwe-rbtn soft" data-qstyle="bwe-callout">ملاحظة</button>
+            </div>
+          </div>
+
+          <div class="bwe-panel" id="bwe-p-insert">
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn soft" id="bweAddPageBtn">➕ صفحة جديدة</button>
+              <button type="button" class="bwe-rbtn" id="bweAddParaBtn">📄 فقرة</button>
+              <button type="button" class="bwe-rbtn soft" id="bweAddTbl3Btn">▦ جدول 3×3</button>
+              <button type="button" class="bwe-rbtn" id="bweAddTbl4Btn">▦ جدول 4×2</button>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn" id="bweTblAddRow">+ صف</button>
+              <button type="button" class="bwe-rbtn" id="bweTblDelRow">− صف</button>
+              <button type="button" class="bwe-rbtn" id="bweTblAddCol">+ عمود</button>
+              <button type="button" class="bwe-rbtn" id="bweTblDelCol">− عمود</button>
+              <button type="button" class="bwe-rbtn" id="bweTblBorder">حدود</button>
+              <button type="button" class="bwe-rbtn danger" id="bweTblDel">حذف جدول</button>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn soft" id="bweAddImgBtn">🖼️ صورة</button>
+              <button type="button" class="bwe-rbtn soft" id="bweAddTbBtn">📝 مربع نص عائم</button>
+              <button type="button" class="bwe-rbtn" id="bweAddSigBtn">✍ توقيع</button>
+              <button type="button" class="bwe-rbtn" id="bweAddCalloutBtn">📌 تنبيه</button>
+              <button type="button" class="bwe-rbtn" id="bweAddHrBtn">— خط</button>
+              <button type="button" class="bwe-rbtn" id="bweAddDateBtn">📅 تاريخ اليوم</button>
+            </div>
+          </div>
+
+          <div class="bwe-panel" id="bwe-p-layout">
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn soft" id="bweOrientToggle">📐 عمودي / أفقي</button>
+              <button type="button" class="bwe-rbtn soft" data-preset="4,4,8,8">هوامش ضيقة</button>
+              <button type="button" class="bwe-rbtn soft" data-preset="8,6,12,12">عادية</button>
+              <button type="button" class="bwe-rbtn soft" data-preset="14,12,20,20">عريضة</button>
+            </div>
+            <div class="bwe-grp">
+              <label class="bwe-sl">علوي<input type="range" id="bweMTop" min="0" max="28" value="8" /><span id="bweMTopV">8</span></label>
+              <label class="bwe-sl">سفلي<input type="range" id="bweMBot" min="0" max="28" value="6" /><span id="bweMBotV">6</span></label>
+              <label class="bwe-sl">يمين<input type="range" id="bweMRig" min="4" max="30" value="12" /><span id="bweMRigV">12</span></label>
+              <label class="bwe-sl">يسار<input type="range" id="bweMLef" min="4" max="30" value="12" /><span id="bweMLefV">12</span></label>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn" id="bweGuidesBtn">📏 خطوط الهوامش</button>
+              <button type="button" class="bwe-rbtn" id="bweRepeatHFBtn">تكرار الترويسة: نعم</button>
+            </div>
+          </div>
+
+          <div class="bwe-panel" id="bwe-p-design">
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn soft" id="bweHdrUpBtn">📷 ترويسة</button>
+              <button type="button" class="bwe-rbtn" id="bweToggleHdrBtn">إظهار/إخفاء</button>
+              <label class="bwe-sl">ارتفاع<input type="range" id="bweHdrH" min="80" max="240" value="160" /></label>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn soft" id="bweFtrUpBtn">📷 فوتر</button>
+              <button type="button" class="bwe-rbtn" id="bweToggleFtrBtn">إظهار/إخفاء</button>
+              <label class="bwe-sl">ارتفاع<input type="range" id="bweFtrH" min="40" max="140" value="68" /></label>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn soft" id="bweWmUpBtn">💧 مائية</button>
+              <button type="button" class="bwe-rbtn" id="bweToggleWmBtn">إظهار/إخفاء</button>
+              <label class="bwe-sl">شفافية<input type="range" id="bweWmOp" min="3" max="35" value="10" /><span id="bweWmOpV">10%</span></label>
+              <label class="bwe-sl">حجم<input type="range" id="bweWmSc" min="40" max="170" value="100" /></label>
+              <label class="bwe-sl">دوران<input type="range" id="bweWmRt" min="-45" max="45" value="0" /></label>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn" data-theme="#0d5c2f,#a6ce39">🟢</button>
+              <button type="button" class="bwe-rbtn" data-theme="#1e3a5f,#c9a227">🔵</button>
+              <button type="button" class="bwe-rbtn" data-theme="#6b1d2f,#d4af37">🔴</button>
+            </div>
+          </div>
+
+          <div class="bwe-panel" id="bwe-p-view">
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn" id="bweRulerBtn">📏 المسطرة</button>
+              <button type="button" class="bwe-rbtn" id="bweDarkBtn">🌙 سطح داكن</button>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn soft" id="bweWordBtn2">📘 تصدير Word (.doc)</button>
+              <button type="button" class="bwe-rbtn soft" id="bwePrintBtn2">🖨️ طباعة / PDF</button>
+              <button type="button" class="bwe-rbtn" id="bweExpJsonBtn">⬇ حفظ مشروع (.json)</button>
+              <button type="button" class="bwe-rbtn" id="bweImpJsonBtn">⬆ فتح مشروع (.json)</button>
+            </div>
+            <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn" id="bweLoadLastBtn">📂 استعادة آخر مستند محفوظ</button>
+            </div>
           </div>
         </div>
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          <button type="button" id="bpsBtnToggleCtrl" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">⚙️ إظهار/إخفاء التحرير</button>
-          <button type="button" id="bpsBtnPrint" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:900;cursor:pointer;">🖨️ طباعة / حفظ PDF</button>
-          <button type="button" id="bpsBtnClose" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;">إغلاق</button>
-        </div>
       </div>
-      <div id="bpsCtrlPanel" style="background:#0f172a;border-bottom:1px solid #1e293b;padding:10px 12px;color:#f8fafc;flex-shrink:0;max-height:42vh;overflow-y:auto;">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
-          <label style="font-size:11px;display:block;">الموضوع / عنوان المستند
-            <input id="bpsSubject" type="text" class="input" style="width:100%;margin-top:3px;font-size:12px;" />
-          </label>
-          <label style="font-size:11px;display:block;">الرقم المرجعي
-            <input id="bpsRefNo" type="text" class="input" style="width:100%;margin-top:3px;font-size:12px;" placeholder="مثال: QT-2026-001" />
-          </label>
-          <label style="font-size:11px;display:block;">التاريخ
-            <input id="bpsDate" type="date" class="input" style="width:100%;margin-top:3px;font-size:12px;" />
-          </label>
-          <label style="font-size:11px;display:block;">إلى / السادة (اختياري)
-            <input id="bpsRecipient" type="text" class="input" style="width:100%;margin-top:3px;font-size:12px;" placeholder="اسم العميل أو الجهة" />
-          </label>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:8px;">
-          <label style="font-size:11px;display:block;">ملاحظات / شروط الدفع والتسليم (تظهر أسفل الجدول قبل الفوتر)
-            <textarea id="bpsNotes" rows="2" class="input" style="width:100%;margin-top:3px;font-size:11.5px;resize:vertical;" placeholder="أضف مدة الصلاحية، شروط التوصيل والتركيب، أو أي ملاحظة رسمية..."></textarea>
-          </label>
-        </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:11.5px;">
-          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="bpsShowHdr" checked /> الترويسة الرسمية</label>
-          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="bpsShowFtr" checked /> التذييل الرسمي</label>
-          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="bpsShowWm" checked /> العلامة المائية</label>
-          <label style="display:flex;align-items:center;gap:4px;">الشفافية: <input type="range" id="bpsWmOp" min="4" max="22" value="9" style="width:72px;" /> <span id="bpsWmOpVal">9%</span></label>
-          <label style="display:flex;align-items:center;gap:4px;">الاتجاه:
-            <select id="bpsOrient" class="input" style="padding:3px 6px;font-size:11px;">
-              <option value="portrait">A4 عمودي</option>
-              <option value="landscape">A4 أفقي</option>
-            </select>
-          </label>
-          <label style="display:flex;align-items:center;gap:4px;">الخط:
-            <select id="bpsFont" class="input" style="padding:3px 6px;font-size:11px;">
-              <option value="10">صغير (10px)</option>
-              <option value="11.5" selected>متوسط (11.5px)</option>
-              <option value="13">كبير (13px)</option>
-            </select>
-          </label>
-        </div>
+
+      <div class="bwe-findbar" id="bweFindBar">
+        <input type="text" id="bweFindInp" placeholder="بحث عن نص..." style="width:150px;" />
+        <input type="text" id="bweRepInp" placeholder="استبدال بـ..." style="width:150px;" />
+        <button type="button" class="bwe-rbtn soft" id="bweRepAllBtn">استبدال الكل</button>
+        <button type="button" class="bwe-rbtn danger" id="bweFindCloseBtn">✕</button>
       </div>
-      <div style="flex:1;overflow:auto;background:#334155;padding:12px 8px;display:flex;justify-content:center;align-items:flex-start;">
-        <iframe id="${PREVIEW_IFRAME_ID}" title="معاينة A4 PDF" style="width:100%;max-width:820px;height:1120px;border:none;border-radius:8px;background:#fff;box-shadow:0 12px 38px rgba(0,0,0,0.45);"></iframe>
+
+      <div class="bwe-scroll" id="bweScroll">
+        <div class="bwe-ruler" id="bweRuler"></div>
+        <div id="bwePages" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;"></div>
+      </div>
+
+      <div class="bwe-status">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <span id="bweStatPages">صفحة 1</span>
+          <span id="bweStatWords">0 كلمة</span>
+          <span id="bweStatSave">جاهز</span>
+        </div>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <button type="button" class="bwe-sbtn" id="bweZoomOut">−</button>
+          <input type="range" id="bweZoomSl" min="35" max="130" value="100" style="width:58px;accent-color:#a6ce39;" />
+          <button type="button" class="bwe-sbtn" id="bweZoomIn">+</button>
+          <span id="bweZoomVal" style="min-width:34px;text-align:center;">100%</span>
+          <button type="button" class="bwe-sbtn" id="bweZoomFit">ملاءمة</button>
+        </div>
       </div>
     `;
     document.body.appendChild(m);
-
-    const bindRefresh = (id, ev) => {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener(ev || "input", () => refreshPreview());
-    };
-    ["bpsSubject", "bpsRefNo", "bpsDate", "bpsRecipient", "bpsNotes"].forEach((id) => bindRefresh(id, "input"));
-    ["bpsShowHdr", "bpsShowFtr", "bpsShowWm", "bpsOrient", "bpsFont"].forEach((id) => bindRefresh(id, "change"));
-    const wmOp = document.getElementById("bpsWmOp");
-    if (wmOp) wmOp.addEventListener("input", () => {
-      const lbl = document.getElementById("bpsWmOpVal");
-      if (lbl) lbl.textContent = wmOp.value + "%";
-      refreshPreview();
-    });
-
-    document.getElementById("bpsBtnToggleCtrl").onclick = () => {
-      const cp = document.getElementById("bpsCtrlPanel");
-      if (cp) cp.style.display = cp.style.display === "none" ? "block" : "none";
-    };
-    document.getElementById("bpsBtnClose").onclick = () => {
-      m.style.display = "none";
-    };
-    document.getElementById("bpsBtnPrint").onclick = () => {
-      executeFinalPrint();
-    };
+    bindControls();
     return m;
   }
 
-  function readCfgFromModal() {
+  function pageWidthPx() {
+    return _state.orientation === "landscape" ? A4_H_PORT : A4_W_PORT;
+  }
+  function pageHeightPx() {
+    return _state.orientation === "landscape" ? A4_W_PORT : A4_H_PORT;
+  }
+
+  function createPageEl(index, meta, bodyHtml, floatingHtml) {
+    const isLand = _state.orientation === "landscape";
+    const card = document.createElement("div");
+    card.className = "bwe-page-card";
+    card.innerHTML = `
+      <div class="bwe-page-bar">
+        <span>صفحة ${index + 1} (A4 ${isLand ? "أفقي" : "عمودي"})</span>
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="bwe-rbtn" style="height:22px;padding:0 6px;font-size:10px;" data-pact="add">➕</button>
+          <button type="button" class="bwe-rbtn" style="height:22px;padding:0 6px;font-size:10px;" data-pact="dup">⧉</button>
+          <button type="button" class="bwe-rbtn danger" style="height:22px;padding:0 6px;font-size:10px;${index === 0 ? "display:none;" : ""}" data-pact="del">🗑️</button>
+        </div>
+      </div>
+      <div class="bwe-page-scaler">
+        <div class="bwe-page ${isLand ? "landscape" : ""}">
+          <div class="bwe-guides"><div class="bwe-guides-in"></div></div>
+          <div class="bwe-wm"><img src="${getWmUri()}" alt="" /></div>
+          <div class="bwe-floating">${floatingHtml || ""}</div>
+          <div class="bwe-hdr"><img src="${getHeaderUri()}" alt="ترويسة بذرة نجاح" /></div>
+          <div class="bwe-meta">
+            <div>
+              <div><span class="bwe-lbl">الرقم:</span> <span class="bwe-m-ref" contenteditable="true">${esc(meta.refNo || "SOS-" + todayIso().replace(/-/g, ""))}</span></div>
+              <div><span class="bwe-lbl">التاريخ:</span> <span class="bwe-m-date" contenteditable="true">${esc(meta.date || todayIso())}</span></div>
+            </div>
+            <div style="flex:1;text-align:right;">
+              <div><span class="bwe-lbl">الموضوع:</span> <span class="bwe-m-subj" contenteditable="true" style="font-weight:900;color:#0d5c2f;">${esc(meta.subject || "مستند رسمي")}</span></div>
+              <div><span class="bwe-lbl">إلى / السادة:</span> <span class="bwe-m-rec" contenteditable="true">${esc(meta.recipient || "")}</span></div>
+            </div>
+          </div>
+          <div class="bwe-content" contenteditable="true">${bodyHtml || "<p><br/></p>"}</div>
+          <div class="bwe-ftr"><img src="${getFooterUri()}" alt="تذييل بذرة نجاح" /></div>
+        </div>
+      </div>
+    `;
+    card.querySelector('[data-pact="add"]').onclick = () => {
+      const container = document.getElementById("bwePages");
+      const np = createPageEl(container.children.length, getFirstMeta(), "<p>اكتب محتوى الصفحة الجديدة هنا...</p>", "");
+      container.insertBefore(np, card.nextSibling);
+      reindexAndApply();
+      pushHistory();
+    };
+    card.querySelector('[data-pact="dup"]').onclick = () => {
+      const container = document.getElementById("bwePages");
+      const curBody = card.querySelector(".bwe-content").innerHTML;
+      const curFloat = card.querySelector(".bwe-floating").innerHTML;
+      const np = createPageEl(container.children.length, getFirstMeta(), curBody, curFloat);
+      container.insertBefore(np, card.nextSibling);
+      reindexAndApply();
+      pushHistory();
+    };
+    card.querySelector('[data-pact="del"]').onclick = () => {
+      if (document.getElementById("bwePages").children.length <= 1) return;
+      card.remove();
+      reindexAndApply();
+      pushHistory();
+    };
+    bindPageEvents(card);
+    return card;
+  }
+
+  function bindPageEvents(card) {
+    const content = card.querySelector(".bwe-content");
+    if (content && !content.dataset.bweBound) {
+      content.dataset.bweBound = "1";
+      content.addEventListener("focusin", (e) => {
+        _activeEditable = e.target.closest("[contenteditable='true']") || content;
+        const td = e.target.closest("td, th");
+        if (td) { _activeTableCell = td; _activeTableWrap = td.closest("table"); }
+      });
+      content.addEventListener("click", (e) => {
+        const tbl = e.target.closest("table");
+        if (tbl) _activeTableWrap = tbl;
+        const img = e.target.closest("img");
+        if (img && content.contains(img)) _activeImgBlock = img;
+      });
+      content.addEventListener("input", () => {
+        updateStats();
+        scheduleAutoSave();
+      });
+    }
+    card.querySelectorAll(".bwe-tb").forEach(bindTextBoxDrag);
+  }
+
+  function bindTextBoxDrag(tb) {
+    if (tb.dataset.bweTbBound) return;
+    tb.dataset.bweTbBound = "1";
+    const handle = tb.querySelector(".bwe-tb-drag");
+    const delBtn = tb.querySelector(".bwe-tb-del");
+    if (delBtn) delBtn.onclick = (e) => { e.stopPropagation(); tb.remove(); pushHistory(); };
+    if (!handle) return;
+    const startDrag = (cx, cy, isTouch) => {
+      const page = tb.closest(".bwe-page");
+      if (!page) return;
+      const pRect = page.getBoundingClientRect();
+      const bRect = tb.getBoundingClientRect();
+      const ox = ((bRect.left - pRect.left) / pRect.width) * 100;
+      const oy = ((bRect.top - pRect.top) / pRect.height) * 100;
+      tb.style.right = "auto";
+      const onMove = (ev) => {
+        const pt = isTouch ? ev.touches[0] : ev;
+        if (!pt) return;
+        if (ev.cancelable) ev.preventDefault();
+        tb.style.left = Math.max(0, Math.min(82, ox + ((pt.clientX - cx) / pRect.width) * 100)) + "%";
+        tb.style.top = Math.max(0, Math.min(90, oy + ((pt.clientY - cy) / pRect.height) * 100)) + "%";
+      };
+      const onEnd = () => {
+        window.removeEventListener(isTouch ? "touchmove" : "mousemove", onMove);
+        window.removeEventListener(isTouch ? "touchend" : "mouseup", onEnd);
+        pushHistory();
+      };
+      window.addEventListener(isTouch ? "touchmove" : "mousemove", onMove, { passive: false });
+      window.addEventListener(isTouch ? "touchend" : "mouseup", onEnd);
+    };
+    handle.onmousedown = (e) => { _activeTextBox = tb; startDrag(e.clientX, e.clientY, false); };
+    handle.ontouchstart = (e) => { if (e.touches.length === 1) { _activeTextBox = tb; startDrag(e.touches[0].clientX, e.touches[0].clientY, true); } };
+  }
+
+  function getFirstMeta() {
+    const first = document.querySelector("#bwePages .bwe-page");
+    if (!first) return { subject: _state.docName, refNo: "SOS-" + todayIso().replace(/-/g, ""), date: todayIso(), recipient: "" };
     return {
-      subject: document.getElementById("bpsSubject")?.value || "",
-      refNo: document.getElementById("bpsRefNo")?.value || "",
-      date: document.getElementById("bpsDate")?.value || todayIso(),
-      recipient: document.getElementById("bpsRecipient")?.value || "",
-      notes: document.getElementById("bpsNotes")?.value || "",
-      showHeader: document.getElementById("bpsShowHdr")?.checked !== false,
-      showFooter: document.getElementById("bpsShowFtr")?.checked !== false,
-      showWatermark: document.getElementById("bpsShowWm")?.checked !== false,
-      wmOpacity: Number(document.getElementById("bpsWmOp")?.value || 9) / 100,
-      orientation: document.getElementById("bpsOrient")?.value || "portrait",
-      fontSize: Number(document.getElementById("bpsFont")?.value || 11.5),
-      bodyHtml: _activeDoc ? _activeDoc.bodyHtml : "",
-      extraStyles: _activeDoc ? _activeDoc.extraStyles : "",
+      subject: first.querySelector(".bwe-m-subj")?.textContent.trim() || "",
+      refNo: first.querySelector(".bwe-m-ref")?.textContent.trim() || "",
+      date: first.querySelector(".bwe-m-date")?.textContent.trim() || todayIso(),
+      recipient: first.querySelector(".bwe-m-rec")?.textContent.trim() || "",
     };
   }
 
-  function refreshPreview() {
-    const iframe = document.getElementById(PREVIEW_IFRAME_ID);
-    if (!iframe || !_activeDoc) return;
-    const cfg = readCfgFromModal();
-    const html = buildOfficialA4Html(cfg);
-    iframe.srcdoc = html;
-    iframe.style.maxWidth = cfg.orientation === "landscape" ? "1060px" : "820px";
-    iframe.style.height = cfg.orientation === "landscape" ? "760px" : "1120px";
+  function applyStylesToAllPages() {
+    const m = document.getElementById(MODAL_ID);
+    if (!m) return;
+    m.classList.toggle("show-guides", _state.showGuides);
+    m.classList.toggle("dark-desk", _state.darkDesk);
+    const ruler = document.getElementById("bweRuler");
+    if (ruler) {
+      ruler.classList.toggle("hidden", !_state.showRuler);
+      ruler.style.width = Math.round(pageWidthPx() * _state.zoom) + "px";
+      ruler.innerHTML = Array.from({ length: 11 }, (_, i) => `<span>${i * 2}</span>`).join("");
+    }
+    const isLand = _state.orientation === "landscape";
+    const pw = pageWidthPx();
+    const ph = pageHeightPx();
+    const pages = document.querySelectorAll("#bwePages .bwe-page");
+    pages.forEach((p, idx) => {
+      p.classList.toggle("landscape", isLand);
+      p.style.width = pw + "px";
+      p.style.minHeight = ph + "px";
+      const hideExtra = !_state.repeatHF && idx > 0;
+      const hdr = p.querySelector(".bwe-hdr");
+      const meta = p.querySelector(".bwe-meta");
+      const ftr = p.querySelector(".bwe-ftr");
+      const wm = p.querySelector(".bwe-wm");
+      if (hdr) {
+        hdr.style.display = _state.showHeader && !hideExtra ? "block" : "none";
+        hdr.style.height = _state.hdrHeight + "px";
+        const hi = hdr.querySelector("img"); if (hi) hi.src = getHeaderUri();
+      }
+      if (meta) {
+        meta.style.display = hideExtra ? "none" : "flex";
+        meta.style.borderBottomColor = _state.primary;
+        meta.style.paddingLeft = _state.margins.left + "mm";
+        meta.style.paddingRight = _state.margins.right + "mm";
+      }
+      if (ftr) {
+        ftr.style.display = _state.showFooter && !hideExtra ? "block" : "none";
+        ftr.style.height = _state.ftrHeight + "px";
+        const fi = ftr.querySelector("img"); if (fi) fi.src = getFooterUri();
+      }
+      if (wm) {
+        wm.style.display = _state.showWatermark ? "block" : "none";
+        wm.style.opacity = (_state.wmOpacity / 100).toFixed(2);
+        wm.style.transform = `translate(-50%,-50%) scale(${_state.wmScale / 100}) rotate(${_state.wmRot}deg)`;
+        const wi = wm.querySelector("img"); if (wi) wi.src = getWmUri();
+      }
+      const c = p.querySelector(".bwe-content");
+      if (c) {
+        c.style.paddingTop = _state.margins.top + "mm";
+        c.style.paddingBottom = _state.margins.bottom + "mm";
+        c.style.paddingRight = _state.margins.right + "mm";
+        c.style.paddingLeft = _state.margins.left + "mm";
+        c.style.fontFamily = _state.fontFamily;
+        c.style.fontSize = _state.bodySize + "px";
+        c.style.lineHeight = String(_state.lineHeight);
+      }
+      p.querySelectorAll("th").forEach((th) => { th.style.background = _state.primary; });
+      p.querySelectorAll(".bwe-lbl").forEach((l) => { l.style.color = _state.primary; });
+      const gi = p.querySelector(".bwe-guides-in");
+      if (gi) {
+        gi.style.top = _state.margins.top + "mm";
+        gi.style.bottom = _state.margins.bottom + "mm";
+        gi.style.right = _state.margins.right + "mm";
+        gi.style.left = _state.margins.left + "mm";
+      }
+      p.style.transform = `scale(${_state.zoom})`;
+      const sc = p.closest(".bwe-page-scaler");
+      if (sc) {
+        sc.style.width = Math.round(pw * _state.zoom) + "px";
+        const realH = Math.max(ph, p.scrollHeight);
+        sc.style.height = Math.round(realH * _state.zoom) + "px";
+      }
+      const bar = p.closest(".bwe-page-card")?.querySelector(".bwe-page-bar");
+      if (bar) bar.style.width = Math.round(pw * _state.zoom) + "px";
+    });
+    updateStats();
   }
 
-  function executeFinalPrint() {
-    if (!_activeDoc) return;
-    const cfg = readCfgFromModal();
-    const finalHtml = buildOfficialA4Html(cfg);
-    const jobName = String(_activeDoc.jobName || cfg.subject || "SeedOfSuccess_A4")
+  function reindexAndApply() {
+    const cards = Array.from(document.querySelectorAll("#bwePages .bwe-page-card"));
+    const isLand = _state.orientation === "landscape";
+    cards.forEach((c, idx) => {
+      const sp = c.querySelector(".bwe-page-bar span");
+      if (sp) sp.textContent = `صفحة ${idx + 1} (A4 ${isLand ? "أفقي" : "عمودي"})`;
+      const del = c.querySelector('[data-pact="del"]');
+      if (del) del.style.display = idx === 0 ? "none" : "inline-flex";
+    });
+    applyStylesToAllPages();
+  }
+
+  function fitZoomToWidth() {
+    const scr = document.getElementById("bweScroll");
+    const avail = (scr ? scr.clientWidth : window.innerWidth) - 24;
+    const z = Math.max(0.35, Math.min(1.15, avail / pageWidthPx()));
+    _state.zoom = Math.round(z * 100) / 100;
+    const sl = document.getElementById("bweZoomSl"); if (sl) sl.value = String(Math.round(_state.zoom * 100));
+    const vl = document.getElementById("bweZoomVal"); if (vl) vl.textContent = Math.round(_state.zoom * 100) + "%";
+    applyStylesToAllPages();
+  }
+
+  function updateStats() {
+    const pages = document.querySelectorAll("#bwePages .bwe-page");
+    let text = "";
+    pages.forEach((p) => { text += " " + (p.querySelector(".bwe-content")?.innerText || ""); });
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const sp = document.getElementById("bweStatPages"); if (sp) sp.textContent = `عدد الصفحات: ${pages.length}`;
+    const sw = document.getElementById("bweStatWords"); if (sw) sw.textContent = `${words} كلمة`;
+  }
+
+  function serializeDoc() {
+    const pages = Array.from(document.querySelectorAll("#bwePages .bwe-page")).map((p) => ({
+      meta: {
+        refNo: p.querySelector(".bwe-m-ref")?.textContent || "",
+        date: p.querySelector(".bwe-m-date")?.textContent || "",
+        subject: p.querySelector(".bwe-m-subj")?.textContent || "",
+        recipient: p.querySelector(".bwe-m-rec")?.textContent || "",
+      },
+      bodyHtml: p.querySelector(".bwe-content")?.innerHTML || "",
+      floatingHtml: p.querySelector(".bwe-floating")?.innerHTML || "",
+    }));
+    return {
+      docName: _state.docName,
+      orientation: _state.orientation,
+      showHeader: _state.showHeader,
+      showFooter: _state.showFooter,
+      showWatermark: _state.showWatermark,
+      repeatHF: _state.repeatHF,
+      wmOpacity: _state.wmOpacity,
+      wmScale: _state.wmScale,
+      wmRot: _state.wmRot,
+      hdrHeight: _state.hdrHeight,
+      ftrHeight: _state.ftrHeight,
+      margins: Object.assign({}, _state.margins),
+      fontFamily: _state.fontFamily,
+      bodySize: _state.bodySize,
+      lineHeight: _state.lineHeight,
+      primary: _state.primary,
+      accent: _state.accent,
+      pages,
+      savedAt: new Date().toISOString(),
+    };
+  }
+
+  function pushHistory() {
+    const snap = JSON.stringify(serializeDoc());
+    if (_histIdx >= 0 && _history[_histIdx] === snap) return;
+    _history = _history.slice(0, _histIdx + 1);
+    _history.push(snap);
+    if (_history.length > 25) _history.shift();
+    _histIdx = _history.length - 1;
+    updateUndoBtns();
+    saveToLocalStorage(false);
+  }
+
+  function updateUndoBtns() {
+    const u = document.getElementById("bweUndoBtn");
+    const r = document.getElementById("bweRedoBtn");
+    if (u) u.disabled = _histIdx <= 0;
+    if (r) r.disabled = _histIdx >= _history.length - 1;
+  }
+
+  function loadSnapshot(snapObj) {
+    if (!snapObj || !Array.isArray(snapObj.pages) || !snapObj.pages.length) return;
+    Object.assign(_state, {
+      docName: snapObj.docName || _state.docName,
+      orientation: snapObj.orientation === "landscape" ? "landscape" : "portrait",
+      showHeader: snapObj.showHeader !== false,
+      showFooter: snapObj.showFooter !== false,
+      showWatermark: snapObj.showWatermark !== false,
+      repeatHF: snapObj.repeatHF !== false,
+      wmOpacity: Number(snapObj.wmOpacity != null ? snapObj.wmOpacity : 10),
+      wmScale: Number(snapObj.wmScale != null ? snapObj.wmScale : 100),
+      wmRot: Number(snapObj.wmRot || 0),
+      hdrHeight: Number(snapObj.hdrHeight || 160),
+      ftrHeight: Number(snapObj.ftrHeight || 68),
+      margins: Object.assign({ top: 8, bottom: 6, right: 12, left: 12 }, snapObj.margins || {}),
+      fontFamily: snapObj.fontFamily || _state.fontFamily,
+      bodySize: Number(snapObj.bodySize || 13),
+      lineHeight: Number(snapObj.lineHeight || 1.6),
+      primary: snapObj.primary || "#0d5c2f",
+      accent: snapObj.accent || "#a6ce39",
+    });
+    const nm = document.getElementById("bweDocName"); if (nm) nm.value = _state.docName;
+    const container = document.getElementById("bwePages");
+    container.innerHTML = "";
+    snapObj.pages.forEach((pg, i) => container.appendChild(createPageEl(i, pg.meta || {}, pg.bodyHtml || "", pg.floatingHtml || "")));
+    reindexAndApply();
+  }
+
+  function saveToLocalStorage(showMsg) {
+    try {
+      const data = serializeDoc();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      const ss = document.getElementById("bweStatSave"); if (ss) ss.textContent = "محفوظ ✓";
+      if (showMsg) notify("✅ تم حفظ المستند داخل الجهاز");
+    } catch (e) {
+      if (showMsg) notify("تعذر الحفظ: " + e.message);
+    }
+  }
+
+  function scheduleAutoSave() {
+    const ss = document.getElementById("bweStatSave"); if (ss) ss.textContent = "جارٍ الحفظ...";
+    clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(() => { pushHistory(); }, 600);
+  }
+
+  function buildPrintableHtml(forWord) {
+    const isLand = _state.orientation === "landscape";
+    const pageSize = isLand ? "A4 landscape" : "A4 portrait";
+    const pw = isLand ? "297mm" : "210mm";
+    const ph = isLand ? "210mm" : "297mm";
+    const pages = Array.from(document.querySelectorAll("#bwePages .bwe-page"));
+
+    const pagesHtml = pages.map((p, idx) => {
+      const hideExtra = !_state.repeatHF && idx > 0;
+      const meta = {
+        refNo: p.querySelector(".bwe-m-ref")?.textContent || "",
+        date: p.querySelector(".bwe-m-date")?.textContent || "",
+        subject: p.querySelector(".bwe-m-subj")?.textContent || "",
+        recipient: p.querySelector(".bwe-m-rec")?.textContent || "",
+      };
+      const cloneBody = (p.querySelector(".bwe-content")?.innerHTML || "").replace(/contenteditable="true"/gi, "");
+      const cloneFloat = (p.querySelector(".bwe-floating")?.innerHTML || "")
+        .replace(/contenteditable="true"/gi, "")
+        .replace(/<div class="bwe-tb-drag"[\s\S]*?<\/div>/gi, "");
+
+      return `<div class="prt-page">
+        ${_state.showWatermark && !forWord ? `<img class="prt-wm" src="${getWmUri()}" alt="" />` : ""}
+        ${_state.showHeader && !hideExtra ? `<div class="prt-hdr"><img src="${getHeaderUri()}" alt="" /></div>` : `<div style="height:8mm;"></div>`}
+        ${!hideExtra ? `<div class="prt-meta">
+          <div>
+            <div><b>الرقم:</b> ${esc(meta.refNo || "—")}</div>
+            <div><b>التاريخ:</b> ${esc(meta.date || todayIso())}</div>
+          </div>
+          <div style="flex:1;text-align:right;">
+            <div><b>الموضوع:</b> <span style="font-weight:900;color:${_state.primary};">${esc(meta.subject)}</span></div>
+            ${meta.recipient ? `<div><b>إلى / السادة:</b> ${esc(meta.recipient)}</div>` : ""}
+          </div>
+        </div>` : ""}
+        <div class="prt-body">${cloneBody}</div>
+        ${cloneFloat ? `<div class="prt-float">${cloneFloat}</div>` : ""}
+        ${_state.showFooter && !hideExtra ? `<div class="prt-ftr"><img src="${getFooterUri()}" alt="" /></div>` : `<div style="height:6mm;"></div>`}
+      </div>`;
+    }).join("\n");
+
+    const wordNs = forWord ? `xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"` : "";
+    return `<!DOCTYPE html>
+<html lang="ar" dir="rtl" ${wordNs}>
+<head>
+<meta charset="UTF-8" />
+<title>${esc(_state.docName)}</title>
+<style>
+  @page { size: ${pageSize}; margin: 0mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; color: #111 !important; direction: rtl; font-family: ${_state.fontFamily}; font-size: ${_state.bodySize}px; line-height: ${_state.lineHeight}; width: 100% !important; }
+  .prt-page { position: relative; width: ${pw}; min-height: ${ph}; margin: 0 auto; display: flex; flex-direction: column; page-break-after: always; break-after: page; overflow: hidden; background: #fff; }
+  .prt-page:last-child { page-break-after: auto; break-after: auto; }
+  .prt-wm { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(${_state.wmScale / 100}) rotate(${_state.wmRot}deg); width: 320px; opacity: ${(_state.wmOpacity / 100).toFixed(2)}; z-index: 0; pointer-events: none; }
+  .prt-hdr { width: 100%; position: relative; z-index: 2; }
+  .prt-hdr img { width: 100%; height: auto; display: block; object-fit: contain; }
+  .prt-meta { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 14px; padding: 5px ${_state.margins.left}mm 6px ${_state.margins.right}mm; border-bottom: 2px solid ${_state.primary}; background: #f4fbf5; font-size: 12px; }
+  .prt-body { position: relative; z-index: 2; flex: 1 0 auto; padding: ${_state.margins.top}mm ${_state.margins.left}mm ${_state.margins.bottom}mm ${_state.margins.right}mm; }
+  .prt-body table { width: 100% !important; border-collapse: collapse !important; margin: 6px 0 !important; font-size: ${Math.max(10, _state.bodySize - 1)}px !important; }
+  .prt-body thead { display: table-header-group; }
+  .prt-body tr { break-inside: avoid; page-break-inside: avoid; }
+  .prt-body th { background: ${_state.primary} !important; color: #fff !important; border: 1px solid #083d1f !important; padding: 5px 6px !important; font-weight: 800 !important; text-align: center !important; }
+  .prt-body td { border: 1px solid #94a3b8 !important; padding: 5px 6px !important; color: #111 !important; vertical-align: middle !important; }
+  .prt-body tbody tr:nth-child(even) td { background: #f8faf8 !important; }
+  .prt-body img { max-width: 100%; height: auto; object-fit: contain; }
+  .prt-body .bwe-callout { background: #f0fdf4; border-right: 4px solid ${_state.primary}; border-radius: 6px; padding: 8px 11px; margin: 6px 0; }
+  .prt-body .bwe-doc-title { text-align: center; font-size: 18px; font-weight: 900; color: ${_state.primary}; text-decoration: underline; margin: 4px 0 8px; }
+  .prt-body .bwe-subject-box { text-align: center; font-size: 14px; font-weight: 800; color: ${_state.primary}; border-bottom: 1.5px solid ${_state.primary}; padding-bottom: 5px; margin-bottom: 6px; }
+  .prt-body .bwe-sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 14px; text-align: center; font-weight: 700; }
+  .prt-body .bwe-sig-box { border: 1px dashed #94a3b8; border-radius: 6px; padding: 8px; }
+  .prt-body .bwe-sig-line { margin: 28px auto 0; border-top: 1.2px solid #334155; width: 75%; padding-top: 3px; font-size: 11px; }
+  .prt-float { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+  .prt-float .bwe-tb { position: absolute; background: rgba(255,255,255,0.96); border: 1px solid ${_state.primary}; border-radius: 6px; padding: 8px; }
+  .prt-ftr { position: relative; z-index: 2; width: 100%; margin-top: auto; }
+  .prt-ftr img { width: 100%; height: auto; display: block; object-fit: contain; }
+  @media print {
+    html, body { width: ${pw} !important; margin: 0 !important; }
+    .prt-page { width: 100% !important; min-height: ${isLand ? "208mm" : "294mm"} !important; margin: 0 !important; }
+  }
+</style>
+</head>
+<body>${pagesHtml}</body>
+</html>`;
+  }
+
+  function executePrintPdf() {
+    saveToLocalStorage(false);
+    const html = buildPrintableHtml(false);
+    const job = String(_activeJobName || _state.docName || "SeedOfSuccess_A4")
       .replace(/[^a-zA-Z0-9_\u0600-\u06FF-]+/g, "_")
       .slice(0, 60) || "SeedOfSuccess_A4";
-
     if (_origBridgePrint) {
-      _origBridgePrint(finalHtml, jobName);
+      notify("⏳ جاري فتح معاينة الطباعة / PDF...");
+      _origBridgePrint(html, job);
       return;
     }
     if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.printHtml === "function") {
       _bypassOnce = true;
-      try { window.DaftarNativeBridge.printHtml(finalHtml, jobName); }
-      finally { setTimeout(() => { _bypassOnce = false; }, 120); }
+      try { window.DaftarNativeBridge.printHtml(html, job); }
+      finally { setTimeout(() => { _bypassOnce = false; }, 150); }
       return;
     }
-    // Browser / desktop fallback
     const w = window.open("", "_blank");
     if (w) {
       w.document.open();
-      w.document.write(finalHtml);
+      w.document.write(html);
       w.document.close();
       setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
-    } else if (typeof toast === "function") {
-      toast("تعذر فتح نافذة الطباعة");
+    } else {
+      notify("تعذر فتح نافذة الطباعة");
     }
+  }
+
+  function exportWordDoc() {
+    saveToLocalStorage(false);
+    const docHtml = buildPrintableHtml(true);
+    const fname = (String(_state.docName || "SeedOfSuccess").replace(/[^a-zA-Z0-9_\u0600-\u06FF-]+/g, "_").slice(0, 50) || "SeedOfSuccess") + ".doc";
+    if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.saveHtmlToDownloads === "function") {
+      try {
+        const res = window.DaftarNativeBridge.saveHtmlToDownloads(docHtml, fname);
+        notify(res ? `✅ تم الحفظ في التنزيلات: ${fname}` : "تم تصدير ملف Word");
+        return;
+      } catch (e) {}
+    }
+    try {
+      const blob = new Blob(["\ufeff", docHtml], { type: "application/msword;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = fname;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      notify(`✅ تم تنزيل ${fname}`);
+    } catch (e) { notify("تعذر تصدير Word: " + e.message); }
+  }
+
+  function insertIntoActiveContent(htmlSnippet) {
+    const content = (_activeEditable && _activeEditable.closest(".bwe-content")) || document.querySelector("#bwePages .bwe-content");
+    if (!content) return;
+    content.focus();
+    const ok = document.execCommand("insertHTML", false, htmlSnippet);
+    if (!ok) content.insertAdjacentHTML("beforeend", htmlSnippet);
+    applyStylesToAllPages();
+    pushHistory();
+  }
+
+  function bindControls() {
+    const $ = (id) => document.getElementById(id);
+
+    // Tabs
+    document.querySelectorAll("[data-bwe-tab]").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-bwe-tab]").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".bwe-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        const panel = $("bwe-p-" + btn.dataset.bweTab);
+        if (panel) panel.classList.add("active");
+      };
+    });
+
+    // Titlebar
+    $("bweCloseBtn").onclick = () => { $(MODAL_ID).style.display = "none"; };
+    $("bweSaveBtn").onclick = () => saveToLocalStorage(true);
+    $("bwePrintBtn").onclick = executePrintPdf;
+    $("bwePrintBtn2").onclick = executePrintPdf;
+    $("bweWordBtn").onclick = exportWordDoc;
+    $("bweWordBtn2").onclick = exportWordDoc;
+    $("bweDocName").oninput = (e) => { _state.docName = e.target.value; scheduleAutoSave(); };
+    $("bweUndoBtn").onclick = () => { if (_histIdx > 0) { _histIdx--; loadSnapshot(JSON.parse(_history[_histIdx])); updateUndoBtns(); } };
+    $("bweRedoBtn").onclick = () => { if (_histIdx < _history.length - 1) { _histIdx++; loadSnapshot(JSON.parse(_history[_histIdx])); updateUndoBtns(); } };
+    $("bweFindBtn").onclick = () => $("bweFindBar").classList.toggle("open");
+    $("bweFindCloseBtn").onclick = () => $("bweFindBar").classList.remove("open");
+    $("bweRepAllBtn").onclick = () => {
+      const find = $("bweFindInp").value;
+      const rep = $("bweRepInp").value;
+      if (!find) return;
+      let count = 0;
+      document.querySelectorAll("#bwePages .bwe-content").forEach((c) => {
+        if (c.innerHTML.includes(find)) {
+          const parts = c.innerHTML.split(find);
+          count += parts.length - 1;
+          c.innerHTML = parts.join(rep);
+        }
+      });
+      notify(count ? `تم استبدال ${count} موضع` : "لم يتم العثور على النص");
+      pushHistory();
+    };
+
+    // Home commands
+    document.querySelectorAll("#bwe-p-home [data-cmd]").forEach((b) => {
+      b.onclick = () => { document.execCommand(b.dataset.cmd, false, null); pushHistory(); };
+    });
+    document.querySelectorAll("#bwe-p-home [data-align]").forEach((b) => {
+      b.onclick = () => {
+        const tgt = _activeEditable || document.querySelector("#bwePages .bwe-content");
+        if (tgt) tgt.style.textAlign = b.dataset.align;
+        pushHistory();
+      };
+    });
+    $("bweFontSel").onchange = (e) => { _state.fontFamily = e.target.value; applyStylesToAllPages(); pushHistory(); };
+    $("bweSizeSel").onchange = (e) => { _state.bodySize = Number(e.target.value); applyStylesToAllPages(); pushHistory(); };
+    $("bweFontMinus").onclick = () => { _state.bodySize = Math.max(9, _state.bodySize - 1); $("bweSizeSel").value = String(_state.bodySize); applyStylesToAllPages(); pushHistory(); };
+    $("bweFontPlus").onclick = () => { _state.bodySize = Math.min(26, _state.bodySize + 1); applyStylesToAllPages(); pushHistory(); };
+    $("bweTxtColor").onchange = (e) => { document.execCommand("foreColor", false, e.target.value); pushHistory(); };
+    $("bweHiColor").onchange = (e) => { document.execCommand("hiliteColor", false, e.target.value); pushHistory(); };
+    $("bweDirToggle").onclick = () => {
+      const tgt = _activeEditable || document.querySelector("#bwePages .bwe-content");
+      if (tgt) tgt.dir = tgt.dir === "ltr" ? "rtl" : "ltr";
+      pushHistory();
+    };
+    $("bweLhSel").onchange = (e) => { _state.lineHeight = Number(e.target.value); applyStylesToAllPages(); pushHistory(); };
+    document.querySelectorAll("#bwe-p-home [data-qstyle]").forEach((b) => {
+      b.onclick = () => insertIntoActiveContent(`<div class="${b.dataset.qstyle}">نص جديد...</div>`);
+    });
+
+    // Insert
+    $("bweAddPageBtn").onclick = () => {
+      const c = $("bwePages");
+      c.appendChild(createPageEl(c.children.length, getFirstMeta(), "<p>اكتب محتوى الصفحة الجديدة...</p>", ""));
+      reindexAndApply(); pushHistory();
+    };
+    $("bweAddParaBtn").onclick = () => insertIntoActiveContent("<p>فقرة جديدة...</p>");
+    $("bweAddTbl3Btn").onclick = () => insertIntoActiveContent("<table><thead><tr><th>البند</th><th>الوصف</th><th>القيمة</th></tr></thead><tbody><tr><td>1</td><td>—</td><td>—</td></tr><tr><td>2</td><td>—</td><td>—</td></tr></tbody></table>");
+    $("bweAddTbl4Btn").onclick = () => insertIntoActiveContent("<table><thead><tr><th>البيان</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody><tr><td>—</td><td>1</td><td>0</td><td>0</td></tr></tbody></table>");
+    $("bweTblAddRow").onclick = () => {
+      if (!_activeTableWrap) { notify("انقر داخل جدول أولاً"); return; }
+      const tb = _activeTableWrap.tBodies[0] || _activeTableWrap;
+      const cols = _activeTableWrap.rows[0]?.cells.length || 3;
+      const tr = tb.insertRow();
+      for (let i = 0; i < cols; i++) tr.insertCell().textContent = "—";
+      applyStylesToAllPages(); pushHistory();
+    };
+    $("bweTblDelRow").onclick = () => {
+      if (!_activeTableWrap || _activeTableWrap.rows.length <= 1) return;
+      if (_activeTableCell) _activeTableCell.parentElement.remove();
+      else _activeTableWrap.deleteRow(-1);
+      pushHistory();
+    };
+    $("bweTblAddCol").onclick = () => {
+      if (!_activeTableWrap) { notify("انقر داخل جدول أولاً"); return; }
+      Array.from(_activeTableWrap.rows).forEach((r, idx) => {
+        const cell = document.createElement(idx === 0 && r.querySelector("th") ? "th" : "td");
+        cell.textContent = idx === 0 ? "عمود" : "—";
+        r.appendChild(cell);
+      });
+      applyStylesToAllPages(); pushHistory();
+    };
+    $("bweTblDelCol").onclick = () => {
+      if (!_activeTableWrap || _activeTableWrap.rows[0].cells.length <= 1) return;
+      Array.from(_activeTableWrap.rows).forEach((r) => r.deleteCell(-1));
+      pushHistory();
+    };
+    $("bweTblBorder").onclick = () => {
+      if (!_activeTableWrap) { notify("انقر داخل جدول أولاً"); return; }
+      _activeTableWrap.classList.toggle("borderless"); pushHistory();
+    };
+    $("bweTblDel").onclick = () => {
+      if (!_activeTableWrap) { notify("انقر داخل جدول أولاً"); return; }
+      _activeTableWrap.remove(); _activeTableWrap = null; pushHistory();
+    };
+    $("bweAddImgBtn").onclick = () => $("bweImgFile").click();
+    $("bweImgFile").onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const fr = new FileReader();
+      fr.onload = () => insertIntoActiveContent(`<p style="text-align:center;"><img src="${fr.result}" style="max-width:75%;border-radius:6px;" /></p>`);
+      fr.readAsDataURL(f); e.target.value = "";
+    };
+    $("bweAddTbBtn").onclick = () => {
+      const page = document.querySelector("#bwePages .bwe-page");
+      const fl = page?.querySelector(".bwe-floating");
+      if (!fl) return;
+      const tb = document.createElement("div");
+      tb.className = "bwe-tb";
+      tb.style.cssText = "top:36%;right:20%;width:220px;";
+      tb.innerHTML = `<div class="bwe-tb-drag"><span>☰ اسحب</span><span class="bwe-tb-del" style="cursor:pointer;">✕</span></div><div class="bwe-tb-body" contenteditable="true">مربع نص حر...</div>`;
+      fl.appendChild(tb);
+      bindTextBoxDrag(tb);
+      pushHistory();
+    };
+    $("bweAddSigBtn").onclick = () => insertIntoActiveContent(`<div class="bwe-sig-grid"><div class="bwe-sig-box"><div>مُعِد المستند / الإدارة</div><div class="bwe-sig-line">التوقيع والختم</div></div><div class="bwe-sig-box"><div>العميل / المستلم</div><div class="bwe-sig-line">الاسم والتوقيع</div></div></div>`);
+    $("bweAddCalloutBtn").onclick = () => insertIntoActiveContent(`<div class="bwe-callout">ملاحظة / شروط: اكتب التفاصيل هنا...</div>`);
+    $("bweAddHrBtn").onclick = () => insertIntoActiveContent(`<hr style="border:none;border-top:1.5px solid #94a3b8;margin:8px 0;" />`);
+    $("bweAddDateBtn").onclick = () => insertIntoActiveContent(`<span>${todayIso()}</span>`);
+
+    // Layout
+    $("bweOrientToggle").onclick = () => {
+      _state.orientation = _state.orientation === "portrait" ? "landscape" : "portrait";
+      reindexAndApply(); fitZoomToWidth(); pushHistory();
+    };
+    document.querySelectorAll("#bwe-p-layout [data-preset]").forEach((b) => {
+      b.onclick = () => {
+        const [t, bt, r, l] = b.dataset.preset.split(",").map(Number);
+        _state.margins = { top: t, bottom: bt, right: r, left: l };
+        $("bweMTop").value = t; $("bweMTopV").textContent = t;
+        $("bweMBot").value = bt; $("bweMBotV").textContent = bt;
+        $("bweMRig").value = r; $("bweMRigV").textContent = r;
+        $("bweMLef").value = l; $("bweMLefV").textContent = l;
+        applyStylesToAllPages(); pushHistory();
+      };
+    });
+    const bindM = (id, key, vid) => {
+      $(id).oninput = (e) => { _state.margins[key] = Number(e.target.value); $(vid).textContent = e.target.value; applyStylesToAllPages(); };
+    };
+    bindM("bweMTop", "top", "bweMTopV");
+    bindM("bweMBot", "bottom", "bweMBotV");
+    bindM("bweMRig", "right", "bweMRigV");
+    bindM("bweMLef", "left", "bweMLefV");
+    $("bweGuidesBtn").onclick = () => { _state.showGuides = !_state.showGuides; applyStylesToAllPages(); };
+    $("bweRepeatHFBtn").onclick = (e) => { _state.repeatHF = !_state.repeatHF; e.target.textContent = "تكرار الترويسة: " + (_state.repeatHF ? "نعم" : "لا"); applyStylesToAllPages(); };
+
+    // Design (header/footer/wm)
+    const bindImgUpload = (btnId, inpId, key) => {
+      $(btnId).onclick = () => $(inpId).click();
+      $(inpId).onchange = (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const fr = new FileReader();
+        fr.onload = () => { _state[key] = fr.result; applyStylesToAllPages(); notify("تم تحديث الصورة"); };
+        fr.readAsDataURL(f); e.target.value = "";
+      };
+    };
+    bindImgUpload("bweHdrUpBtn", "bweHdrFile", "headerUri");
+    bindImgUpload("bweFtrUpBtn", "bweFtrFile", "footerUri");
+    bindImgUpload("bweWmUpBtn", "bweWmFile", "wmUri");
+    $("bweToggleHdrBtn").onclick = () => { _state.showHeader = !_state.showHeader; applyStylesToAllPages(); };
+    $("bweToggleFtrBtn").onclick = () => { _state.showFooter = !_state.showFooter; applyStylesToAllPages(); };
+    $("bweToggleWmBtn").onclick = () => { _state.showWatermark = !_state.showWatermark; applyStylesToAllPages(); };
+    $("bweHdrH").oninput = (e) => { _state.hdrHeight = Number(e.target.value); applyStylesToAllPages(); };
+    $("bweFtrH").oninput = (e) => { _state.ftrHeight = Number(e.target.value); applyStylesToAllPages(); };
+    $("bweWmOp").oninput = (e) => { _state.wmOpacity = Number(e.target.value); $("bweWmOpV").textContent = e.target.value + "%"; applyStylesToAllPages(); };
+    $("bweWmSc").oninput = (e) => { _state.wmScale = Number(e.target.value); applyStylesToAllPages(); };
+    $("bweWmRt").oninput = (e) => { _state.wmRot = Number(e.target.value); applyStylesToAllPages(); };
+    document.querySelectorAll("#bwe-p-design [data-theme]").forEach((b) => {
+      b.onclick = () => { const [p, a] = b.dataset.theme.split(","); _state.primary = p; _state.accent = a; applyStylesToAllPages(); };
+    });
+
+    // View & file
+    $("bweRulerBtn").onclick = () => { _state.showRuler = !_state.showRuler; applyStylesToAllPages(); };
+    $("bweDarkBtn").onclick = () => { _state.darkDesk = !_state.darkDesk; applyStylesToAllPages(); };
+    $("bweExpJsonBtn").onclick = () => {
+      const json = JSON.stringify(serializeDoc(), null, 2);
+      const fn = `bithra_doc_${todayIso()}.json`;
+      if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.saveTextFile === "function") {
+        window.DaftarNativeBridge.saveTextFile(fn, json);
+        notify(`✅ تم حفظ المشروع: ${fn}`);
+        return;
+      }
+      const blob = new Blob([json], { type: "application/json" });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = u; a.download = fn;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 1200);
+    };
+    $("bweImpJsonBtn").onclick = () => $("bweJsonFile").click();
+    $("bweJsonFile").onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const fr = new FileReader();
+      fr.onload = () => {
+        try { loadSnapshot(JSON.parse(fr.result)); pushHistory(); notify("✅ تم استيراد المشروع"); }
+        catch (err) { notify("ملف المشروع غير صالح"); }
+      };
+      fr.readAsText(f); e.target.value = "";
+    };
+    $("bweLoadLastBtn").onclick = () => {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) { notify("لا يوجد مستند محفوظ بعد"); return; }
+        loadSnapshot(JSON.parse(raw));
+        notify("✅ تم فتح آخر مستند محفوظ");
+      } catch (e) { notify("تعذر فتح المستند المحفوظ"); }
+    };
+
+    // Zoom
+    $("bweZoomSl").oninput = (e) => {
+      _state.zoom = Number(e.target.value) / 100;
+      $("bweZoomVal").textContent = e.target.value + "%";
+      applyStylesToAllPages();
+    };
+    $("bweZoomOut").onclick = () => {
+      const v = Math.max(35, Math.round(_state.zoom * 100) - 10);
+      _state.zoom = v / 100; $("bweZoomSl").value = v; $("bweZoomVal").textContent = v + "%"; applyStylesToAllPages();
+    };
+    $("bweZoomIn").onclick = () => {
+      const v = Math.min(130, Math.round(_state.zoom * 100) + 10);
+      _state.zoom = v / 100; $("bweZoomSl").value = v; $("bweZoomVal").textContent = v + "%"; applyStylesToAllPages();
+    };
+    $("bweZoomFit").onclick = fitZoomToWidth;
+  }
+
+  function extractBody(rawHtml) {
+    const str = String(rawHtml || "");
+    if (!/<html/i.test(str) && !/<body/i.test(str)) return str;
+    try {
+      const doc = new DOMParser().parseFromString(str, "text/html");
+      doc.querySelectorAll(".dpe-hdr,.dpe-ftr,.dpe-wm,.bn-hdr,.bn-ftr,.bn-wm,.bps-hdr,.bps-ftr,.bps-wm").forEach((n) => n.remove());
+      return doc.body ? doc.body.innerHTML : str;
+    } catch (e) { return str; }
   }
 
   function openEditor(opts) {
     const o = opts || {};
-    const parsed = o.rawHtml ? extractBodyAndStyles(o.rawHtml) : { body: String(o.bodyHtml || ""), styles: String(o.extraStyles || "") };
-    _activeDoc = {
-      bodyHtml: parsed.body,
-      extraStyles: parsed.styles,
-      jobName: o.jobName || o.title || o.subject || "SeedOfSuccess_A4",
-    };
     const m = ensureModal();
-    document.getElementById("bpsSubject").value = o.subject || o.title || "تقرير / عرض رسمي";
-    document.getElementById("bpsRefNo").value = o.refNo || ("SOS-" + todayIso().replace(/-/g, ""));
-    document.getElementById("bpsDate").value = o.date || todayIso();
-    document.getElementById("bpsRecipient").value = o.recipient || "";
-    document.getElementById("bpsNotes").value = o.notes || "";
-    document.getElementById("bpsShowHdr").checked = o.showHeader !== false;
-    document.getElementById("bpsShowFtr").checked = o.showFooter !== false;
-    document.getElementById("bpsShowWm").checked = o.showWatermark !== false;
-    document.getElementById("bpsOrient").value = o.orientation === "landscape" ? "landscape" : "portrait";
-    document.getElementById("bpsFont").value = String(o.fontSize || 11.5);
+    _activeJobName = o.jobName || o.subject || o.title || "SeedOfSuccess_A4";
+    _state.docName = o.subject || o.title || "مستند رسمي - بذرة نجاح";
+    _state.orientation = o.orientation === "landscape" ? "landscape" : "portrait";
+    const nm = document.getElementById("bweDocName"); if (nm) nm.value = _state.docName;
+
+    const bodyHtml = o.rawHtml ? extractBody(o.rawHtml) : String(o.bodyHtml || "");
+    const notesBlock = o.notes ? `<div class="bwe-callout"><b>ملاحظات وشروط:</b><br/>${esc(o.notes).replace(/\n/g, "<br/>")}</div>` : "";
+    const meta = {
+      subject: _state.docName,
+      refNo: o.refNo || ("SOS-" + todayIso().replace(/-/g, "")),
+      date: o.date || todayIso(),
+      recipient: o.recipient || "",
+    };
+
+    const container = document.getElementById("bwePages");
+    container.innerHTML = "";
+    container.appendChild(createPageEl(0, meta, bodyHtml + notesBlock, ""));
+    _history = []; _histIdx = -1;
     m.style.display = "flex";
-    refreshPreview();
+    fitZoomToWidth();
+    pushHistory();
   }
 
   function installHooks() {
-    // Capture unwrapped original DaftarNativeBridge.printHtml ONCE
     if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.printHtml === "function") {
       if (!window.DaftarNativeBridge.printHtml.__bpsWrapped) {
         if (!_origBridgePrint) _origBridgePrint = window.DaftarNativeBridge.printHtml.bind(window.DaftarNativeBridge);
@@ -454,7 +1164,6 @@
         window.DaftarNativeBridge.printHtml = wrappedBridge;
       }
     }
-    // Wrap window.nativePrintElement ONCE (skip thermal receipts)
     if (typeof window.nativePrintElement === "function" && !window.nativePrintElement.__bpsWrapped) {
       if (!_origNativePrintEl) _origNativePrintEl = window.nativePrintElement;
       const wrappedEl = function (elOrHtml, title, thermal) {
@@ -472,25 +1181,22 @@
       wrappedEl.__dpeWrapped = true;
       window.nativePrintElement = wrappedEl;
     }
-    _hookInstalled = true;
   }
 
   window.BithraPdfStudio = {
-    version: "1.0.0",
+    version: "2.14",
     openEditor,
-    buildOfficialA4Html,
-    executeFinalPrint,
+    executeFinalPrint: executePrintPdf,
+    exportWordDoc,
     installHooks,
-    isHookInstalled: () => _hookInstalled,
   };
 
-  // Alias so any existing button calling DaftarPrintEngine.openStudio opens the new unified editor
   window.DaftarPrintEngine = Object.assign(window.DaftarPrintEngine || {}, {
     openStudio: () => openEditor({
-      subject: "نموذج معاينة وتحرير PDF الرسمي",
+      subject: "نموذج محرر بذرة نجاح الرسمي — A4 PDF",
       refNo: "SOS-" + todayIso().replace(/-/g, ""),
-      bodyHtml: `<div style="padding:18px 0;"><p style="font-size:13px;">هذا هو نموذج التحرير والمعاينة الرسمي على ورق <strong>A4</strong> لمكتب <strong>بذرة نجاح للخدمات والإستشارات الزراعية</strong>.</p><table><thead><tr><th>#</th><th>البيان / الصنف</th><th>الوحدة</th><th>الكمية</th><th>السعر</th></tr></thead><tbody><tr><td style="text-align:center;">1</td><td>نموذج صنف تجريبي</td><td style="text-align:center;">قطعة</td><td style="text-align:center;">1</td><td style="text-align:center;">0</td></tr></tbody></table></div>`,
-      notes: "الأسعار شاملة التجهيز • العرض صالح لمدة 7 أيام من تاريخه.",
+      bodyHtml: `<div class="bwe-doc-title">نموذج مستند رسمي</div><p>يمكنك تعديل أي نص مباشرة هنا، إدراج جداول أو صور أو مربعات نص عائمة، تغيير الخط والهوامش، ثم الضغط على <b>طباعة / PDF</b> أو <b>تصدير Word</b>.</p><table><thead><tr><th>م</th><th>البيان / الصنف</th><th>الوحدة</th><th>الكمية</th><th>السعر</th></tr></thead><tbody><tr><td style="text-align:center;">1</td><td>صنف تجريبي</td><td style="text-align:center;">قطعة</td><td style="text-align:center;">1</td><td style="text-align:center;">0</td></tr></tbody></table>`,
+      notes: "الأسعار بالريال اليمني • العرض صالح لمدة 7 أيام من تاريخ الإصدار.",
     }),
   });
 

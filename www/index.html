@@ -211,7 +211,7 @@
             </button>
           </div>
           <div class="sidebar-tools-grid" style="margin-top:6px;">
-            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openPosModal()">🛒 نقطة بيع (POS)</button>
+            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openInvoiceModal('sale')">🧾 فاتورة مبيعات / توريد</button>
             <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openFastCollectModal()">⚡ تحصيل سريع</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openReturnsModal()">↩️ مرتجع سريع</button>
             <button data-sb-key="quotations" type="button" class="sb-tool-btn" onclick="closeSidebar();openQuotationsModal()">📝 عروض الأسعار</button>
@@ -232,24 +232,26 @@
             </button>
           </div>
           <div class="sidebar-tools-grid" style="margin-top:6px;">
-            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf()">📄 عرض أسعار A4 PDF</button>
+            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('المحميات الزراعية')">🌱 عرض أسعار المحميات A4</button>
+            <button type="button" class="sb-tool-btn success" onclick="closeSidebar();if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('الدواجن')">🐔 عرض أسعار الدواجن A4</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('all')">📄 جميع الأصناف A4</button>
             <button data-sb-key="warehouses" type="button" class="sb-tool-btn" onclick="closeSidebar();openWarehousesModal()">🏭 إدارة المخازن</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openStockAuditModal()">📋 الجرد والتسويات</button>
             <button type="button" class="sb-tool-btn warning" id="btnLowStockAlerts" onclick="closeSidebar();openLowStockModal()">⚠️ نقص المخزون</button>
-            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openBarcodeGeneratorModal()">🏷️ توليد باركود</button>
+            
             <button data-sb-key="top_products" type="button" class="sb-tool-btn" onclick="closeSidebar();openTopProductsModal()">🏆 الأكثر مبيعاً</button>
           </div>
         </details>
 
         <details class="sb-acc">
-          <summary>🧾 الورديات والإقفال والتقارير</summary>
+          <summary>📊 الإقفال المالي والتقارير</summary>
           <div class="sidebar-tools-grid">
-            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openCashierShiftModal()">🧾 وردية الكاشير والترحيل</button>
+            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openCashierShiftModal()">🧾 إقفال الصندوق اليومي</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openUserCashboxesModal()">💼 صناديق المستخدمين</button>
-            <button type="button" class="sb-tool-btn warning" onclick="closeSidebar();openNightAuditModal()">🌙 المدقق الليلي</button>
+            
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openDailyCloseSummaryModal()">📋 ملخص الإقفال اليومي</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openMonthlyCloseModal()">📆 الإغلاق الشهري</button>
-            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openZReport()">📊 Z-Report</button>
+            
             <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openReportsCenterModal()">🖨️ مركز التقارير</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openAccordionReportsModal()">📑 التقارير الشاملة</button>
             <button type="button" class="sb-tool-btn success" onclick="closeSidebar();sendZReportTelegram()">✈️ إرسال لتيليجرام</button>
@@ -294,7 +296,7 @@
         </div>
       </header>
       <div id="gnTickerBar" class="gn-ticker-bar no-print" onclick="updateTickerAndSeason(true)" title="اضغط لتحديث الرسالة">
-        <span class="gn-ticker-badge" id="gnTickerBadge">✨ دفتري</span>
+        <span class="gn-ticker-badge" id="gnTickerBadge">🌱 بذرة نجاح</span>
         <div class="gn-ticker-viewport">
           <div class="gn-ticker-track" id="gnTickerText">أهلاً بك في نظام مركز بذرة نجاح للإستشارات والخدمات الزراعية</div>
         </div>
@@ -312,7 +314,7 @@
               </div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-warning btn-sm" onclick="openNightAuditModal()">🌙 المدقق الليلي</button>
+              
               <button type="button" class="btn btn-primary btn-sm" onclick="openCashierShiftModal()">🧾 الوردية</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="openSwitchUserLogin()">🔑 تبديل</button>
             </div>
@@ -520,41 +522,34 @@
           </div>
           </div>
 
-          <!-- Page 5: Quick Tools -->
+          <!-- Page 5: Agricultural Quick Tools -->
           <div id="dashPage-tools" style="display:none;">
             <div class="card" id="v77SmartToolsCard" style="margin-top:10px;padding:12px;">
-              <div style="font-weight:800;font-size:14px;margin-bottom:8px;">🚀 الأدوات السريعة</div>
+              <div style="font-weight:800;font-size:14px;margin-bottom:8px;color:#0d5c2f;">🌱 عروض الأسعار والأدوات الزراعية</div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px;">
-                <button type="button" class="btn btn-primary btn-sm" onclick="openFastCollectModal()">⚡ وضع التحصيل السريع</button>
-                <button type="button" class="btn btn-warning btn-sm" onclick="openSmartAlertsCenter()">🔔 مركز التنبيهات <span id="toolsAlertsCount"></span></button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="openLiveBarcodeScanner('pos')">📷 ماسح باركود مباشر</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="openMonthlyCloseModal()">📆 الإغلاق الشهري</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="openPrintPaperModal()">🖨️ مقاس الطباعة</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('المحميات الزراعية')">🌱 عرض أسعار المحميات</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('الدواجن')">🐔 عرض أسعار الدواجن</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openQuotationsModal()">📝 عروض الأسعار والأرشيف</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openInvoiceModal('sale')">🧾 فاتورة مبيعات / توريد</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openInventoryHub('items')">📦 المخازن والجرد</button>
+                <button type="button" class="btn btn-warning btn-sm" onclick="openSmartAlertsCenter()">🔔 التنبيهات <span id="toolsAlertsCount"></span></button>
               </div>
-              <div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--muted,#94a3b8);">أدوات المتابعة اليومية</div>
+              <div style="background:rgba(13,92,47,0.08);border:1px solid rgba(13,92,47,0.25);border-radius:10px;padding:8px;margin-bottom:10px;">
+                <div style="font-weight:800;font-size:12px;margin-bottom:6px;">📅 نوع التاريخ في الفواتير والتقارير</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm bithra-date-mode-btn" data-mode="greg" onclick="if(window.bithraSetDateMode)window.bithraSetDateMode('greg')">ميلادي</button>
+                  <button type="button" class="btn btn-secondary btn-sm bithra-date-mode-btn" data-mode="hijri" onclick="if(window.bithraSetDateMode)window.bithraSetDateMode('hijri')">هجري</button>
+                  <button type="button" class="btn btn-secondary btn-sm bithra-date-mode-btn" data-mode="both" onclick="if(window.bithraSetDateMode)window.bithraSetDateMode('both')">كلاهما</button>
+                </div>
+              </div>
+              <div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--muted,#94a3b8);">متابعة العملاء والحسابات</div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
                 <button type="button" class="btn btn-whatsapp btn-sm" onclick="openDebtRemindersModal()">⏰ تذكير الديون</button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="openDailyCloseSummaryModal()">🧾 الإقفال اليومي</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="openReceiptsGalleryModal()">📎 صور السندات</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="openPrintPaperModal()">🖨️ نموذج الطباعة</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openReceiptsGalleryModal()">📎 أرشيف السندات</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openReportsCenterModal()">🖨️ مركز التقارير</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportSqliteDb()">💾 نسخ احتياطي (DB)</button>
               </div>
             </div>
-            
-            <div class="card dash-action-bar" id="dashLegacyActions">
-            <div class="dash-action-head">
-              <div>
-                <div style="font-weight:800;font-size:14px;">لوحة المتابعة السريعة</div>
-                <div class="text-muted" style="font-size:11.5px;">كل الأدوات والتقارير والـ DB متوفرة داخل القائمة الجانبية (☰)</div>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="toggleSidebar()">☰ القائمة والأدوات</button>
-            </div>
-            <div class="tight-btn-grid">
-              <button type="button" class="btn btn-primary btn-sm" onclick="openPosModal()">🛒 نقطة بيع</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openZReport()">📊 Z-Report</button>
-              <button type="button" class="btn btn-primary btn-sm" onclick="openReportsCenterModal()">🖨️ التقارير</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="exportSqliteDb()">💾 حفظ DB</button>
-            </div>
-          </div>
           </div>
         </section>
 
@@ -2244,7 +2239,9 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
         <h3 style="margin:0;font-size:15.5px;">📝 عروض الأسعار والأرشيف والمقارنة</h3>
         <div style="display:flex;gap:6px;">
-          <button type="button" class="btn btn-secondary btn-sm" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf()">📄 كتالوج الأصناف A4</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('المحميات الزراعية')">🌱 المحميات A4</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('الدواجن')">🐔 الدواجن A4</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('all')">📄 الكل A4</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('quotationsModal').style.display='none'">إغلاق</button>
         </div>
       </div>

@@ -68,6 +68,64 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
+
+  /* -------- Global Date Mode Helper (ميلادي / هجري / كلاهما) -------- */
+  window.bithraGetDateMode = function () {
+    try { return localStorage.getItem("bithra_date_mode") || "greg"; } catch (e) { return "greg"; }
+  };
+  window.bithraSetDateMode = function (mode) {
+    const m = (mode === "hijri" || mode === "both") ? mode : "greg";
+    try { localStorage.setItem("bithra_date_mode", m); } catch (e) {}
+    document.querySelectorAll(".bithra-date-mode-sel").forEach((el) => { el.value = m; });
+    document.querySelectorAll(".bithra-date-mode-btn").forEach((btn) => {
+      const active = btn.getAttribute("data-mode") === m;
+      btn.style.background = active ? "#0d5c2f" : "";
+      btn.style.color = active ? "#fff" : "";
+      btn.style.borderColor = active ? "#0d5c2f" : "";
+    });
+    // Update live open A4 paper dates if editor is visible
+    document.querySelectorAll("#bwePages .bwe-m-date").forEach((el) => {
+      const raw = el.getAttribute("data-iso") || todayIso();
+      el.textContent = window.bithraFormatDate(raw);
+    });
+    if (typeof toast === "function") {
+      const lbl = m === "hijri" ? "هجري" : (m === "both" ? "ميلادي + هجري" : "ميلادي");
+      toast("📅 تم ضبط تنسيق التاريخ إلى: " + lbl);
+    }
+  };
+  window.bithraFormatDate = function (isoStr) {
+    const raw = String(isoStr || todayIso()).trim();
+    const isoMatch = raw.match(/(\d{4})-(\d{2})-(\d{2})/);
+    const d = isoMatch ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3])) : new Date();
+    const greg = isoMatch ? isoMatch[0] : todayIso();
+    const mode = window.bithraGetDateMode();
+    if (mode === "greg") return greg;
+    let hijri = "";
+    try {
+      hijri = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+    } catch (e) {
+      try { hijri = new Intl.DateTimeFormat("ar-SA-u-ca-islamic", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d); } catch (e2) { hijri = ""; }
+    }
+    if (!hijri) return greg;
+    return mode === "hijri" ? hijri : (greg + " | " + hijri);
+  };
+
+
+  function initDateModeUi() {
+    try {
+      const m = window.bithraGetDateMode ? window.bithraGetDateMode() : "greg";
+      document.querySelectorAll(".bithra-date-mode-sel").forEach((el) => { el.value = m; });
+      document.querySelectorAll(".bithra-date-mode-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-mode") === m;
+        btn.style.background = active ? "#0d5c2f" : "";
+        btn.style.color = active ? "#fff" : "";
+        btn.style.borderColor = active ? "#0d5c2f" : "";
+      });
+    } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initDateModeUi);
+  else setTimeout(initDateModeUi, 250);
+
   function todayIso() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -155,7 +213,9 @@
       .bwe-lbl { font-weight:800; color:#0d5c2f; }
       .bwe-content { position:relative; z-index:2; flex:1 0 auto; padding:8px 12mm; font-size:13px; line-height:1.6; outline:none; }
       .bwe-content [contenteditable="true"]:focus, .bwe-content:focus { background:rgba(166,206,57,0.06); }
-      .bwe-content table { width:100%; border-collapse:collapse; margin:6px 0; font-size:12px; }
+          .bwe-content .card, .bwe-content .metric-pill, .bwe-content .stat-card, .bwe-content .kpi-card, .bwe-content .stmt-summary > div, .bwe-content .inv-summary > div { background:#f0fdf4 !important; color:#111827 !important; border:1px solid #bbf7d0 !important; box-shadow:none !important; }
+    .bwe-content .text-muted { color:#475569 !important; }
+    .bwe-content table { width:100%; border-collapse:collapse; margin:6px 0; font-size:12px; }
       .bwe-content th { background:#0d5c2f; color:#fff; border:1px solid #083d1f; padding:5px 6px; font-weight:800; text-align:center; }
       .bwe-content td { border:1px solid #94a3b8; padding:5px 6px; color:#111; vertical-align:middle; }
       .bwe-content tbody tr:nth-child(even) td { background:#f8faf8; }
@@ -309,6 +369,11 @@
               <button type="button" class="bwe-rbtn" id="bweGuidesBtn">📏 خطوط الهوامش</button>
               <button type="button" class="bwe-rbtn" id="bweRepeatHFBtn">تكرار الترويسة: نعم</button>
               <button type="button" class="bwe-rbtn" id="bweRepeatFtrBtn">تكرار الفوتر: نعم</button>
+              <select class="bwe-sel bithra-date-mode-sel" id="bweDateModeSel" title="نوع التاريخ" onchange="if(window.bithraSetDateMode)window.bithraSetDateMode(this.value)">
+                <option value="greg">تاريخ: ميلادي</option>
+                <option value="hijri">تاريخ: هجري</option>
+                <option value="both">تاريخ: ميلادي + هجري</option>
+              </select>
             </div>
           </div>
 
@@ -416,7 +481,7 @@
           <div class="bwe-meta">
             <div>
               <div><span class="bwe-lbl">الرقم:</span> <span class="bwe-m-ref" contenteditable="true">${esc(meta.refNo || "SOS-" + todayIso().replace(/-/g, ""))}</span></div>
-              <div><span class="bwe-lbl">التاريخ:</span> <span class="bwe-m-date" contenteditable="true">${esc(meta.date || todayIso())}</span></div>
+              <div><span class="bwe-lbl">التاريخ:</span> <span class="bwe-m-date" data-iso="${esc(meta.date || todayIso())}" contenteditable="true">${esc(window.bithraFormatDate ? window.bithraFormatDate(meta.date || todayIso()) : (meta.date || todayIso()))}</span></div>
             </div>
             <div style="flex:1;text-align:right;">
               <div><span class="bwe-lbl">الموضوع:</span> <span class="bwe-m-subj" contenteditable="true" style="font-weight:900;color:#0d5c2f;">${esc(meta.subject || "مستند رسمي")}</span></div>
@@ -707,6 +772,7 @@
       accent: snapObj.accent || "#a6ce39",
     });
     const nm = document.getElementById("bweDocName"); if (nm) nm.value = _state.docName;
+    const dms = document.getElementById("bweDateModeSel"); if (dms && window.bithraGetDateMode) dms.value = window.bithraGetDateMode();
     const container = document.getElementById("bwePages");
     container.innerHTML = "";
     snapObj.pages.forEach((pg, i) => container.appendChild(createPageEl(i, pg.meta || {}, pg.bodyHtml || "", pg.floatingHtml || "")));
@@ -787,6 +853,8 @@
   .prt-hdr img { width: 100%; height: auto; display: block; object-fit: contain; }
   .prt-meta { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 14px; padding: 5px ${_state.margins.left}mm 6px ${_state.margins.right}mm; border-bottom: 2px solid ${_state.primary}; background: #f4fbf5; font-size: 12px; }
   .prt-body { position: relative; z-index: 2; flex: 1 0 auto; padding: ${_state.margins.top}mm ${_state.margins.left}mm ${_state.margins.bottom}mm ${_state.margins.right}mm; }
+  .prt-body .card, .prt-body .metric-pill, .prt-body .stat-card, .prt-body .kpi-card, .prt-body .stmt-summary > div, .prt-body .inv-summary > div { background:#f0fdf4 !important; color:#111827 !important; border:1px solid #bbf7d0 !important; box-shadow:none !important; }
+  .prt-body .text-muted { color:#475569 !important; }
   .prt-body table { width: 100% !important; border-collapse: collapse !important; margin: 6px 0 !important; font-size: ${Math.max(10, _state.bodySize - 1)}px !important; }
   .prt-body thead { display: table-header-group; }
   .prt-body tr { break-inside: avoid; page-break-inside: avoid; }
@@ -1162,6 +1230,31 @@
       }
       if ((bg.includes("#0f172a") || bg.includes("#07111e") || bg.includes("#1e293b")) && txt.length < 3) {
         d.remove();
+        return;
+      }
+      // Force light paper styling on dark-mode cards passed into A4 editor
+      const darkTokens = ["#0f172a", "#1e293b", "#07111e", "#111827", "#0b1220", "#1f2937", "#172033", "rgba(15,23,42", "rgba(7,17,30", "var(--bg", "var(--surface", "var(--card"];
+      if (darkTokens.some((tok) => bg.includes(tok))) {
+        d.style.background = "#f0fdf4";
+        d.style.backgroundColor = "#f0fdf4";
+        d.style.color = "#111827";
+        d.style.borderColor = "#bbf7d0";
+        d.style.boxShadow = "none";
+      }
+    });
+    // Also clean dark backgrounds on inner spans/strongs/tables where dark theme leaked
+    doc.querySelectorAll("[style]").forEach((el) => {
+      if (el.tagName === "TH" || el.tagName === "THEAD") return;
+      const st = (el.getAttribute("style") || "").toLowerCase();
+      if (st.includes("#0f172a") || st.includes("#1e293b") || st.includes("#07111e") || st.includes("#111827") || st.includes("var(--surface") || st.includes("var(--bg")) {
+        el.style.background = "#f0fdf4";
+        el.style.backgroundColor = "#f0fdf4";
+        el.style.color = "#111827";
+      }
+      if (el.tagName !== "TD" && (st.includes("color:#f8fafc") || st.includes("color:#e2e8f0") || st.includes("color:#fff"))) {
+        if (!st.includes("background:#0d5c2f") && !st.includes("background:#14532d") && !st.includes("background:#166534")) {
+          el.style.color = "#111827";
+        }
       }
     });
   }
@@ -1182,6 +1275,7 @@
     _state.docName = o.subject || o.title || "مستند رسمي - بذرة نجاح";
     _state.orientation = o.orientation === "landscape" ? "landscape" : "portrait";
     const nm = document.getElementById("bweDocName"); if (nm) nm.value = _state.docName;
+    const dms = document.getElementById("bweDateModeSel"); if (dms && window.bithraGetDateMode) dms.value = window.bithraGetDateMode();
 
     const bodyHtml = o.rawHtml ? extractBody(o.rawHtml) : String(o.bodyHtml || "");
     const notesBlock = o.notes ? `<div class="bwe-callout"><b>ملاحظات وشروط:</b><br/>${esc(o.notes).replace(/\n/g, "<br/>")}</div>` : "";

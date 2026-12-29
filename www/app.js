@@ -3428,7 +3428,7 @@ async function openQuotationsModal() {
   const ps = document.getElementById("qtPartySelect");
   if (ps) ps.innerHTML = `<option value="">عميل عام</option>` + parties.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
   const prs = document.getElementById("qtProdSelect");
-  if (prs) prs.innerHTML = QT_PRODUCTS.map((p) => `<option value="${p.id}" data-price="${p.sale_price || 0}">${esc(p.name)}</option>`).join("");
+  if (prs) prs.innerHTML = QT_PRODUCTS.map((p) => `<option value="${p.id}" data-price="${p.sale_price || 0}" data-unit="${esc(p.unit || "قطعة")}">${esc(p.name)}</option>`).join("");
   fillQtPrice();
   renderQtDraft();
   await loadQuotationsList();
@@ -3436,19 +3436,24 @@ async function openQuotationsModal() {
 
 function fillQtPrice() {
   const sel = document.getElementById("qtProdSelect");
-  const pr = sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].dataset.price : 0;
+  const opt = sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0] : null;
   const inp = document.getElementById("qtPrice");
-  if (inp) inp.value = pr || 0;
+  if (inp) inp.value = (opt && opt.dataset.price) || 0;
+  const uInp = document.getElementById("qtUnit");
+  if (uInp) uInp.value = (opt && opt.dataset.unit) || "قطعة";
 }
 
 function addQtItem() {
   const sel = document.getElementById("qtProdSelect");
   const pid = Number(sel?.value || 0);
   const name = sel?.selectedOptions?.[0]?.textContent || "صنف";
+  const unit = (document.getElementById("qtUnit")?.value || "قطعة").trim() || "قطعة";
   const qty = Number(document.getElementById("qtQty")?.value || 1);
   const price = Number(document.getElementById("qtPrice")?.value || 0);
+  const note = (document.getElementById("qtItemNote")?.value || "").trim();
   if (qty <= 0) { toast("أدخل كمية صحيحة"); return; }
-  QT_DRAFT_ITEMS.push({ product_id: pid, name, qty, unit_price: price, total: qty * price });
+  QT_DRAFT_ITEMS.push({ product_id: pid, name, unit, qty, unit_price: price, total: qty * price, note });
+  const nEl = document.getElementById("qtItemNote"); if (nEl) nEl.value = "";
   renderQtDraft();
 }
 
@@ -3460,7 +3465,7 @@ function renderQtDraft() {
   if (totEl) totEl.textContent = fmt(Math.max(0, sub - disc));
   if (!el) return;
   el.innerHTML = QT_DRAFT_ITEMS.map((x, i) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border,#1e293b);">
-    <span style="flex:1;">${esc(x.name)} × <b>${x.qty}</b> = <b>${fmt(x.qty * x.unit_price)}</b></span>
+    <span style="flex:1;">${esc(x.name)} <small style="color:#64748b;">(${esc(x.unit || "قطعة")})</small> | ${fmt(x.unit_price)} × <b>${x.qty}</b> = <b>${fmt(x.qty * x.unit_price)}</b>${x.note ? ` <small style="color:#0d5c2f;">— ${esc(x.note)}</small>` : ""}</span>
     <button type="button" class="btn btn-danger btn-sm" style="padding:1px 6px;font-size:10px;" onclick="QT_DRAFT_ITEMS.splice(${i},1);renderQtDraft()">✕</button>
   </div>`).join("");
 }
@@ -3486,9 +3491,11 @@ function startEditQuotation(id) {
   QT_DRAFT_ITEMS = (q.items || []).map((it) => ({
     product_id: Number(it.product_id || 0),
     name: it.name || "صنف",
+    unit: it.unit || "قطعة",
     qty: Number(it.qty || 1),
     unit_price: Number(it.unit_price || 0),
     total: Number(it.qty || 1) * Number(it.unit_price || 0),
+    note: it.note || "",
   }));
   const ps = document.getElementById("qtPartySelect"); if (ps) ps.value = q.party_id ? String(q.party_id) : "";
   const refEl = document.getElementById("qtRefNo"); if (refEl) refEl.value = q.ref_no || "";
@@ -3534,11 +3541,13 @@ async function submitQuotation() {
 function buildQuotationPdfBody(q) {
   const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
   const rows = (q.items || []).map((it, i) => `<tr>
-    <td style="width:6%;text-align:center;font-weight:700;">${i + 1}</td>
-    <td style="width:48%;text-align:right;font-weight:700;line-height:1.45;word-break:normal;">${esc(it.name || "")}</td>
-    <td style="width:10%;text-align:center;white-space:nowrap;">${fmt(it.qty || 1)}</td>
-    <td style="width:17%;text-align:center;white-space:nowrap;">${fmt(it.unit_price || 0)} ${esc(curr)}</td>
-    <td style="width:19%;text-align:center;font-weight:800;color:#0d5c2f;white-space:nowrap;">${fmt(Number(it.qty || 1) * Number(it.unit_price || 0))} ${esc(curr)}</td>
+    <td style="width:5%;text-align:center;font-weight:700;">${i + 1}</td>
+    <td style="width:33%;text-align:right;font-weight:700;line-height:1.4;word-break:normal;">${esc(it.name || "")}</td>
+    <td style="width:10%;text-align:center;white-space:nowrap;">${esc(it.unit || "قطعة")}</td>
+    <td style="width:14%;text-align:center;white-space:nowrap;">${fmt(it.unit_price || 0)}</td>
+    <td style="width:9%;text-align:center;white-space:nowrap;">${fmt(it.qty || 1)}</td>
+    <td style="width:15%;text-align:center;font-weight:800;color:#0d5c2f;white-space:nowrap;">${fmt(Number(it.qty || 1) * Number(it.unit_price || 0))} ${esc(curr)}</td>
+    <td style="width:14%;text-align:center;font-size:10.5px;color:#475569;">${esc(it.note || "—")}</td>
   </tr>`).join("");
   const sub = Number(q.subtotal != null ? q.subtotal : (q.items || []).reduce((s, it) => s + Number(it.qty || 1) * Number(it.unit_price || 0), 0));
   const disc = Number(q.discount || 0);
@@ -3547,11 +3556,13 @@ function buildQuotationPdfBody(q) {
     <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
       <thead>
         <tr>
-          <th style="width:6%;text-align:center;">م</th>
-          <th style="width:48%;text-align:right;padding-right:8px;">اسم الصنف / البيان</th>
-          <th style="width:10%;text-align:center;">الكمية</th>
-          <th style="width:17%;text-align:center;">سعر الوحدة</th>
-          <th style="width:19%;text-align:center;">الإجمالي</th>
+          <th style="width:5%;text-align:center;">م</th>
+          <th style="width:33%;text-align:right;padding-right:6px;">اسم الصنف / البيان</th>
+          <th style="width:10%;text-align:center;">الوحدة</th>
+          <th style="width:14%;text-align:center;">سعر الواحد</th>
+          <th style="width:9%;text-align:center;">الكمية</th>
+          <th style="width:15%;text-align:center;">المجموع الكلي</th>
+          <th style="width:14%;text-align:center;">ملاحظة</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>

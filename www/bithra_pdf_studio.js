@@ -73,20 +73,22 @@
   }
 
   function notify(msg) {
-    if (typeof window.toast === "function") { window.toast(msg); return; }
     const m = document.getElementById(MODAL_ID);
-    if (!m) return;
+    if (!m || m.style.display === "none") {
+      if (typeof window.toast === "function") window.toast(msg);
+      return;
+    }
     let t = document.getElementById("bweToast");
     if (!t) {
       t = document.createElement("div");
       t.id = "bweToast";
-      t.style.cssText = "position:fixed;bottom:42px;left:50%;transform:translateX(-50%);z-index:10100;background:#0d5c2f;color:#fff;padding:7px 16px;border-radius:99px;font-size:12px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,0.35);transition:opacity 0.2s;";
+      t.style.cssText = "position:fixed;bottom:46px;left:50%;transform:translateX(-50%);z-index:10200;background:#0d5c2f;color:#fff;border:1.5px solid #a6ce39;padding:8px 18px;border-radius:99px;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.45);transition:opacity 0.2s;max-width:92vw;text-align:center;";
       m.appendChild(t);
     }
     t.textContent = msg;
     t.style.opacity = "1";
     clearTimeout(t._tid);
-    t._tid = setTimeout(() => { t.style.opacity = "0"; }, 2200);
+    t._tid = setTimeout(() => { t.style.opacity = "0"; }, 2800);
   }
 
   function injectStylesOnce() {
@@ -807,30 +809,34 @@
   }
 
   function executePrintPdf() {
-    saveToLocalStorage(false);
-    const html = buildPrintableHtml(false);
-    const job = String(_activeJobName || _state.docName || "SeedOfSuccess_A4")
-      .replace(/[^a-zA-Z0-9_\u0600-\u06FF-]+/g, "_")
-      .slice(0, 60) || "SeedOfSuccess_A4";
-    if (_origBridgePrint) {
-      notify("⏳ جاري فتح معاينة الطباعة / PDF...");
-      _origBridgePrint(html, job);
-      return;
-    }
-    if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.printHtml === "function") {
-      _bypassOnce = true;
-      try { window.DaftarNativeBridge.printHtml(html, job); }
-      finally { setTimeout(() => { _bypassOnce = false; }, 150); }
-      return;
-    }
-    const w = window.open("", "_blank");
-    if (w) {
-      w.document.open();
-      w.document.write(html);
-      w.document.close();
-      setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
-    } else {
-      notify("تعذر فتح نافذة الطباعة");
+    try {
+      saveToLocalStorage(false);
+      const html = buildPrintableHtml(false);
+      const job = String(_activeJobName || _state.docName || "SeedOfSuccess_A4")
+        .replace(/[^a-zA-Z0-9_\u0600-\u06FF-]+/g, "_")
+        .slice(0, 60) || "SeedOfSuccess_A4";
+      notify("⏳ جاري فتح نافذة الطباعة / حفظ PDF...");
+      if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.printHtmlNow === "function") {
+        window.DaftarNativeBridge.printHtmlNow(html, job);
+        return;
+      }
+      if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.printHtml === "function") {
+        _bypassOnce = true;
+        try { window.DaftarNativeBridge.printHtml(html, job); }
+        finally { setTimeout(() => { _bypassOnce = false; }, 250); }
+        return;
+      }
+      const w = window.open("", "_blank");
+      if (w) {
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
+      } else {
+        notify("⚠️ تعذر فتح نافذة الطباعة على هذا الجهاز");
+      }
+    } catch (err) {
+      notify("❌ خطأ في الطباعة: " + (err && err.message ? err.message : err));
     }
   }
 

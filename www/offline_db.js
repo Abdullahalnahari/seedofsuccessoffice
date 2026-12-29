@@ -2047,9 +2047,11 @@
         items: items.map((it) => ({
           product_id: Number(it.product_id || 0),
           name: String(it.name || "").trim(),
+          unit: String(it.unit || "قطعة").trim(),
           qty: Number(it.qty || 1),
           unit_price: Number(it.unit_price || 0),
           total: round2(Number(it.qty || 1) * Number(it.unit_price || 0)),
+          note: String(it.note || "").trim(),
         })),
         subtotal,
         discount,
@@ -2140,9 +2142,11 @@
       q.items = items.map((it) => ({
         product_id: Number(it.product_id || 0),
         name: String(it.name || "").trim(),
+        unit: String(it.unit || "قطعة").trim(),
         qty: Number(it.qty || 1),
         unit_price: Number(it.unit_price || 0),
         total: round2(Number(it.qty || 1) * Number(it.unit_price || 0)),
+        note: String(it.note || "").trim(),
       }));
       q.subtotal = subtotal;
       q.discount = discount;

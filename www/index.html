@@ -2254,11 +2254,15 @@
           <input class="input" id="qtRefNo" placeholder="رقم العرض (تلقائي)" />
           <input class="input" type="date" id="qtValidUntil" title="صالح حتى" />
         </div>
-        <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:6px;margin-bottom:8px;align-items:center;">
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-bottom:6px;align-items:center;">
           <select class="input" id="qtProdSelect" onchange="fillQtPrice()"></select>
+          <input class="input" type="text" id="qtUnit" placeholder="الوحدة" value="قطعة" />
           <input class="input" type="number" step="any" id="qtQty" value="1" placeholder="الكمية" />
-          <input class="input" type="number" step="any" id="qtPrice" placeholder="السعر" />
-          <button type="button" class="btn btn-primary btn-sm" onclick="addQtItem()">+</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 2fr auto;gap:6px;margin-bottom:8px;align-items:center;">
+          <input class="input" type="number" step="any" id="qtPrice" placeholder="سعر الواحد" />
+          <input class="input" type="text" id="qtItemNote" placeholder="ملاحظة الصنف (اختياري)" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="addQtItem()">+ إضافة</button>
         </div>
         <div id="qtDraftItems" style="font-size:12px;margin-bottom:8px;"></div>
         <div style="display:grid;grid-template-columns:1fr 2fr;gap:7px;margin-bottom:8px;">

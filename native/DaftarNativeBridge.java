@@ -214,6 +214,64 @@ public class DaftarNativeBridge {
         });
     }
 
+
+    @JavascriptInterface
+    public void printHtmlNow(final String html, final String jobName) {
+        if (!isTrustedOrigin()) return;
+        final String safeHtml = (html == null) ? "" : html;
+        final String safeName = (jobName == null || jobName.trim().isEmpty()) ? "SeedOfSuccess_A4" : jobName.trim();
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    android.widget.Toast.makeText(activity, "⏳ جاري تجهيز مستند A4 للطباعة / PDF...", android.widget.Toast.LENGTH_SHORT).show();
+                    final WebView printView = new WebView(activity);
+                    activePrintWebView = printView;
+                    printView.getSettings().setJavaScriptEnabled(false);
+                    printView.getSettings().setAllowFileAccess(true);
+                    printView.getSettings().setAllowContentAccess(true);
+                    printView.getSettings().setUseWideViewPort(false);
+                    printView.getSettings().setLoadWithOverviewMode(false);
+                    printView.getSettings().setTextZoom(100);
+                    printView.getSettings().setBuiltInZoomControls(false);
+                    printView.setWebViewClient(new WebViewClient() {
+                        private boolean started = false;
+                        @Override
+                        public void onPageFinished(final WebView view, String url) {
+                            if (started) return;
+                            started = true;
+                            view.postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                    try {
+                                        PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                                        if (pm == null) {
+                                            android.widget.Toast.makeText(activity, "خدمة الطباعة غير متوفرة على هذا الجهاز", android.widget.Toast.LENGTH_LONG).show();
+                                            return;
+                                        }
+                                        boolean isLand = safeHtml.contains("A4 landscape") || safeHtml.contains("size:A4 landscape");
+                                        PrintAttributes attrs = new PrintAttributes.Builder()
+                                            .setMediaSize(isLand ? PrintAttributes.MediaSize.ISO_A4.asLandscape() : PrintAttributes.MediaSize.ISO_A4.asPortrait())
+                                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                                            .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                                            .build();
+                                        PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(safeName);
+                                        pm.print(safeName, adapter, attrs);
+                                    } catch (Exception ex) {
+                                        android.widget.Toast.makeText(activity, "تعذر فتح الطباعة: " + ex.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                                    }
+                                }
+                            }, 350);
+                        }
+                    });
+                    printView.loadDataWithBaseURL("https://localhost/", safeHtml, "text/html", "UTF-8", null);
+                } catch (Exception ex) {
+                    android.widget.Toast.makeText(activity, "خطأ في الطباعة: " + ex.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
     @JavascriptInterface
     public void printHtml(final String html, final String jobName) {
         if (!isTrustedOrigin()) return;

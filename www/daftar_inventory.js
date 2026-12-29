@@ -760,12 +760,12 @@
         const price = fmt(Number(p.sale_price || 0));
         const note = p.category ? esc(p.category) : (p.barcode ? esc(p.barcode) : "—");
         return `<tr>
-          <td style="text-align:center;font-weight:700;width:36px;">${idx + 1}</td>
-          <td style="text-align:right;font-weight:700;">${esc(p.name || "")}</td>
-          <td style="text-align:center;width:66px;">${unit}</td>
-          <td style="text-align:center;font-weight:800;color:#14532d;width:92px;">${price} ${cur()}</td>
-          <td style="text-align:center;width:64px;">${fmt(q)}</td>
-          <td style="text-align:center;font-size:10px;color:#475569;width:96px;">${note}</td>
+          <td style="width:6%;text-align:center;font-weight:700;">${idx + 1}</td>
+          <td style="width:44%;text-align:right;font-weight:700;line-height:1.45;word-break:normal;">${esc(p.name || "")}</td>
+          <td style="width:10%;text-align:center;white-space:nowrap;">${unit}</td>
+          <td style="width:16%;text-align:center;font-weight:800;color:#0d5c2f;white-space:nowrap;">${price} ${cur()}</td>
+          <td style="width:10%;text-align:center;white-space:nowrap;">${fmt(q)}</td>
+          <td style="width:14%;text-align:center;font-size:10px;color:#475569;">${note}</td>
         </tr>`;
       }).join("");
       const bodyHtml = `
@@ -783,15 +783,15 @@
             <div style="font-size:14px;font-weight:900;color:#14532d;">${fmt(totalSaleVal)} ${cur()}</div>
           </div>
         </div>
-        <table>
+        <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
           <thead>
             <tr>
-              <th>م</th>
-              <th>اسم الصنف / المواصفات</th>
-              <th>الوحدة</th>
-              <th>سعر البيع</th>
-              <th>المتوفر</th>
-              <th>التصنيف / الكود</th>
+              <th style="width:6%;text-align:center;">م</th>
+              <th style="width:44%;text-align:right;padding-right:8px;">اسم الصنف / المواصفات</th>
+              <th style="width:10%;text-align:center;">الوحدة</th>
+              <th style="width:16%;text-align:center;">سعر البيع</th>
+              <th style="width:10%;text-align:center;">المتوفر</th>
+              <th style="width:14%;text-align:center;">التصنيف / الكود</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>

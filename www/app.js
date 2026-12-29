@@ -3534,18 +3534,26 @@ async function submitQuotation() {
 function buildQuotationPdfBody(q) {
   const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
   const rows = (q.items || []).map((it, i) => `<tr>
-    <td style="text-align:center;width:34px;">${i + 1}</td>
-    <td style="text-align:right;font-weight:700;">${esc(it.name || "")}</td>
-    <td style="text-align:center;width:68px;">${fmt(it.qty || 1)}</td>
-    <td style="text-align:center;width:96px;">${fmt(it.unit_price || 0)} ${esc(curr)}</td>
-    <td style="text-align:center;font-weight:800;width:108px;">${fmt(Number(it.qty || 1) * Number(it.unit_price || 0))} ${esc(curr)}</td>
+    <td style="width:6%;text-align:center;font-weight:700;">${i + 1}</td>
+    <td style="width:48%;text-align:right;font-weight:700;line-height:1.45;word-break:normal;">${esc(it.name || "")}</td>
+    <td style="width:10%;text-align:center;white-space:nowrap;">${fmt(it.qty || 1)}</td>
+    <td style="width:17%;text-align:center;white-space:nowrap;">${fmt(it.unit_price || 0)} ${esc(curr)}</td>
+    <td style="width:19%;text-align:center;font-weight:800;color:#0d5c2f;white-space:nowrap;">${fmt(Number(it.qty || 1) * Number(it.unit_price || 0))} ${esc(curr)}</td>
   </tr>`).join("");
   const sub = Number(q.subtotal != null ? q.subtotal : (q.items || []).reduce((s, it) => s + Number(it.qty || 1) * Number(it.unit_price || 0), 0));
   const disc = Number(q.discount || 0);
   const tot = Math.max(0, sub - disc);
   return `
-    <table>
-      <thead><tr><th>م</th><th>اسم الصنف / البيان</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+      <thead>
+        <tr>
+          <th style="width:6%;text-align:center;">م</th>
+          <th style="width:48%;text-align:right;padding-right:8px;">اسم الصنف / البيان</th>
+          <th style="width:10%;text-align:center;">الكمية</th>
+          <th style="width:17%;text-align:center;">سعر الوحدة</th>
+          <th style="width:19%;text-align:center;">الإجمالي</th>
+        </tr>
+      </thead>
       <tbody>${rows}</tbody>
     </table>
     <div style="margin-top:10px;display:flex;justify-content:flex-end;">
@@ -3625,29 +3633,33 @@ function compareSelectedQuotations() {
   const minTot = Math.min(...totals);
   const maxTot = Math.max(...totals);
   const itemNames = Array.from(new Set(chosen.flatMap((q) => (q.items || []).map((it) => String(it.name || "").trim())).filter(Boolean)));
-  const headCols = chosen.map((q) => `<th style="padding:5px;border:1px solid #334155;font-size:11px;">${esc(q.ref_no || ("#" + q.id))}<br/><span style="font-weight:400;font-size:10px;">${esc(q.party_name || "")}</span></th>`).join("");
-  const itemRows = itemNames.map((nm) => {
+  const headCols = chosen.map((q) => `<th style="padding:7px 6px !important;border:1px solid #bbf7d0 !important;background:#0d5c2f !important;color:#ffffff !important;font-size:11px !important;text-align:center !important;white-space:nowrap;">${esc(q.ref_no || ("#" + q.id))}<br/><span style="font-weight:500;font-size:10px;color:#dcfce7 !important;">${esc(q.party_name || "")}</span></th>`).join("");
+  const itemRows = itemNames.map((nm, idx) => {
+    const bg = idx % 2 === 0 ? "#ffffff" : "#f8faf9";
     const cells = chosen.map((q) => {
       const found = (q.items || []).find((it) => String(it.name || "").trim() === nm);
-      return `<td style="padding:5px;border:1px solid #334155;text-align:center;font-size:11px;">${found ? `${fmt(found.unit_price)} × ${found.qty}` : "—"}</td>`;
+      return `<td style="padding:6px 5px !important;border:1px solid #cbd5e1 !important;background:${bg} !important;color:#0f172a !important;text-align:center !important;font-size:11px !important;white-space:nowrap;">${found ? `<b style="color:#0d5c2f;">${fmt(found.unit_price)}</b> × ${fmt(found.qty)}` : "—"}</td>`;
     }).join("");
-    return `<tr><td style="padding:5px;border:1px solid #334155;font-size:11px;font-weight:700;">${esc(nm)}</td>${cells}</tr>`;
+    return `<tr><td style="padding:6px 7px !important;border:1px solid #cbd5e1 !important;background:${bg} !important;color:#0f172a !important;font-size:11px !important;font-weight:700 !important;text-align:right !important;min-width:130px;line-height:1.4;">${esc(nm)}</td>${cells}</tr>`;
   }).join("");
   const totRow = chosen.map((q) => {
     const t = Number(q.total || 0);
-    const col = t === minTot ? "#22c55e" : (t === maxTot ? "#f87171" : "#f8fafc");
-    return `<td style="padding:6px;border:1px solid #334155;text-align:center;font-weight:900;color:${col};font-size:11.5px;">${fmt(t)} ${esc(curr)}${t === minTot ? " ✓ أقل" : ""}</td>`;
+    const col = t === minTot ? "#15803d" : (t === maxTot ? "#b91c1c" : "#0f172a");
+    const cellBg = t === minTot ? "#dcfce7" : (t === maxTot ? "#fee2e2" : "#f1f5f9");
+    return `<td style="padding:8px 6px !important;border:1px solid #86efac !important;background:${cellBg} !important;color:${col} !important;text-align:center !important;font-weight:900 !important;font-size:11.5px !important;white-space:nowrap;">${fmt(t)} ${esc(curr)}${t === minTot ? "<br/><span style='font-size:10px;'>✓ الأقل سعراً</span>" : ""}</td>`;
   }).join("");
   panel.style.display = "block";
-  panel.innerHTML = `<div style="border:1px solid #22c55e;border-radius:10px;padding:8px;background:#0f172a;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <strong style="font-size:12px;color:#86efac;">📊 مقارنة العروض المحددة (${chosen.length})</strong>
-      <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 7px;font-size:10.5px;" onclick="document.getElementById('qtComparePanel').style.display='none'">إخفاء</button>
+  panel.innerHTML = `<div style="border:1.5px solid #0d5c2f;border-radius:12px;padding:10px;background:#ffffff !important;color:#0f172a !important;box-shadow:0 4px 14px rgba(13,92,47,0.12);overflow:hidden;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <strong style="font-size:12.5px;color:#0d5c2f !important;">📊 مقارنة العروض المحددة (${chosen.length})</strong>
+      <button type="button" style="background:#f1f5f9 !important;color:#0f172a !important;border:1px solid #cbd5e1 !important;border-radius:7px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;" onclick="document.getElementById('qtComparePanel').style.display='none'">إخفاء</button>
     </div>
-    <table style="width:100%;border-collapse:collapse;">
-      <thead><tr style="background:#1e293b;"><th style="padding:5px;border:1px solid #334155;font-size:11px;">الصنف / البند</th>${headCols}</tr></thead>
-      <tbody>${itemRows}<tr style="background:#1e293b;"><td style="padding:6px;border:1px solid #334155;font-weight:900;font-size:11.5px;">الإجمالي النهائي</td>${totRow}</tr></tbody>
-    </table>
+    <div style="width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:8px;border:1px solid #cbd5e1;">
+      <table style="width:100%;border-collapse:collapse;margin:0 !important;background:#ffffff !important;">
+        <thead><tr><th style="padding:7px 8px !important;border:1px solid #bbf7d0 !important;background:#0d5c2f !important;color:#ffffff !important;font-size:11px !important;text-align:right !important;min-width:130px;">الصنف / البند</th>${headCols}</tr></thead>
+        <tbody>${itemRows}<tr><td style="padding:8px 7px !important;border:1px solid #86efac !important;background:#ecfdf5 !important;color:#0d5c2f !important;font-weight:900 !important;font-size:11.5px !important;text-align:right !important;">الإجمالي النهائي</td>${totRow}</tr></tbody>
+      </table>
+    </div>
   </div>`;
 }
 

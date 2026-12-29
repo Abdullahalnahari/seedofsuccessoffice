@@ -40,7 +40,7 @@
     wmRot: 0,
     hdrHeight: 160,
     ftrHeight: 68,
-    margins: { top: 8, bottom: 6, right: 12, left: 12 },
+    margins: { top: 6, bottom: 5, right: 8, left: 8 },
     fontFamily: "'Cairo','Tajawal','Noto Sans Arabic',Arial,sans-serif",
     bodySize: 13,
     lineHeight: 1.6,
@@ -1108,12 +1108,36 @@
     $("bweZoomFit").onclick = fitZoomToWidth;
   }
 
+  function sanitizeDomForPrint(doc) {
+    if (!doc || !doc.body) return;
+    // 1. Remove legacy duplicate letterhead nodes
+    doc.querySelectorAll(".dpe-hdr,.dpe-ftr,.dpe-wm,.bn-hdr,.bn-ftr,.bn-wm,.bps-hdr,.bps-ftr,.bps-wm").forEach((n) => n.remove());
+    // 2. Remove all screen-only UI controls (buttons, links, search/filter inputs, toolbars)
+    doc.querySelectorAll("button,input,select,textarea,script,style,.no-print,.print-hide,.hide-on-print,.btn,.btn-whatsapp,.btn-sms,.btn-primary,.btn-secondary,.btn-danger,.tx-filters,.stmt-filters,.party-actions,.modal-actions,.table-toolbar,.image-toolbar,.search-bar,.search-box,.filter-bar,.filter-pills,.chip-row,.stmt-toolbar").forEach((n) => n.remove());
+    // 3. Remove bare WhatsApp/SMS action links outside tables
+    doc.querySelectorAll("a[href^='https://wa.me'],a[href^='sms:'],a[href^='tel:']").forEach((a) => {
+      if (!a.closest("td")) a.remove();
+    });
+    // 4. Remove empty action/filter wrapper boxes that only held buttons or search inputs
+    doc.querySelectorAll("div").forEach((d) => {
+      if (d.querySelector("table,img")) return;
+      const bg = (d.getAttribute("style") || "").toLowerCase();
+      const txt = (d.textContent || "").replace(/\s+/g, "");
+      if (txt === "" && d.children.length === 0) {
+        d.remove();
+        return;
+      }
+      if ((bg.includes("#0f172a") || bg.includes("#07111e") || bg.includes("#1e293b")) && txt.length < 3) {
+        d.remove();
+      }
+    });
+  }
+
   function extractBody(rawHtml) {
     const str = String(rawHtml || "");
-    if (!/<html/i.test(str) && !/<body/i.test(str)) return str;
     try {
       const doc = new DOMParser().parseFromString(str, "text/html");
-      doc.querySelectorAll(".dpe-hdr,.dpe-ftr,.dpe-wm,.bn-hdr,.bn-ftr,.bn-wm,.bps-hdr,.bps-ftr,.bps-wm").forEach((n) => n.remove());
+      sanitizeDomForPrint(doc);
       return doc.body ? doc.body.innerHTML : str;
     } catch (e) { return str; }
   }

@@ -438,15 +438,19 @@
     const pr = pid ? _invCache.products.find((p) => Number(p.id) === Number(pid)) : null;
     const html = `
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <label style="font-size:11.5px;">اسم الصنف *<input id="invEpName" class="input" value="${esc(pr ? pr.name : "")}" placeholder="مثال: راوتر TP-Link" /></label>
+        <label style="font-size:11.5px;">اسم الصنف *<input id="invEpName" class="input" value="${esc(pr ? pr.name : "")}" placeholder="مثال: بيت محمي أو قوس جانبي" /></label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <label style="font-size:11.5px;">الكود / الباركود<input id="invEpBarcode" class="input" value="${esc(pr ? (pr.barcode || "") : "")}" placeholder="6281..." /></label>
-          <label style="font-size:11.5px;">الوحدة (اختر أو اكتب وحدة جديدة)<input id="invEpUnit" type="text" list="bithraUnitsList" class="input" value="${esc(p.unit || "قطعة")}" placeholder="مثال: قطعة، بيت محمي، كيلو جرام..." onchange="if(window.bithraSaveCustomUnit)window.bithraSaveCustomUnit(this.value)" /></label>
+          <label style="font-size:11.5px;">الوحدة (اختر أو اكتب وحدة جديدة)<input id="invEpUnit" type="text" list="bithraUnitsList" class="input" value="${esc(pr ? (pr.unit || "قطعة") : "قطعة")}" placeholder="مثال: قطعة، بيت محمي، كيلو جرام..." onchange="if(window.bithraSaveCustomUnit)window.bithraSaveCustomUnit(this.value)" /></label>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <label style="font-size:11.5px;">سعر الشراء<input id="invEpCost" type="number" step="0.01" class="input" value="${pr ? Number(pr.cost_price || 0) : 0}" /></label>
           <label style="font-size:11.5px;">سعر البيع<input id="invEpSale" type="number" step="0.01" class="input" value="${pr ? Number(pr.sale_price || 0) : 0}" /></label>
         </div>
+        <label style="font-size:11.5px;">القسم<select id="invEpCat" class="input">
+            <option value="المحميات الزراعية" ${(!pr || !String(pr.category || "").includes("دواجن")) ? "selected" : ""}>🌱 قسم المحميات الزراعية</option>
+            <option value="الدواجن" ${(pr && String(pr.category || "").includes("دواجن")) ? "selected" : ""}>🐔 قسم الدواجن</option>
+          </select></label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <label style="font-size:11.5px;">الكمية الحالية<input id="invEpStock" type="number" step="0.01" class="input" value="${pr ? Number(pr.stock_qty || 0) : 0}" /></label>
           <label style="font-size:11.5px;">الحد الأدنى للطلب<input id="invEpMin" type="number" step="0.01" class="input" value="${pr ? Number(pr.min_stock || 0) : 5}" /></label>
@@ -463,7 +467,8 @@
     const payload = {
       name: (document.getElementById("invEpName")?.value || "").trim(),
       barcode: (document.getElementById("invEpBarcode")?.value || "").trim(),
-      unit: (document.getElementById("invEpUnit")?.value || "حبة").trim(),
+      unit: (document.getElementById("invEpUnit")?.value || "قطعة").trim(),
+      category: (document.getElementById("invEpCat")?.value || "المحميات الزراعية").trim(),
       cost_price: Number(document.getElementById("invEpCost")?.value || 0),
       sale_price: Number(document.getElementById("invEpSale")?.value || 0),
       stock_qty: Number(document.getElementById("invEpStock")?.value || 0),
@@ -915,12 +920,13 @@
         const unit = esc(p.unit || "قطعة");
         const bg = idx % 2 === 1 ? "background:#f8faf8;" : "";
         return `<tr style="${bg}">
-          <td style="width:34%;text-align:right;font-weight:700;font-size:9px;line-height:1.25;padding:3px 5px;word-break:normal;">${esc(p.name || "")}</td>
-          <td style="width:10%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${unit}</td>
+          <td style="width:5%;text-align:center;font-size:9px;padding:3px 2px;">${idx + 1}</td>
+          <td style="width:37%;text-align:right;font-weight:700;font-size:9px;line-height:1.25;padding:3px 5px;word-break:normal;">${esc(p.name || "")}</td>
+          <td style="width:9%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${unit}</td>
           <td style="width:13%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${fmt(unitPrice)}</td>
-          <td style="width:9%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${fmt(q)}</td>
+          <td style="width:8%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${fmt(q)}</td>
           <td style="width:16%;text-align:center;font-size:9px;font-weight:800;color:#0d5c2f;white-space:nowrap;padding:3px 2px;">${fmt(lineTotal)} ${esc(cur())}</td>
-          <td style="width:18%;text-align:right;font-size:8.5px;padding:3px 4px;"></td>
+          <td style="width:12%;text-align:right;font-size:8.5px;padding:3px 3px;"></td>
         </tr>`;
       }).join("");
       const bodyHtml =
@@ -932,17 +938,18 @@
         `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px;">
           <thead>
             <tr>
-              <th style="width:34%;text-align:right;padding:4px 5px;">البيان</th>
-              <th style="width:10%;text-align:center;padding:4px 2px;">الوحدة</th>
+              <th style="width:5%;text-align:center;padding:4px 2px;">م</th>
+              <th style="width:37%;text-align:right;padding:4px 5px;">البيان</th>
+              <th style="width:9%;text-align:center;padding:4px 2px;">الوحدة</th>
               <th style="width:13%;text-align:center;padding:4px 2px;">سعر الوحدة</th>
-              <th style="width:9%;text-align:center;padding:4px 2px;">الكمية</th>
+              <th style="width:8%;text-align:center;padding:4px 2px;">الكمية</th>
               <th style="width:16%;text-align:center;padding:4px 2px;">الإجمالي الكلي</th>
-              <th style="width:18%;text-align:center;padding:4px 2px;">ملاحظات</th>
+              <th style="width:12%;text-align:center;padding:4px 2px;">ملاحظات</th>
             </tr>
           </thead>
           <tbody>${rows}
             <tr style="background:#e2f3e6;font-weight:900;">
-              <td colspan="3" style="text-align:left;padding:5px;font-size:9.5px;">الإجمالي الكلي</td>
+              <td colspan="4" style="text-align:left;padding:5px;font-size:9.5px;">الإجمالي الكلي</td>
               <td style="text-align:center;padding:5px;font-size:9.5px;">${fmt(totalQty)}</td>
               <td style="text-align:center;padding:5px;font-size:9.5px;color:#0d5c2f;white-space:nowrap;">${fmt(totalSaleVal)} ${esc(cur())}</td>
               <td></td>

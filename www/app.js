@@ -1557,21 +1557,23 @@ async function viewInvoice(invId) {
     <div class="table-wrap">
       <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
         <thead><tr>
-          <th style="width:34%;text-align:right;padding:5px 6px;">البيان</th>
-          <th style="width:10%;text-align:center;padding:5px 2px;">الوحدة</th>
+          <th style="width:5%;text-align:center;padding:5px 2px;">م</th>
+          <th style="width:37%;text-align:right;padding:5px 6px;">البيان</th>
+          <th style="width:9%;text-align:center;padding:5px 2px;">الوحدة</th>
           <th style="width:13%;text-align:center;padding:5px 2px;">سعر الوحدة</th>
-          <th style="width:9%;text-align:center;padding:5px 2px;">الكمية</th>
+          <th style="width:8%;text-align:center;padding:5px 2px;">الكمية</th>
           <th style="width:16%;text-align:center;padding:5px 2px;">الإجمالي الكلي</th>
-          <th style="width:18%;text-align:center;padding:5px 2px;">ملاحظات</th>
+          <th style="width:12%;text-align:center;padding:5px 2px;">ملاحظات</th>
         </tr></thead>
         <tbody>
-          ${data.items.map((i) => `<tr>
-            <td style="text-align:right;font-weight:700;padding:5px 6px;">${esc(i.product_name || "")}</td>
+          ${data.items.map((i, idx) => `<tr>
+            <td style="text-align:center;padding:4px 2px;">${idx + 1}</td>
+            <td style="text-align:right;font-weight:700;padding:4px 6px;">${esc(i.product_name || "")}</td>
             <td style="text-align:center;white-space:nowrap;">${esc(i.unit || "قطعة")}</td>
             <td style="text-align:center;white-space:nowrap;">${fmt(i.unit_price || 0)}</td>
             <td style="text-align:center;white-space:nowrap;">${fmt(i.qty || 0)}</td>
             <td style="text-align:center;font-weight:800;white-space:nowrap;">${fmt(i.line_total || (Number(i.qty || 0) * Number(i.unit_price || 0)))}</td>
-            <td style="text-align:right;font-size:10.5px;">${i.note ? esc(i.note) : ""}</td>
+            <td style="text-align:right;font-size:9.5px;">${i.note ? esc(i.note) : ""}</td>
           </tr>`).join("")}
         </tbody>
       </table>
@@ -2382,6 +2384,10 @@ window.onUpdateCheckResult = function (rawStr) {
 };
 
 function checkForAppUpdate(manual) {
+  if (window.DAFTAR_VERSION && String(window.DAFTAR_VERSION.version || "").includes("SeedOfSuccess")) {
+    if (manual && typeof toast === "function") toast("✅ نسختك الخاصة بمركز بذرة نجاح مستقلة ومحدثة");
+    return;
+  }
   try {
     const verLbl = document.getElementById("appVersionLabel");
     const cur = _getRealAppVersion();
@@ -3566,13 +3572,14 @@ async function submitQuotation() {
 
 function buildQuotationPdfBody(q) {
   const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
-  const rows = (q.items || []).map((it) => `<tr>
-    <td style="width:34%;text-align:right;font-weight:700;line-height:1.4;word-break:normal;padding:6px;">${esc(it.name || "")}</td>
-    <td style="width:10%;text-align:center;white-space:nowrap;">${esc(it.unit || "قطعة")}</td>
+  const rows = (q.items || []).map((it, idx) => `<tr>
+    <td style="width:5%;text-align:center;padding:4px 2px;">${idx + 1}</td>
+    <td style="width:37%;text-align:right;font-weight:700;line-height:1.35;word-break:normal;padding:4px 6px;">${esc(it.name || "")}</td>
+    <td style="width:9%;text-align:center;white-space:nowrap;">${esc(it.unit || "قطعة")}</td>
     <td style="width:13%;text-align:center;white-space:nowrap;">${fmt(it.unit_price || 0)}</td>
-    <td style="width:9%;text-align:center;white-space:nowrap;">${fmt(it.qty || 1)}</td>
+    <td style="width:8%;text-align:center;white-space:nowrap;">${fmt(it.qty || 1)}</td>
     <td style="width:16%;text-align:center;font-weight:800;color:#0d5c2f;white-space:nowrap;">${fmt(Number(it.qty || 1) * Number(it.unit_price || 0))} ${esc(curr)}</td>
-    <td style="width:18%;text-align:right;font-size:10.5px;">${it.note ? esc(it.note) : ""}</td>
+    <td style="width:12%;text-align:right;font-size:9.5px;">${it.note ? esc(it.note) : ""}</td>
   </tr>`).join("");
   const sub = Number(q.subtotal != null ? q.subtotal : (q.items || []).reduce((s, it) => s + Number(it.qty || 1) * Number(it.unit_price || 0), 0));
   const disc = Number(q.discount || 0);
@@ -3581,12 +3588,13 @@ function buildQuotationPdfBody(q) {
     <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
       <thead>
         <tr>
-          <th style="width:34%;text-align:right;padding-right:8px;">البيان</th>
-          <th style="width:10%;text-align:center;">الوحدة</th>
+          <th style="width:5%;text-align:center;">م</th>
+          <th style="width:37%;text-align:right;padding-right:6px;">البيان</th>
+          <th style="width:9%;text-align:center;">الوحدة</th>
           <th style="width:13%;text-align:center;">سعر الوحدة</th>
-          <th style="width:9%;text-align:center;">الكمية</th>
+          <th style="width:8%;text-align:center;">الكمية</th>
           <th style="width:16%;text-align:center;">الإجمالي الكلي</th>
-          <th style="width:18%;text-align:center;">ملاحظات</th>
+          <th style="width:12%;text-align:center;">ملاحظات</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>

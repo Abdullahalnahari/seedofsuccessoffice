@@ -326,24 +326,22 @@ public class DaftarNativeBridge {
                             if (done[0]) return;
                             done[0] = true;
                             try {
-                                float density = activity.getResources().getDisplayMetrics().density;
-                                if (density <= 0f) density = 1f;
                                 int pdfW = isLand ? 1123 : 794;
                                 int pdfH = isLand ? 794 : 1123;
-                                int viewW = Math.round(pdfW * density);
-                                int minViewH = Math.round(pdfH * density);
-                                int mw = android.view.View.MeasureSpec.makeMeasureSpec(viewW, android.view.View.MeasureSpec.EXACTLY);
+                                wv.getSettings().setLoadWithOverviewMode(false);
+                                wv.getSettings().setUseWideViewPort(false);
+                                wv.setInitialScale(100);
+                                int mw = android.view.View.MeasureSpec.makeMeasureSpec(pdfW, android.view.View.MeasureSpec.EXACTLY);
                                 int mh = android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED);
                                 wv.measure(mw, mh);
-                                int totalViewH = Math.max(minViewH, wv.getMeasuredHeight());
-                                wv.layout(0, 0, viewW, totalViewH);
+                                int totalViewH = Math.max(pdfH, wv.getMeasuredHeight());
+                                wv.layout(0, 0, pdfW, totalViewH);
 
                                 android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
-                                int pageCount = (int) Math.ceil((double) totalViewH / (double) minViewH);
+                                int pageCount = (int) Math.ceil((double) totalViewH / (double) pdfH);
                                 if (pageCount < 1) pageCount = 1;
                                 if (pageCount > 20) pageCount = 20;
-                                // Avoid orphan sliver page when overflow is tiny (< 5%)
-                                if (pageCount > 1 && (totalViewH - (pageCount - 1) * minViewH) < Math.round(minViewH * 0.05f)) {
+                                if (pageCount > 1 && (totalViewH - (pageCount - 1) * pdfH) < Math.round(pdfH * 0.06f)) {
                                     pageCount--;
                                 }
                                 for (int p = 0; p < pageCount; p++) {
@@ -351,9 +349,11 @@ public class DaftarNativeBridge {
                                         new android.graphics.pdf.PdfDocument.PageInfo.Builder(pdfW, pdfH, p + 1).create();
                                     android.graphics.pdf.PdfDocument.Page pg = doc.startPage(pi);
                                     android.graphics.Canvas c = pg.getCanvas();
-                                    c.scale(1f / density, 1f / density);
-                                    c.translate(0, -p * minViewH);
+                                    c.drawColor(android.graphics.Color.WHITE);
+                                    c.save();
+                                    c.translate(0, -p * pdfH);
                                     wv.draw(c);
+                                    c.restore();
                                     doc.finishPage(pg);
                                 }
                                 ByteArrayOutputStream bos = new ByteArrayOutputStream();

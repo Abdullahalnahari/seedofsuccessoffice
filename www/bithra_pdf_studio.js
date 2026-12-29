@@ -211,7 +211,7 @@
       .bwe-meta [contenteditable="true"] { min-width:50px; display:inline-block; padding:0 3px; border-radius:3px; outline:none; }
       .bwe-meta [contenteditable="true"]:focus { background:#fef9c3; }
       .bwe-lbl { font-weight:800; color:#0d5c2f; }
-      .bwe-content { position:relative; z-index:2; flex:1 0 auto; padding:8px 12mm; font-size:13px; line-height:1.6; outline:none; }
+      .bwe-content { position:relative; z-index:2; flex:0 0 auto; padding:4mm 8mm; margin-top:0; font-size:13px; line-height:1.5; outline:none; }
       .bwe-content [contenteditable="true"]:focus, .bwe-content:focus { background:rgba(166,206,57,0.06); }
           .bwe-content .card, .bwe-content .metric-pill, .bwe-content .stat-card, .bwe-content .kpi-card, .bwe-content .stmt-summary > div, .bwe-content .inv-summary > div { background:#f0fdf4 !important; color:#111827 !important; border:1px solid #bbf7d0 !important; box-shadow:none !important; }
     .bwe-content .text-muted { color:#475569 !important; }
@@ -256,8 +256,8 @@
         <div class="bwe-tb-group">
           <span class="bwe-badge">W</span>
           <button type="button" class="bwe-qbtn" id="bweSaveBtn" title="حفظ داخل الجهاز">💾 حفظ</button>
-          <button type="button" class="bwe-qbtn" id="bweUndoBtn" title="تراجع" disabled>↩</button>
-          <button type="button" class="bwe-qbtn" id="bweRedoBtn" title="إعادة" disabled>↪</button>
+          <button type="button" class="bwe-qbtn" id="bweUndoBtn" title="تراجع" style="padding:0 8px;font-size:11px;font-weight:800;" disabled>↩ تراجع</button>
+          <button type="button" class="bwe-qbtn" id="bweRedoBtn" title="إعادة" style="padding:0 8px;font-size:11px;font-weight:800;" disabled>↪ إعادة</button>
           <button type="button" class="bwe-qbtn" id="bweFindBtn" title="بحث واستبدال">🔍</button>
           <input type="text" id="bweDocName" class="bwe-name-inp" value="مستند رسمي - بذرة نجاح" />
         </div>
@@ -846,13 +846,13 @@
   @page { size: ${pageSize}; margin: 0mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; color: #111 !important; direction: rtl; font-family: ${_state.fontFamily}; font-size: ${_state.bodySize}px; line-height: ${_state.lineHeight}; width: 100% !important; }
-  .prt-page { position: relative; width: ${pw}; min-height: ${isLand ? "208mm" : "295mm"}; height: auto; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; overflow: visible; background: #fff; }
+  .prt-page { position: relative; width: 100%; max-width: ${pw}; min-height: ${isLand ? "208mm" : "295mm"}; height: auto; margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-start; page-break-after: always; break-after: page; overflow: visible; background: #fff; }
   .prt-page:last-child { page-break-after: auto; break-after: auto; }
   .prt-wm { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(${_state.wmScale / 100}) rotate(${_state.wmRot}deg); width: 320px; opacity: ${(_state.wmOpacity / 100).toFixed(2)}; z-index: 0; pointer-events: none; }
   .prt-hdr { width: 100%; position: relative; z-index: 2; }
   .prt-hdr img { width: 100%; height: auto; display: block; object-fit: contain; }
   .prt-meta { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 14px; padding: 5px ${_state.margins.left}mm 6px ${_state.margins.right}mm; border-bottom: 2px solid ${_state.primary}; background: #f4fbf5; font-size: 12px; }
-  .prt-body { position: relative; z-index: 2; flex: 1 0 auto; padding: ${_state.margins.top}mm ${_state.margins.left}mm ${_state.margins.bottom}mm ${_state.margins.right}mm; }
+  .prt-body { position: relative; z-index: 2; flex: 0 0 auto; margin-top: 0; padding: 3mm ${_state.margins.left}mm 4mm ${_state.margins.right}mm; }
   .prt-body .card, .prt-body .metric-pill, .prt-body .stat-card, .prt-body .kpi-card, .prt-body .stmt-summary > div, .prt-body .inv-summary > div { background:#f0fdf4 !important; color:#111827 !important; border:1px solid #bbf7d0 !important; box-shadow:none !important; }
   .prt-body .text-muted { color:#475569 !important; }
   .prt-body table { width: 100% !important; border-collapse: collapse !important; margin: 6px 0 !important; font-size: ${Math.max(10, _state.bodySize - 1)}px !important; }

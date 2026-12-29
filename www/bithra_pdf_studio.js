@@ -202,7 +202,8 @@
         </div>
         <div class="bwe-tb-group">
           <button type="button" class="bwe-qbtn" id="bweWordBtn" title="تصدير ملف Word">📘 Word</button>
-          <button type="button" class="bwe-qbtn accent" id="bwePrintBtn" title="طباعة أو حفظ PDF حقيقي">🖨️ طباعة / PDF</button>
+          <button type="button" class="bwe-qbtn" id="bweSavePdfBtn" style="background:#0284c7;border-color:#38bdf8;" title="حفظ مباشر في Downloads/SeedOfSuccess">📥 حفظ PDF</button>
+          <button type="button" class="bwe-qbtn accent" id="bwePrintBtn" title="طباعة عبر طابعة أو PDF">🖨️ طباعة</button>
           <button type="button" class="bwe-qbtn close" id="bweCloseBtn">إغلاق</button>
         </div>
       </div>
@@ -840,6 +841,25 @@
     }
   }
 
+
+  function savePdfToFolder() {
+    try {
+      saveToLocalStorage(false);
+      const html = buildPrintableHtml(false);
+      const fname = (String(_state.docName || "SeedOfSuccess_" + todayIso())
+        .replace(/[^a-zA-Z0-9_\u0600-\u06FF-]+/g, "_")
+        .slice(0, 50) || "SeedOfSuccess") + ".pdf";
+      if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.savePdfToSeedFolder === "function") {
+        notify("⏳ جاري الحفظ في Downloads/SeedOfSuccess/" + fname);
+        window.DaftarNativeBridge.savePdfToSeedFolder(html, fname);
+        return;
+      }
+      executePrintPdf();
+    } catch (err) {
+      notify("❌ خطأ في حفظ PDF: " + (err && err.message ? err.message : err));
+    }
+  }
+
   function exportWordDoc() {
     saveToLocalStorage(false);
     const docHtml = buildPrintableHtml(true);
@@ -889,6 +909,7 @@
     // Titlebar
     $("bweCloseBtn").onclick = () => { $(MODAL_ID).style.display = "none"; };
     $("bweSaveBtn").onclick = () => saveToLocalStorage(true);
+    $("bweSavePdfBtn").onclick = savePdfToFolder;
     $("bwePrintBtn").onclick = executePrintPdf;
     $("bwePrintBtn2").onclick = executePrintPdf;
     $("bweWordBtn").onclick = exportWordDoc;

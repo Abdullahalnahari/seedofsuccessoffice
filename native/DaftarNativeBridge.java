@@ -215,58 +215,181 @@ public class DaftarNativeBridge {
     }
 
 
+    private void detachOldPrintWebView() {
+        try {
+            if (activePrintWebView != null && activePrintWebView.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) activePrintWebView.getParent()).removeView(activePrintWebView);
+            }
+            if (activePrintWebView != null) {
+                activePrintWebView.destroy();
+                activePrintWebView = null;
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private WebView attachOffscreenPrintView(boolean isLand) {
+        detachOldPrintWebView();
+        WebView wv = new WebView(activity);
+        activePrintWebView = wv;
+        wv.getSettings().setJavaScriptEnabled(false);
+        wv.getSettings().setAllowFileAccess(true);
+        wv.getSettings().setAllowContentAccess(true);
+        wv.getSettings().setUseWideViewPort(false);
+        wv.getSettings().setLoadWithOverviewMode(false);
+        wv.getSettings().setTextZoom(100);
+        wv.getSettings().setBuiltInZoomControls(false);
+        wv.setAlpha(0f);
+        wv.setTranslationX(-10000f);
+        int w = isLand ? 1123 : 794;
+        int h = isLand ? 794 : 1123;
+        android.view.ViewGroup root = activity.findViewById(android.R.id.content);
+        if (root != null) {
+            root.addView(wv, new android.widget.FrameLayout.LayoutParams(w, h));
+        }
+        return wv;
+    }
+
     @JavascriptInterface
     public void printHtmlNow(final String html, final String jobName) {
         if (!isTrustedOrigin()) return;
         final String safeHtml = (html == null) ? "" : html;
         final String safeName = (jobName == null || jobName.trim().isEmpty()) ? "SeedOfSuccess_A4" : jobName.trim();
+        final boolean isLand = safeHtml.contains("A4 landscape") || safeHtml.contains("size:A4 landscape");
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    android.widget.Toast.makeText(activity, "⏳ جاري تجهيز مستند A4 للطباعة / PDF...", android.widget.Toast.LENGTH_SHORT).show();
-                    final WebView printView = new WebView(activity);
-                    activePrintWebView = printView;
-                    printView.getSettings().setJavaScriptEnabled(false);
-                    printView.getSettings().setAllowFileAccess(true);
-                    printView.getSettings().setAllowContentAccess(true);
-                    printView.getSettings().setUseWideViewPort(false);
-                    printView.getSettings().setLoadWithOverviewMode(false);
-                    printView.getSettings().setTextZoom(100);
-                    printView.getSettings().setBuiltInZoomControls(false);
-                    printView.setWebViewClient(new WebViewClient() {
-                        private boolean started = false;
+                    android.widget.Toast.makeText(activity, "⏳ جاري فتح نافذة الطباعة / PDF...", android.widget.Toast.LENGTH_SHORT).show();
+                    final WebView printView = attachOffscreenPrintView(isLand);
+                    final boolean[] fired = new boolean[]{false};
+                    final Runnable openPrint = new Runnable() {
                         @Override
-                        public void onPageFinished(final WebView view, String url) {
-                            if (started) return;
-                            started = true;
-                            view.postDelayed(new Runnable() {
-                                @Override
-                                public void run() {
-                                    try {
-                                        PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
-                                        if (pm == null) {
-                                            android.widget.Toast.makeText(activity, "خدمة الطباعة غير متوفرة على هذا الجهاز", android.widget.Toast.LENGTH_LONG).show();
-                                            return;
-                                        }
-                                        boolean isLand = safeHtml.contains("A4 landscape") || safeHtml.contains("size:A4 landscape");
-                                        PrintAttributes attrs = new PrintAttributes.Builder()
-                                            .setMediaSize(isLand ? PrintAttributes.MediaSize.ISO_A4.asLandscape() : PrintAttributes.MediaSize.ISO_A4.asPortrait())
-                                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                                            .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
-                                            .build();
-                                        PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(safeName);
-                                        pm.print(safeName, adapter, attrs);
-                                    } catch (Exception ex) {
-                                        android.widget.Toast.makeText(activity, "تعذر فتح الطباعة: " + ex.getMessage(), android.widget.Toast.LENGTH_LONG).show();
-                                    }
+                        public void run() {
+                            if (fired[0]) return;
+                            fired[0] = true;
+                            try {
+                                PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                                if (pm == null) {
+                                    android.widget.Toast.makeText(activity, "خدمة الطباعة غير متوفرة على هذا الجهاز", android.widget.Toast.LENGTH_LONG).show();
+                                    return;
                                 }
-                            }, 350);
+                                int w = isLand ? 1123 : 794;
+                                int h = isLand ? 794 : 1123;
+                                printView.layout(0, 0, w, h);
+                                PrintAttributes attrs = new PrintAttributes.Builder()
+                                    .setMediaSize(isLand ? PrintAttributes.MediaSize.ISO_A4.asLandscape() : PrintAttributes.MediaSize.ISO_A4.asPortrait())
+                                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                                    .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                                    .build();
+                                PrintDocumentAdapter adapter = printView.createPrintDocumentAdapter(safeName);
+                                pm.print(safeName, adapter, attrs);
+                            } catch (Exception ex) {
+                                android.widget.Toast.makeText(activity, "تعذر فتح الطباعة: " + ex.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                            }
+                        }
+                    };
+                    printView.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public void onPageFinished(WebView view, String url) {
+                            view.postDelayed(openPrint, 400);
                         }
                     });
                     printView.loadDataWithBaseURL("https://localhost/", safeHtml, "text/html", "UTF-8", null);
+                    // Safety fallback if onPageFinished is delayed
+                    printView.postDelayed(openPrint, 1800);
                 } catch (Exception ex) {
                     android.widget.Toast.makeText(activity, "خطأ في الطباعة: " + ex.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void savePdfToSeedFolder(final String html, final String fileName) {
+        if (!isTrustedOrigin()) return;
+        final String safeHtml = (html == null) ? "" : html;
+        final String rawName = (fileName == null || fileName.trim().isEmpty())
+            ? ("SeedOfSuccess_" + System.currentTimeMillis() + ".pdf")
+            : fileName.trim().replaceAll("[\\/:*?\"<>|]", "_");
+        final String safeFile = rawName.toLowerCase().endsWith(".pdf") ? rawName : (rawName + ".pdf");
+        final boolean isLand = safeHtml.contains("A4 landscape") || safeHtml.contains("size:A4 landscape");
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    android.widget.Toast.makeText(activity, "⏳ جاري حفظ ملف PDF في مجلد SeedOfSuccess...", android.widget.Toast.LENGTH_SHORT).show();
+                    final WebView wv = attachOffscreenPrintView(isLand);
+                    final boolean[] done = new boolean[]{false};
+                    final Runnable renderAndSave = new Runnable() {
+                        @Override
+                        public void run() {
+                            if (done[0]) return;
+                            done[0] = true;
+                            try {
+                                int width = isLand ? 1123 : 794;
+                                int mw = android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY);
+                                int mh = android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED);
+                                wv.measure(mw, mh);
+                                int minH = isLand ? 794 : 1123;
+                                int totalH = Math.max(minH, wv.getMeasuredHeight());
+                                wv.layout(0, 0, width, totalH);
+
+                                android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
+                                int pageCount = (int) Math.ceil((double) totalH / (double) minH);
+                                if (pageCount < 1) pageCount = 1;
+                                if (pageCount > 20) pageCount = 20;
+                                for (int p = 0; p < pageCount; p++) {
+                                    android.graphics.pdf.PdfDocument.PageInfo pi =
+                                        new android.graphics.pdf.PdfDocument.PageInfo.Builder(width, minH, p + 1).create();
+                                    android.graphics.pdf.PdfDocument.Page pg = doc.startPage(pi);
+                                    android.graphics.Canvas c = pg.getCanvas();
+                                    c.translate(0, -p * minH);
+                                    wv.draw(c);
+                                    doc.finishPage(pg);
+                                }
+                                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                                doc.writeTo(bos);
+                                doc.close();
+                                byte[] pdfBytes = bos.toByteArray();
+
+                                String savedPath = "Downloads/SeedOfSuccess/" + safeFile;
+                                if (Build.VERSION.SDK_INT >= 29) {
+                                    ContentValues cv = new ContentValues();
+                                    cv.put(MediaStore.Downloads.DISPLAY_NAME, safeFile);
+                                    cv.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+                                    cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SeedOfSuccess");
+                                    ContentResolver cr = activity.getContentResolver();
+                                    Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                                    if (uri != null) {
+                                        OutputStream os = cr.openOutputStream(uri);
+                                        if (os != null) { os.write(pdfBytes); os.flush(); os.close(); }
+                                    } else {
+                                        throw new Exception("تعذر إنشاء الملف في مجلد التنزيلات");
+                                    }
+                                } else {
+                                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "SeedOfSuccess");
+                                    if (!dir.exists()) dir.mkdirs();
+                                    File out = new File(dir, safeFile);
+                                    FileOutputStream fos = new FileOutputStream(out);
+                                    fos.write(pdfBytes); fos.flush(); fos.close();
+                                    savedPath = out.getAbsolutePath();
+                                }
+                                android.widget.Toast.makeText(activity, "✅ تم حفظ PDF بنجاح في: " + savedPath, android.widget.Toast.LENGTH_LONG).show();
+                            } catch (Exception ex) {
+                                android.widget.Toast.makeText(activity, "❌ تعذر حفظ PDF: " + ex.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                            }
+                        }
+                    };
+                    wv.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public void onPageFinished(WebView view, String url) {
+                            view.postDelayed(renderAndSave, 500);
+                        }
+                    });
+                    wv.loadDataWithBaseURL("https://localhost/", safeHtml, "text/html", "UTF-8", null);
+                    wv.postDelayed(renderAndSave, 2000);
+                } catch (Exception ex) {
+                    android.widget.Toast.makeText(activity, "❌ خطأ في حفظ PDF: " + ex.getMessage(), android.widget.Toast.LENGTH_LONG).show();
                 }
             }
         });

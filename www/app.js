@@ -3540,14 +3540,13 @@ async function submitQuotation() {
 
 function buildQuotationPdfBody(q) {
   const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
-  const rows = (q.items || []).map((it, i) => `<tr>
-    <td style="width:5%;text-align:center;font-weight:700;">${i + 1}</td>
-    <td style="width:33%;text-align:right;font-weight:700;line-height:1.4;word-break:normal;">${esc(it.name || "")}</td>
+  const rows = (q.items || []).map((it) => `<tr>
+    <td style="width:34%;text-align:right;font-weight:700;line-height:1.4;word-break:normal;padding:6px;">${esc(it.name || "")}</td>
     <td style="width:10%;text-align:center;white-space:nowrap;">${esc(it.unit || "قطعة")}</td>
-    <td style="width:14%;text-align:center;white-space:nowrap;">${fmt(it.unit_price || 0)}</td>
+    <td style="width:13%;text-align:center;white-space:nowrap;">${fmt(it.unit_price || 0)}</td>
     <td style="width:9%;text-align:center;white-space:nowrap;">${fmt(it.qty || 1)}</td>
-    <td style="width:15%;text-align:center;font-weight:800;color:#0d5c2f;white-space:nowrap;">${fmt(Number(it.qty || 1) * Number(it.unit_price || 0))} ${esc(curr)}</td>
-    <td style="width:14%;text-align:center;font-size:10.5px;color:#475569;">${esc(it.note || "—")}</td>
+    <td style="width:16%;text-align:center;font-weight:800;color:#0d5c2f;white-space:nowrap;">${fmt(Number(it.qty || 1) * Number(it.unit_price || 0))} ${esc(curr)}</td>
+    <td style="width:18%;text-align:right;font-size:10.5px;">${it.note ? esc(it.note) : ""}</td>
   </tr>`).join("");
   const sub = Number(q.subtotal != null ? q.subtotal : (q.items || []).reduce((s, it) => s + Number(it.qty || 1) * Number(it.unit_price || 0), 0));
   const disc = Number(q.discount || 0);
@@ -3556,25 +3555,34 @@ function buildQuotationPdfBody(q) {
     <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
       <thead>
         <tr>
-          <th style="width:5%;text-align:center;">م</th>
-          <th style="width:33%;text-align:right;padding-right:6px;">اسم الصنف / البيان</th>
+          <th style="width:34%;text-align:right;padding-right:8px;">البيان</th>
           <th style="width:10%;text-align:center;">الوحدة</th>
-          <th style="width:14%;text-align:center;">سعر الواحد</th>
+          <th style="width:13%;text-align:center;">سعر</th>
           <th style="width:9%;text-align:center;">الكمية</th>
-          <th style="width:15%;text-align:center;">المجموع الكلي</th>
-          <th style="width:14%;text-align:center;">ملاحظة</th>
+          <th style="width:16%;text-align:center;">الإجمالي الكلي</th>
+          <th style="width:18%;text-align:center;">ملاحظات</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
     </table>
     <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-      <table style="width:280px !important;margin:0 !important;">
+      <table style="width:270px !important;margin:0 !important;">
         <tr><td style="font-weight:700;">المجموع الفرعي</td><td style="text-align:center;">${fmt(sub)} ${esc(curr)}</td></tr>
         ${disc > 0 ? `<tr><td style="font-weight:700;color:#b91c1c;">الخصم</td><td style="text-align:center;color:#b91c1c;">-${fmt(disc)} ${esc(curr)}</td></tr>` : ""}
-        <tr><td style="font-weight:900;background:#ecfdf5 !important;color:#14532d !important;">الإجمالي النهائي</td><td style="text-align:center;font-weight:900;font-size:13px;background:#ecfdf5 !important;color:#14532d !important;">${fmt(tot)} ${esc(curr)}</td></tr>
+        <tr><td style="font-weight:900;background:#ecfdf5 !important;color:#14532d !important;">الإجمالي الكلي النهائي</td><td style="text-align:center;font-weight:900;font-size:13px;background:#ecfdf5 !important;color:#14532d !important;">${fmt(tot)} ${esc(curr)}</td></tr>
       </table>
     </div>
     ${q.valid_until ? `<div style="margin-top:8px;font-size:11px;color:#166534;"><strong>صالح حتى تاريخ:</strong> ${esc(q.valid_until)}</div>` : ""}
+    <div class="bwe-sig-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;text-align:center;font-weight:800;font-size:12.5px;color:#0d5c2f;">
+      <div class="bwe-sig-box" style="border:1px dashed #86efac;border-radius:8px;padding:10px;">
+        <div>مدير الحسابات</div>
+        <div class="bwe-sig-line" style="margin:34px auto 0;border-top:1.5px solid #0d5c2f;width:72%;padding-top:4px;font-size:11px;color:#475569;font-weight:600;">التوقيع والختم</div>
+      </div>
+      <div class="bwe-sig-box" style="border:1px dashed #86efac;border-radius:8px;padding:10px;">
+        <div>المدير العام</div>
+        <div class="bwe-sig-line" style="margin:34px auto 0;border-top:1.5px solid #0d5c2f;width:72%;padding-top:4px;font-size:11px;color:#475569;font-weight:600;">التوقيع والختم</div>
+      </div>
+    </div>
   `;
 }
 

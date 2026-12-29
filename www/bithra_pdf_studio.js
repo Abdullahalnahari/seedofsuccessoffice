@@ -31,7 +31,8 @@
     showHeader: true,
     showFooter: true,
     showWatermark: true,
-    repeatHF: true,
+    repeatHeader: true,
+    repeatFooter: true,
     showGuides: false,
     showRuler: true,
     darkDesk: false,
@@ -307,6 +308,7 @@
             <div class="bwe-grp">
               <button type="button" class="bwe-rbtn" id="bweGuidesBtn">📏 خطوط الهوامش</button>
               <button type="button" class="bwe-rbtn" id="bweRepeatHFBtn">تكرار الترويسة: نعم</button>
+              <button type="button" class="bwe-rbtn" id="bweRepeatFtrBtn">تكرار الفوتر: نعم</button>
             </div>
           </div>
 
@@ -539,24 +541,25 @@
       p.classList.toggle("landscape", isLand);
       p.style.width = pw + "px";
       p.style.minHeight = ph + "px";
-      const hideExtra = !_state.repeatHF && idx > 0;
+      const hideHdr = !_state.repeatHeader && idx > 0;
+      const hideFtr = !_state.repeatFooter && idx > 0;
       const hdr = p.querySelector(".bwe-hdr");
       const meta = p.querySelector(".bwe-meta");
       const ftr = p.querySelector(".bwe-ftr");
       const wm = p.querySelector(".bwe-wm");
       if (hdr) {
-        hdr.style.display = _state.showHeader && !hideExtra ? "block" : "none";
+        hdr.style.display = _state.showHeader && !hideHdr ? "block" : "none";
         hdr.style.height = _state.hdrHeight + "px";
         const hi = hdr.querySelector("img"); if (hi) hi.src = getHeaderUri();
       }
       if (meta) {
-        meta.style.display = hideExtra ? "none" : "flex";
+        meta.style.display = hideHdr ? "none" : "flex";
         meta.style.borderBottomColor = _state.primary;
         meta.style.paddingLeft = _state.margins.left + "mm";
         meta.style.paddingRight = _state.margins.right + "mm";
       }
       if (ftr) {
-        ftr.style.display = _state.showFooter && !hideExtra ? "block" : "none";
+        ftr.style.display = _state.showFooter && !hideFtr ? "block" : "none";
         ftr.style.height = _state.ftrHeight + "px";
         const fi = ftr.querySelector("img"); if (fi) fi.src = getFooterUri();
       }
@@ -689,7 +692,8 @@
       showHeader: snapObj.showHeader !== false,
       showFooter: snapObj.showFooter !== false,
       showWatermark: snapObj.showWatermark !== false,
-      repeatHF: snapObj.repeatHF !== false,
+      repeatHeader: snapObj.repeatHeader !== false,
+      repeatFooter: snapObj.repeatFooter !== false,
       wmOpacity: Number(snapObj.wmOpacity != null ? snapObj.wmOpacity : 10),
       wmScale: Number(snapObj.wmScale != null ? snapObj.wmScale : 100),
       wmRot: Number(snapObj.wmRot || 0),
@@ -734,7 +738,8 @@
     const pages = Array.from(document.querySelectorAll("#bwePages .bwe-page"));
 
     const pagesHtml = pages.map((p, idx) => {
-      const hideExtra = !_state.repeatHF && idx > 0;
+      const hideHdr = !_state.repeatHeader && idx > 0;
+      const hideFtr = !_state.repeatFooter && idx > 0;
       const meta = {
         refNo: p.querySelector(".bwe-m-ref")?.textContent || "",
         date: p.querySelector(".bwe-m-date")?.textContent || "",
@@ -748,8 +753,8 @@
 
       return `<div class="prt-page">
         ${_state.showWatermark && !forWord ? `<img class="prt-wm" src="${getWmUri()}" alt="" />` : ""}
-        ${_state.showHeader && !hideExtra ? `<div class="prt-hdr"><img src="${getHeaderUri()}" alt="" /></div>` : `<div style="height:8mm;"></div>`}
-        ${!hideExtra ? `<div class="prt-meta">
+        ${_state.showHeader && !hideHdr ? `<div class="prt-hdr"><img src="${getHeaderUri()}" alt="" /></div>` : `<div style="height:8mm;"></div>`}
+        ${!hideHdr ? `<div class="prt-meta">
           <div>
             <div><b>الرقم:</b> ${esc(meta.refNo || "—")}</div>
             <div><b>التاريخ:</b> ${esc(meta.date || todayIso())}</div>
@@ -761,7 +766,7 @@
         </div>` : ""}
         <div class="prt-body">${cloneBody}</div>
         ${cloneFloat ? `<div class="prt-float">${cloneFloat}</div>` : ""}
-        ${_state.showFooter && !hideExtra ? `<div class="prt-ftr"><img src="${getFooterUri()}" alt="" /></div>` : `<div style="height:6mm;"></div>`}
+        ${_state.showFooter && !hideFtr ? `<div class="prt-ftr"><img src="${getFooterUri()}" alt="" /></div>` : `<div style="height:6mm;"></div>`}
       </div>`;
     }).join("\n");
 
@@ -775,7 +780,7 @@
   @page { size: ${pageSize}; margin: 0mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; color: #111 !important; direction: rtl; font-family: ${_state.fontFamily}; font-size: ${_state.bodySize}px; line-height: ${_state.lineHeight}; width: 100% !important; }
-  .prt-page { position: relative; width: ${pw}; min-height: ${ph}; margin: 0 auto; display: flex; flex-direction: column; page-break-after: always; break-after: page; overflow: hidden; background: #fff; }
+  .prt-page { position: relative; width: ${pw}; height: ${isLand ? "209mm" : "296mm"}; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; overflow: hidden; background: #fff; }
   .prt-page:last-child { page-break-after: auto; break-after: auto; }
   .prt-wm { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(${_state.wmScale / 100}) rotate(${_state.wmRot}deg); width: 320px; opacity: ${(_state.wmOpacity / 100).toFixed(2)}; z-index: 0; pointer-events: none; }
   .prt-hdr { width: 100%; position: relative; z-index: 2; }
@@ -1055,7 +1060,8 @@
     bindM("bweMRig", "right", "bweMRigV");
     bindM("bweMLef", "left", "bweMLefV");
     $("bweGuidesBtn").onclick = () => { _state.showGuides = !_state.showGuides; applyStylesToAllPages(); };
-    $("bweRepeatHFBtn").onclick = (e) => { _state.repeatHF = !_state.repeatHF; e.target.textContent = "تكرار الترويسة: " + (_state.repeatHF ? "نعم" : "لا"); applyStylesToAllPages(); };
+    $("bweRepeatHFBtn").onclick = (e) => { _state.repeatHeader = !_state.repeatHeader; e.target.textContent = "تكرار الترويسة: " + (_state.repeatHeader ? "نعم" : "لا"); applyStylesToAllPages(); };
+    $("bweRepeatFtrBtn").onclick = (e) => { _state.repeatFooter = !_state.repeatFooter; e.target.textContent = "تكرار الفوتر: " + (_state.repeatFooter ? "نعم" : "لا"); applyStylesToAllPages(); };
 
     // Design (header/footer/wm)
     const bindImgUpload = (btnId, inpId, key) => {

@@ -232,10 +232,15 @@
           <div class="stat-card" style="padding:8px;"><div class="text-muted" style="font-size:10px;">قريبة من النفاد ⚠️</div><div style="font-size:17px;font-weight:900;color:#ef4444;">${lowCnt}</div></div>
           <div class="stat-card" style="padding:8px;"><div class="text-muted" style="font-size:10px;">قيمة المخزون (شراء)</div><div style="font-size:15px;font-weight:900;color:#0ea5e9;">${fmt(summary.total_stock_cost || 0)} ${cur()}</div></div>
         </div>
+        <div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn btn-primary btn-sm inv-sec-btn" data-sec="all" style="font-size:11px;padding:4px 9px;" onclick="window.invFilterSection('all', this)">الكل</button>
+          <button type="button" class="btn btn-secondary btn-sm inv-sec-btn" data-sec="المحميات الزراعية" style="font-size:11px;padding:4px 9px;" onclick="window.invFilterSection('المحميات الزراعية', this)">🌱 قسم المحميات الزراعية</button>
+          <button type="button" class="btn btn-secondary btn-sm inv-sec-btn" data-sec="الدواجن" style="font-size:11px;padding:4px 9px;" onclick="window.invFilterSection('الدواجن', this)">🐔 قسم الدواجن</button>
+        </div>
         <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-          <input type="text" id="invItemFilter" class="input" placeholder="ابحث بالاسم أو الكود/الباركود..." style="flex:1;min-width:160px;" oninput="window.invFilterItemsTable()" />
-          <button type="button" class="btn btn-secondary btn-sm" style="font-weight:800;" onclick="window.invPrintPriceCatalogPdf()">📄 عرض أسعار A4 PDF</button>
-          <button type="button" class="btn btn-primary btn-sm" style="font-weight:800;" onclick="window.invEditProduct(0)">➕ تعريف صنف جديد</button>
+          <input type="text" id="invItemFilter" class="input" placeholder="ابحث بالاسم أو الكود/الباركود..." style="flex:1;min-width:140px;" oninput="window.invFilterItemsTable()" />
+          <button type="button" class="btn btn-secondary btn-sm" style="font-weight:800;" onclick="window.invPrintPriceCatalogPdf(window._INV_ACTIVE_SEC || 'all')">📄 عرض أسعار PDF</button>
+          <button type="button" class="btn btn-primary btn-sm" style="font-weight:800;" onclick="window.invEditProduct(0)">➕ صنف جديد</button>
         </div>
         <div class="table-wrap" style="max-height:52vh;overflow:auto;">
           <table id="invItemsTable">
@@ -741,10 +746,27 @@
   };
 
   /* -------- PRICE CATALOG A4 PDF (Seed of Success Official Letterhead) -------- */
-  window.invPrintPriceCatalogPdf = async function () {
+  
+  window._INV_ACTIVE_SEC = "all";
+  window.invFilterSection = function (sec, btn) {
+    window._INV_ACTIVE_SEC = sec || "all";
+    document.querySelectorAll(".inv-sec-btn").forEach((b) => {
+      b.className = b === btn ? "btn btn-primary btn-sm inv-sec-btn" : "btn btn-secondary btn-sm inv-sec-btn";
+    });
+    const rows = document.querySelectorAll("#invItemsTable tbody tr");
+    rows.forEach((tr) => {
+      const rSec = tr.getAttribute("data-section") || "المحميات الزراعية";
+      tr.style.display = (window._INV_ACTIVE_SEC === "all" || rSec === window._INV_ACTIVE_SEC) ? "" : "none";
+    });
+  };
+
+  window.invPrintPriceCatalogPdf = async function (section) {
     try {
       const res = await api("/api/products");
-      const products = (res && res.products) || [];
+      let products = (res && res.products) || [];
+      if (section && section !== "all") {
+        products = products.filter((p) => (String(p.category || "").includes("دواجن") ? "الدواجن" : "المحميات الزراعية") === section);
+      }
       if (!products.length) {
         if (typeof toast === "function") toast("لا توجد أصناف في المخزن لإنشاء عرض الأسعار");
         return;
@@ -795,11 +817,21 @@
             </tr>
           </thead>
           <tbody>${rows}</tbody>
-        </table>`;
+        </table>
+        <div class="bwe-sig-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;text-align:center;font-weight:800;font-size:12.5px;color:#0d5c2f;">
+          <div class="bwe-sig-box" style="border:1px dashed #86efac;border-radius:8px;padding:10px;">
+            <div>مدير الحسابات</div>
+            <div class="bwe-sig-line" style="margin:34px auto 0;border-top:1.5px solid #0d5c2f;width:72%;padding-top:4px;font-size:11px;color:#475569;font-weight:600;">التوقيع والختم</div>
+          </div>
+          <div class="bwe-sig-box" style="border:1px dashed #86efac;border-radius:8px;padding:10px;">
+            <div>المدير العام</div>
+            <div class="bwe-sig-line" style="margin:34px auto 0;border-top:1.5px solid #0d5c2f;width:72%;padding-top:4px;font-size:11px;color:#475569;font-weight:600;">التوقيع والختم</div>
+          </div>
+        </div>`;
       const refNo = "CAT-" + todayIso().replace(/-/g, "");
       if (window.BithraPdfStudio && typeof window.BithraPdfStudio.openEditor === "function") {
         window.BithraPdfStudio.openEditor({
-          subject: "عرض أسعار الأصناف والمستلزمات الزراعية",
+          subject: section && section !== "all" ? ("عرض أسعار قسم " + section) : "عرض أسعار الأصناف (المحميات الزراعية والدواجن)",
           refNo,
           date: todayIso(),
           bodyHtml,

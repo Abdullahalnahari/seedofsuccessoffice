@@ -326,24 +326,33 @@ public class DaftarNativeBridge {
                             if (done[0]) return;
                             done[0] = true;
                             try {
-                                int width = isLand ? 1123 : 794;
-                                int mw = android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY);
+                                float density = activity.getResources().getDisplayMetrics().density;
+                                if (density <= 0f) density = 1f;
+                                int pdfW = isLand ? 1123 : 794;
+                                int pdfH = isLand ? 794 : 1123;
+                                int viewW = Math.round(pdfW * density);
+                                int minViewH = Math.round(pdfH * density);
+                                int mw = android.view.View.MeasureSpec.makeMeasureSpec(viewW, android.view.View.MeasureSpec.EXACTLY);
                                 int mh = android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED);
                                 wv.measure(mw, mh);
-                                int minH = isLand ? 794 : 1123;
-                                int totalH = Math.max(minH, wv.getMeasuredHeight());
-                                wv.layout(0, 0, width, totalH);
+                                int totalViewH = Math.max(minViewH, wv.getMeasuredHeight());
+                                wv.layout(0, 0, viewW, totalViewH);
 
                                 android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
-                                int pageCount = (int) Math.ceil((double) totalH / (double) minH);
+                                int pageCount = (int) Math.ceil((double) totalViewH / (double) minViewH);
                                 if (pageCount < 1) pageCount = 1;
                                 if (pageCount > 20) pageCount = 20;
+                                // Avoid orphan sliver page when overflow is tiny (< 5%)
+                                if (pageCount > 1 && (totalViewH - (pageCount - 1) * minViewH) < Math.round(minViewH * 0.05f)) {
+                                    pageCount--;
+                                }
                                 for (int p = 0; p < pageCount; p++) {
                                     android.graphics.pdf.PdfDocument.PageInfo pi =
-                                        new android.graphics.pdf.PdfDocument.PageInfo.Builder(width, minH, p + 1).create();
+                                        new android.graphics.pdf.PdfDocument.PageInfo.Builder(pdfW, pdfH, p + 1).create();
                                     android.graphics.pdf.PdfDocument.Page pg = doc.startPage(pi);
                                     android.graphics.Canvas c = pg.getCanvas();
-                                    c.translate(0, -p * minH);
+                                    c.scale(1f / density, 1f / density);
+                                    c.translate(0, -p * minViewH);
                                     wv.draw(c);
                                     doc.finishPage(pg);
                                 }

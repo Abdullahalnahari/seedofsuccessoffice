@@ -180,59 +180,64 @@
       </div>
 
       <div class="sidebar-scroll">
-        <div class="sidebar-section-label">القائمة الرئيسية</div>
-        <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard');closeSidebar()">
+        <div class="sidebar-section-label">لوحة التحكم</div>
+        <button class="nav-item active sb-ic-emerald" data-view="dashboard" onclick="switchView('dashboard');closeSidebar()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9"/><path d="M9 21V9h6v12"/></svg>
           <span>الرئيسية</span>
         </button>
-        <button class="nav-item" data-view="parties" onclick="switchView('parties');closeSidebar()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>العملاء والموردين</span>
-        </button>
-        <button class="nav-item" data-view="invoices" onclick="switchView('invoices');closeSidebar()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          <span>الفواتير</span>
-        </button>
-        <button class="nav-item" data-view="transactions" onclick="switchView('transactions');closeSidebar()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <span>التحصيل والسندات</span>
-        </button>
-        <button class="nav-item" data-view="cashbox" onclick="switchView('cashbox');closeSidebar()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
-          <span>الصندوق والمصروفات</span>
-        </button>
-        <button class="nav-item" data-view="reports" onclick="switchView('reports');closeSidebar()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-          <span>التقارير والتحصيل</span>
-        </button>
-        <button class="nav-item" data-view="products" onclick="openInventoryHub('items');closeSidebar()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-          <span>المخازن والأصناف والمشتريات والجرد</span>
-        </button>
-        <button class="nav-item" type="button" onclick="openDaftarHrHub('dashboard');closeSidebar()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
-          <span>الموارد البشرية (HR)</span>
-        </button>
 
-        <details class="sb-acc">
-          <summary>⚡ البيع والتحصيل السريع</summary>
-          <div class="sidebar-tools-grid">
+        <details class="sb-acc" open>
+          <summary>💰 الحسابات والمالية</summary>
+          <div class="sidebar-sub-list">
+            <button class="nav-item sb-ic-cyan" data-view="parties" onclick="switchView('parties');closeSidebar()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>العملاء والموردين</span>
+            </button>
+            <button class="nav-item sb-ic-amber" data-view="invoices" onclick="switchView('invoices');closeSidebar()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>الفواتير</span>
+            </button>
+            <button class="nav-item sb-ic-green" data-view="transactions" onclick="switchView('transactions');closeSidebar()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              <span>التحصيل والسندات</span>
+            </button>
+            <button class="nav-item sb-ic-violet" data-view="cashbox" onclick="switchView('cashbox');closeSidebar()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+              <span>الصندوق والمصروفات</span>
+            </button>
+            <button class="nav-item sb-ic-sky" data-view="reports" onclick="switchView('reports');closeSidebar()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span>التقارير والتحصيل</span>
+            </button>
+          </div>
+          <div class="sidebar-tools-grid" style="margin-top:6px;">
             <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openPosModal()">🛒 نقطة بيع (POS)</button>
             <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openFastCollectModal()">⚡ تحصيل سريع</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openReturnsModal()">↩️ مرتجع سريع</button>
             <button data-sb-key="quotations" type="button" class="sb-tool-btn" onclick="closeSidebar();openQuotationsModal()">📝 عروض الأسعار</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openDebtRemindersModal()">⏰ تذكير الديون</button>
+            <button type="button" class="sb-tool-btn danger" id="btnDebtAlerts" onclick="closeSidebar();openDebtAlertsModal()">⚠️ الديون المرتفعة</button>
+            <button data-sb-key="installments" type="button" class="sb-tool-btn" id="btnInstallments" onclick="closeSidebar();openInstallmentsModal()">📅 الأقساط</button>
+            <button data-sb-key="supplier_bills" type="button" class="sb-tool-btn" id="btnSupplierBills" onclick="closeSidebar();openSupplierBillsModal()">🚚 التزامات الموردين</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openReceiptsGalleryModal()">📎 صور السندات</button>
           </div>
         </details>
 
         <details class="sb-acc">
-          <summary>🔔 المتابعة والديون والمخزون</summary>
-          <div class="sidebar-tools-grid">
-            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openDebtRemindersModal()">⏰ تذكير الديون</button>
-            <button type="button" class="sb-tool-btn danger" id="btnDebtAlerts" onclick="closeSidebar();openDebtAlertsModal()">⚠️ الديون المرتفعة</button>
-            <button type="button" class="sb-tool-btn warning" id="btnLowStockAlerts" onclick="closeSidebar();openLowStockModal()">📦 نقص المخزون</button>
-            <button data-sb-key="installments" type="button" class="sb-tool-btn" id="btnInstallments" onclick="closeSidebar();openInstallmentsModal()">📅 الأقساط</button>
-            <button data-sb-key="supplier_bills" type="button" class="sb-tool-btn" id="btnSupplierBills" onclick="closeSidebar();openSupplierBillsModal()">🚚 التزامات الموردين</button>
-            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openReceiptsGalleryModal()">📎 صور السندات</button>
+          <summary>📦 المخازن والأصناف</summary>
+          <div class="sidebar-sub-list">
+            <button class="nav-item sb-ic-teal" data-view="products" onclick="openInventoryHub('items');closeSidebar()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              <span>مركز الأصناف والمشتريات والجرد</span>
+            </button>
+          </div>
+          <div class="sidebar-tools-grid" style="margin-top:6px;">
+            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf()">📄 عرض أسعار A4 PDF</button>
+            <button data-sb-key="warehouses" type="button" class="sb-tool-btn" onclick="closeSidebar();openWarehousesModal()">🏭 إدارة المخازن</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openStockAuditModal()">📋 الجرد والتسويات</button>
+            <button type="button" class="sb-tool-btn warning" id="btnLowStockAlerts" onclick="closeSidebar();openLowStockModal()">⚠️ نقص المخزون</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openBarcodeGeneratorModal()">🏷️ توليد باركود</button>
+            <button data-sb-key="top_products" type="button" class="sb-tool-btn" onclick="closeSidebar();openTopProductsModal()">🏆 الأكثر مبيعاً</button>
           </div>
         </details>
 
@@ -241,39 +246,27 @@
           <div class="sidebar-tools-grid">
             <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openCashierShiftModal()">🧾 وردية الكاشير والترحيل</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openUserCashboxesModal()">💼 صناديق المستخدمين</button>
-            <button type="button" class="sb-tool-btn warning" onclick="closeSidebar();openNightAuditModal()">🌙 المدقق الليلي (Night Audit)</button>
+            <button type="button" class="sb-tool-btn warning" onclick="closeSidebar();openNightAuditModal()">🌙 المدقق الليلي</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openDailyCloseSummaryModal()">📋 ملخص الإقفال اليومي</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openMonthlyCloseModal()">📆 الإغلاق الشهري</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openZReport()">📊 Z-Report</button>
             <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openReportsCenterModal()">🖨️ مركز التقارير</button>
-            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openAccordionReportsModal()">📑 التقارير الشاملة (أكورديون)</button>
-            <button data-sb-key="top_products" type="button" class="sb-tool-btn" onclick="closeSidebar();openTopProductsModal()">🏆 الأكثر مبيعاً</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openAccordionReportsModal()">📑 التقارير الشاملة</button>
             <button type="button" class="sb-tool-btn success" onclick="closeSidebar();sendZReportTelegram()">✈️ إرسال لتيليجرام</button>
+          </div>
+        </details>
+
+        <details class="sb-acc">
+          <summary>⚙️ النظام والنسخ الاحتياطي</summary>
+          <div class="sidebar-tools-grid">
             <button data-sb-key="bt_printer" type="button" class="sb-tool-btn" onclick="closeSidebar();openBtPrinterModal()">📡 طابعة بلوتوث</button>
-          </div>
-        </details>
-
-        <details class="sb-acc">
-          <summary>🧰 إضافات وأدوات</summary>
-          <div class="sidebar-tools-grid">
-            <button data-sb-key="network_cards" type="button" class="sb-tool-btn" onclick="closeSidebar();openNetworkCardsModal()">📶 كروت الشبكات</button>
-            <button data-sb-key="distributors" type="button" class="sb-tool-btn" onclick="closeSidebar();openDistributorsModal()">🤝 الموزّعون</button>
-            <button data-sb-key="warehouses" type="button" class="sb-tool-btn" onclick="closeSidebar();openWarehousesModal()">🏭 المخازن</button>
-            <button type="button" class="sb-tool-btn primary" onclick="closeSidebar();openStockAuditModal()">📋 الجرد والتسويات</button>
-            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openBarcodeGeneratorModal()">🏷️ توليد باركود</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openCustomizeSidebarModal()">🎛️ تخصيص القائمة</button>
-          </div>
-        </details>
-
-        <details class="sb-acc">
-          <summary>ℹ️ المساعدة والنظام</summary>
-          <div class="sidebar-tools-grid">
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openSwitchUserLogin()">🔑 تبديل المستخدم</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();exportSqliteDb()">💾 حفظ DB</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();document.getElementById('sqliteImportInput').click()">📂 استيراد DB</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();checkForAppUpdate(true)">🔄 فحص التحديث</button>
             <button type="button" class="sb-tool-btn" onclick="closeSidebar();openTutorialModal()">🎓 دليل الاستخدام</button>
-            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openAboutGalaxyModal()">ℹ️ عن دفتري</button>
+            <button type="button" class="sb-tool-btn" onclick="closeSidebar();openAboutGalaxyModal()">ℹ️ عن التطبيق</button>
           </div>
         </details>
         <input type="file" id="sqliteImportInput" accept=".db,.sqlite,.sqlite3" style="display:none;" onchange="handleSqliteDbImport(event)" />
@@ -326,12 +319,12 @@
           </div>
           
           <!-- v74-PRO: Clean Icon-Only Sub-Page Navigation (No Text Clutter) -->
-          <div id="dashSubNav" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px;padding:6px;background:var(--surface,#0f1d30);border:1px solid var(--border,#334155);border-radius:12px;">
-            <button type="button" data-dpage="customers" onclick="switchDashPage('customers')" title="العملاء" aria-label="العملاء" style="height:40px;border-radius:9px;border:1px solid var(--primary,#0ea5a4);background:rgba(14,165,164,0.22);color:var(--primary,#38bdf8);font-size:19px;cursor:pointer;display:grid;place-items:center;">👥</button>
-            <button type="button" data-dpage="overview" onclick="switchDashPage('overview')" title="الداشبورد" aria-label="الداشبورد" style="height:40px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:19px;cursor:pointer;display:grid;place-items:center;">📊</button>
-            <button type="button" data-dpage="fx" onclick="switchDashPage('fx')" title="العملات وأسعار الصرف" aria-label="العملات وأسعار الصرف" style="height:40px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:19px;cursor:pointer;display:grid;place-items:center;">💱</button>
-            <button type="button" data-dpage="analytics" onclick="switchDashPage('analytics')" title="التحليلات البيانية" aria-label="التحليلات البيانية" style="height:40px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:19px;cursor:pointer;display:grid;place-items:center;">📈</button>
-            <button type="button" data-dpage="tools" onclick="switchDashPage('tools')" title="الأدوات السريعة" aria-label="الأدوات السريعة" style="height:40px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);font-size:19px;cursor:pointer;display:grid;place-items:center;">🧰</button>
+          <div id="dashSubNav" class="dash-sub-nav" style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px;padding:6px;background:var(--surface,#0f1d30);border:1px solid var(--border,#334155);border-radius:12px;">
+            <button type="button" data-dpage="customers" onclick="switchDashPage('customers')" title="العملاء" style="min-height:50px;padding:5px 2px;border-radius:9px;border:1px solid var(--primary,#0ea5a4);background:rgba(14,165,164,0.22);color:var(--primary,#38bdf8);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;"><span style="font-size:17px;line-height:1;">👥</span><span style="font-size:10px;font-weight:800;line-height:1.1;">العملاء</span></button>
+            <button type="button" data-dpage="overview" onclick="switchDashPage('overview')" title="الملخص" style="min-height:50px;padding:5px 2px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;"><span style="font-size:17px;line-height:1;">📊</span><span style="font-size:10px;font-weight:800;line-height:1.1;">الملخص</span></button>
+            <button type="button" data-dpage="fx" onclick="switchDashPage('fx')" title="العملات" style="min-height:50px;padding:5px 2px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;"><span style="font-size:17px;line-height:1;">💱</span><span style="font-size:10px;font-weight:800;line-height:1.1;">العملات</span></button>
+            <button type="button" data-dpage="analytics" onclick="switchDashPage('analytics')" title="التحليلات" style="min-height:50px;padding:5px 2px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;"><span style="font-size:17px;line-height:1;">📈</span><span style="font-size:10px;font-weight:800;line-height:1.1;">التحليلات</span></button>
+            <button type="button" data-dpage="tools" onclick="switchDashPage('tools')" title="الأدوات" style="min-height:50px;padding:5px 2px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted,#94a3b8);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;"><span style="font-size:17px;line-height:1;">🧰</span><span style="font-size:10px;font-weight:800;line-height:1.1;">الأدوات</span></button>
           </div>
 
           <!-- Page 1: Customers (Default) -->
@@ -530,7 +523,7 @@
           <!-- Page 5: Quick Tools -->
           <div id="dashPage-tools" style="display:none;">
             <div class="card" id="v77SmartToolsCard" style="margin-top:10px;padding:12px;">
-              <div style="font-weight:800;font-size:14px;margin-bottom:8px;">🚀 أدوات v80-PRO السريعة</div>
+              <div style="font-weight:800;font-size:14px;margin-bottom:8px;">🚀 الأدوات السريعة</div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px;">
                 <button type="button" class="btn btn-primary btn-sm" onclick="openFastCollectModal()">⚡ وضع التحصيل السريع</button>
                 <button type="button" class="btn btn-warning btn-sm" onclick="openSmartAlertsCenter()">🔔 مركز التنبيهات <span id="toolsAlertsCount"></span></button>
@@ -1337,7 +1330,7 @@
               <a class="btn btn-success btn-sm" href="https://wa.me/967734579637" target="_blank" style="text-decoration:none;">💬 واتساب الإدارة</a>
               <a class="btn btn-primary btn-sm" href="https://t.me/alnahariabdullah" target="_blank" style="text-decoration:none;">✈️ تيليجرام الإدارة</a>
               <button type="button" class="btn btn-primary btn-sm" onclick="openLicenseActivationCard()">🔑 تفعيل الترخيص / إدخال كود</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openTermsModal(false)">📜 شروط الاستخدام وإخلاء المسؤولية</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openTermsModal(false)">🛡️ دليل حفظ البيانات والنسخ التلقائي</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="checkForAppUpdate(true)">🔄 التحقق من وجود تحديث</button>
               <div class="text-muted" style="width:100%;font-size:12px;margin-top:4px;" id="appVersionLabel">الإصدار الحالي: -</div>
             </div>
@@ -1371,9 +1364,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
         <span>السندات</span>
       </button>
-      <button class="bnav-btn" data-view="products" onclick="switchView('products')">
+      <button class="bnav-btn" data-view="products" onclick="openInventoryHub('items')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-        <span>الأصناف</span>
+        <span>المخازن</span>
       </button>
     </nav>
   </div>
@@ -1620,7 +1613,7 @@
             </div>
             <div>
               <label class="label">الوحدة</label>
-              <input class="input" id="prUnit" value="حبة" />
+              <select class="input" id="prUnit"><option value="حبة">حبة</option><option value="كيس">كيس</option><option value="كرتون">كرتون</option><option value="باكت">باكت</option><option value="قطعة">قطعة</option><option value="لتر">لتر</option><option value="مل">مل</option><option value="كيلو">كيلو</option><option value="جرام">جرام</option><option value="متر">متر</option><option value="لفة">لفة</option><option value="جركن">جركن</option><option value="عبوة">عبوة</option><option value="قنينة">قنينة</option><option value="شدة">شدة</option><option value="طقم">طقم</option><option value="صندوق">صندوق</option><option value="درزن">درزن</option><option value="علبة">علبة</option><option value="طن">طن</option><option value="شوال">شوال</option><option value="برميل">برميل</option><option value="خدمة">خدمة</option><option value="ساعة">ساعة</option><option value="يوم">يوم</option></select>
             </div>
           </div>
           <div class="form-row-2">
@@ -1777,8 +1770,7 @@
   <script src="./offline_db.js"></script>
   <script src="./app.js"></script>
   <script src="./daftar_inventory.js"></script>
-  <script src="./daftar_hr.js"></script>
-  <script src="./bithra_assets.js"></script>
+<script src="./bithra_assets.js"></script>
   <script src="./daftar_print_engine.js"></script>
   <script src="./daftar_ui_pro.js"></script>
 
@@ -1787,7 +1779,7 @@
     <div style="max-width:520px;margin:20px auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,0.28);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
       <div style="text-align:center;margin-bottom:12px;">
         <img src="./logo.jpg" alt="جلاكسي تك" style="width:62px;height:62px;border-radius:16px;object-fit:cover;border:1px solid rgba(56,189,248,0.45);" />
-        <h2 style="margin:8px 0 4px;font-size:19px;">شروط الاستخدام وإخلاء المسؤولية</h2>
+        <h2 style="margin:8px 0 4px;font-size:19px;">دليل حفظ البيانات والنسخ الاحتياطي التلقائي</h2>
         <div style="font-size:12px;color:#94a3b8;">جلاكسي تك | GALAXY -TEK — تطبيق دفتري</div>
       </div>
 
@@ -1810,7 +1802,7 @@
       <div id="termsAgreeWrap" style="margin-top:12px;">
         <label style="display:flex;align-items:center;gap:8px;font-size:12.8px;color:#f1f5f9;cursor:pointer;">
           <input type="checkbox" id="termsAgreeCheck" style="width:18px;height:18px;" onchange="document.getElementById('btnAcceptTerms').disabled = !this.checked;" />
-          أقرّ بأنني قرأت وأوافق على شروط الاستخدام وإخلاء المسؤولية
+          أقرّ بأنني قرأت وأوافق على دليل حفظ البيانات والنسخ الاحتياطي التلقائي
         </label>
         <div style="display:flex;gap:8px;margin-top:12px;">
           <button type="button" id="btnAcceptTerms" disabled onclick="acceptTermsAndContinue()" style="flex:1;background:#0f766e;color:#fff;border:none;padding:11px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;opacity:1;">✅ أوافق ومتابعة</button>
@@ -2111,7 +2103,7 @@
         <h3 style="margin:0;font-size:16px;">📦 تنبيهات نقص المخزون</h3>
         <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('lowStockModal').style.display='none'">إغلاق</button>
       </div>
-      <div id="lowStockList" style="max-height:60vh;overflow-y:auto;"></div>
+      <div id="lowStockModalList" style="max-height:60vh;overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -2735,8 +2727,7 @@
           <label class="cust-sb-item"><input type="checkbox" value="collections" checked /><span>التحصيل والسندات</span></label>
           <label class="cust-sb-item"><input type="checkbox" value="reports" /><span>التقارير والأرباح</span></label>
           <label class="cust-sb-item"><input type="checkbox" value="delete" /><span>الحذف والتعديل</span></label>
-          <label class="cust-sb-item"><input type="checkbox" value="manage_hr" /><span>الموارد البشرية (HR — مستقل عن المالية)</span></label>
-        </div>
+</div>
         <button type="button" class="btn btn-primary" onclick="submitAuthAdminNewUser()" style="width:100%;min-height:42px;font-weight:800;">✅ حفظ المستخدم وتفعيله</button>
       </div>
 
@@ -2854,7 +2845,5 @@
     </div>
   </div>
 
-  <script src="./daftar_keygen.js"></script>
-  <button type="button" class="sb-tool-btn warning" onclick="closeSidebar();openDaftarKeygen('issue')">🔑 مولّد المفاتيح (للمالك)</button>
 </body>
 </html>

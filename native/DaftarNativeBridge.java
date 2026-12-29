@@ -223,6 +223,9 @@ public class DaftarNativeBridge {
                 try {
                     final WebView printView = new WebView(activity);
                     printView.getSettings().setJavaScriptEnabled(false);
+                    printView.getSettings().setUseWideViewPort(false);
+                    printView.getSettings().setLoadWithOverviewMode(false);
+                    printView.getSettings().setTextZoom(100);
                     printView.setWebViewClient(new WebViewClient() {
                         @Override
                         public void onPageFinished(WebView view, String url) {
@@ -230,7 +233,7 @@ public class DaftarNativeBridge {
                                 PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
                                 if (pm != null) {
                                     PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(safeName);
-                                    pm.print(safeName, adapter, new PrintAttributes.Builder().build());
+                                    pm.print(safeName, adapter, new PrintAttributes.Builder().setMediaSize(html.contains("A4 landscape") ? PrintAttributes.MediaSize.ISO_A4.asLandscape() : PrintAttributes.MediaSize.ISO_A4.asPortrait()).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build());
                                 }
                             } catch (Exception ignored) {}
                         }

@@ -1302,7 +1302,7 @@ async function loadProducts() {
             <td>${esc(pr.unit)}</td>
             <td class="text-credit">${money(pr.sale_price)}</td>
             <td>${money(pr.cost_price)}</td>
-            <td><span class="badge ${pr.stock<=5?'badge-warning':'badge-neutral'}">${fmt(pr.stock)}</span></td>
+            <td><span class="badge ${Number(pr.stock_qty ?? pr.stock ?? 0) <= Number(pr.min_stock ?? 5) ? 'badge-warning' : 'badge-neutral'}">${fmt(pr.stock_qty ?? pr.stock ?? 0)}</span></td>
             <td>
               <button class="btn btn-secondary btn-sm" onclick='openProductModal(${JSON.stringify(pr).replace(/'/g,"&#39;")})'>تعديل</button>
               <button class="btn btn-danger btn-sm" onclick="deleteProduct(${pr.id})">حذف</button>
@@ -3126,7 +3126,7 @@ async function refreshLowStockBadge() {
 }
 
 async function openLowStockModal() {
-  const el = document.getElementById("lowStockList");
+  const el = document.getElementById("lowStockModalList");
   if (!el) return;
   document.getElementById("lowStockModal").style.display = "block";
   try {
@@ -8665,7 +8665,14 @@ async function restoreFromGoogleDrive() {
     bEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;max-height:65vh;overflow-y:auto;">
       <div class="text-muted" style="font-size:12px;">اختر النسخة التي تريد استعادتها (سيتم التحقق من التشفير وحفظ جميع الجداول):</div>
       ${files.map((f) => {
-        const dt = String(f.modifiedTime || "").replace("T", " ").slice(0, 16);
+        let dt = String(f.modifiedTime || "").replace("T", " ").slice(0, 16);
+        try {
+          const dObj = new Date(f.modifiedTime);
+          if (!Number.isNaN(dObj.getTime())) {
+            const pad = (n) => String(n).padStart(2, "0");
+            dt = `${dObj.getFullYear()}-${pad(dObj.getMonth() + 1)}-${pad(dObj.getDate())} ${pad(dObj.getHours())}:${pad(dObj.getMinutes())}`;
+          }
+        } catch (e) {}
         const kb = f.size ? `${Math.max(1, Math.round(Number(f.size) / 1024))} KB` : "—";
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px;border-radius:10px;background:var(--bg,#07111e);border:1px solid var(--border,#334155);">
           <div style="min-width:0;flex:1;">

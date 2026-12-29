@@ -71,7 +71,7 @@
   function invReportCss(landscape) {
     const th = getInvTheme();
     return `
-      @page { size: A4 ${landscape ? "landscape" : "portrait"}; margin: 10mm; }
+      @page { size: A4 ${landscape ? "landscape" : "portrait"}; margin: 5mm; }
       * { box-sizing: border-box; }
       ${th.customFontCss}
       body { font-family: ${th.fontFamilyCss}; direction: rtl; color: #0f172a; margin: 0; padding: 14px; background: #fff; font-size: ${th.fontSize}px; }
@@ -98,7 +98,7 @@
       .inv-sign-box { font-size: 11px; font-weight: 800; color: ${th.primary}; }
       .inv-sign-line { margin-top: 32px; border-top: 1px solid #334155; padding-top: 4px; font-size: 9.5px; color: #64748b; font-weight: 600; }
       .inv-footer { margin-top: 16px; text-align: center; font-size: 9.5px; color: #64748b; }
-      @media print { body { padding: 0; } }
+      @media print { html, body { width: 100% !important; margin: 0 !important; padding: 0 !important; } table { width: 100% !important; } th, td { padding: 4px 3px; line-height: 1.25; } }
     `;
   }
 
@@ -234,6 +234,7 @@
         </div>
         <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
           <input type="text" id="invItemFilter" class="input" placeholder="ابحث بالاسم أو الكود/الباركود..." style="flex:1;min-width:160px;" oninput="window.invFilterItemsTable()" />
+          <button type="button" class="btn btn-secondary btn-sm" style="font-weight:800;" onclick="window.invPrintPriceCatalogPdf()">📄 عرض أسعار A4 PDF</button>
           <button type="button" class="btn btn-primary btn-sm" style="font-weight:800;" onclick="window.invEditProduct(0)">➕ تعريف صنف جديد</button>
         </div>
         <div class="table-wrap" style="max-height:52vh;overflow:auto;">
@@ -433,7 +434,9 @@
         <label style="font-size:11.5px;">اسم الصنف *<input id="invEpName" class="input" value="${esc(pr ? pr.name : "")}" placeholder="مثال: راوتر TP-Link" /></label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <label style="font-size:11.5px;">الكود / الباركود<input id="invEpBarcode" class="input" value="${esc(pr ? (pr.barcode || "") : "")}" placeholder="6281..." /></label>
-          <label style="font-size:11.5px;">الوحدة<input id="invEpUnit" class="input" value="${esc(pr ? (pr.unit || "حبة") : "حبة")}" placeholder="حبة / كرتون / متر" /></label>
+          <label style="font-size:11.5px;">الوحدة<select id="invEpUnit" class="input">
+            ${["حبة","كيس","كرتون","باكت","قطعة","لتر","مل","كيلو","جرام","متر","لفة","جركن","عبوة","قنينة","شدة","طقم","صندوق","درزن","علبة","طن","شوال","برميل","خدمة","ساعة","يوم"].concat(pr && pr.unit && !["حبة","كيس","كرتون","باكت","قطعة","لتر","مل","كيلو","جرام","متر","لفة","جركن","عبوة","قنينة","شدة","طقم","صندوق","درزن","علبة","طن","شوال","برميل","خدمة","ساعة","يوم"].includes(pr.unit) ? [pr.unit] : []).map((u) => `<option value="${esc(u)}" ${(pr ? (pr.unit || "حبة") : "حبة") === u ? "selected" : ""}>${esc(u)}</option>`).join("")}
+          </select></label>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <label style="font-size:11.5px;">سعر الشراء<input id="invEpCost" type="number" step="0.01" class="input" value="${pr ? Number(pr.cost_price || 0) : 0}" /></label>

@@ -584,14 +584,3 @@
   setTimeout(installHooks, 700);
   setTimeout(installHooks, 1800);
 })();
-
-/* __DAFTAR_V211_LOGO_ONLY_SAFE_HOOK__ */
-(function(){
-  var logoSrc = window.__BITHRA_LOGO_B64__ || window.__DAFTAR_LOGO_DATA_URI__ || "./bithra-logo.png";
-  window.__DAFTAR_LOGO_DATA_URI__ = logoSrc;
-  window.wrapHtmlWithDaftarLetterhead = function(html){ return String(html || ""); };
-  if (window.DaftarPrintEngine) {
-    window.DaftarPrintEngine.applyToRawHtml = function(html){ return String(html || ""); };
-    window.DaftarPrintEngine.buildLetterhead = function(){ return ""; };
-  }
-})();

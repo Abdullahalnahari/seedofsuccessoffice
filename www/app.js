@@ -486,14 +486,82 @@ async function loadAuditLogs() {
 
 
 function printThermal() {
-  document.body.classList.add("print-thermal");
-  const active = document.querySelector(".modal-backdrop.open");
-  if (active) {
-    printOnlyModal(active.id);
-    setTimeout(() => document.body.classList.remove("print-thermal"), 900);
+  const active = document.querySelector(".modal-backdrop.open") || document.getElementById("invViewModal") || document.getElementById("txViewModal");
+  if (!active) { toast("افتح الفاتورة أو السند أولاً للطباعة الحرارية"); return; }
+  const bodyEl = active.querySelector(".modal-body") || active;
+  const titleEl = active.querySelector(".modal-title, h3");
+  const titleTxt = (titleEl ? titleEl.textContent : "إيصال حراري").trim();
+  const clone = bodyEl.cloneNode(true);
+  clone.querySelectorAll("button,input,select,textarea,script,style,.no-print,.print-hide,a[href^='https://wa.me'],a[href^='sms:'],a[href^='tel:']").forEach((n) => n.remove());
+  // Convert 7-col invoice table -> compact 4-col thermal table (الصنف | ك | السعر | الإجمالي) so text wraps & NEVER overlaps price
+  clone.querySelectorAll("table").forEach((tbl) => {
+    const ths = tbl.querySelectorAll("thead th");
+    if (ths.length >= 6) {
+      const rows = Array.from(tbl.querySelectorAll("tbody tr")).map((tr) => {
+        const c = tr.cells;
+        const name = (c[1] ? c[1].textContent : "").trim();
+        const unit = (c[2] ? c[2].textContent : "").trim();
+        const price = (c[3] ? c[3].textContent : "").trim();
+        const qty = (c[4] ? c[4].textContent : "").trim();
+        const tot = (c[5] ? c[5].textContent : "").trim();
+        return `<tr>
+          <td style="width:43%;text-align:right;word-break:break-word;overflow-wrap:anywhere;white-space:normal;font-size:9px;line-height:1.25;">${esc(name)}${unit ? ` <span style="color:#444;">(${esc(unit)})</span>` : ""}</td>
+          <td style="width:12%;text-align:center;font-size:8.5px;white-space:nowrap;">${esc(qty)}</td>
+          <td style="width:21%;text-align:center;font-size:8.5px;white-space:nowrap;">${esc(price)}</td>
+          <td style="width:24%;text-align:center;font-weight:800;font-size:8.5px;white-space:nowrap;">${esc(tot)}</td>
+        </tr>`;
+      }).join("");
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin:4px 0;">
+        <thead><tr style="border-top:1px dashed #000;border-bottom:1px dashed #000;">
+          <th style="width:43%;text-align:right;padding:3px 2px;font-size:9px;">الصنف</th>
+          <th style="width:12%;text-align:center;padding:3px 1px;font-size:8.5px;">ك</th>
+          <th style="width:21%;text-align:center;padding:3px 1px;font-size:8.5px;">السعر</th>
+          <th style="width:24%;text-align:center;padding:3px 1px;font-size:8.5px;">الإجمالي</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+      tbl.replaceWith(wrap.firstChild);
+    }
+  });
+  // Strip any download URL line
+  clone.querySelectorAll("div").forEach((d) => {
+    if ((d.textContent || "").includes("تحميل التطبيق:") || (d.textContent || "").includes("daftar-app")) d.remove();
+  });
+  const logoSrc = window.__BITHRA_LOGO_B64__ || "./bithra-logo-sq.png";
+  const shopName = (STATE.settings && STATE.settings.shop_name) || "مركز بذرة نجاح للإستشارات والخدمات الزراعية";
+  const thermalHtml = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${esc(titleTxt)}</title>
+  <style>
+    @page { size: 80mm auto; margin: 2mm; }
+    * { box-sizing: border-box; color: #000 !important; background: transparent !important; box-shadow: none !important; }
+    html, body { width: 76mm; margin: 0 auto; padding: 2mm; font-family: Tahoma, Arial, sans-serif; font-size: 9.5px; line-height: 1.35; background: #fff !important; direction: rtl; }
+    .th-head { text-align: center; border-bottom: 1.5px dashed #000; padding-bottom: 4px; margin-bottom: 5px; }
+    .th-head img { width: 42px; height: 42px; object-fit: contain; margin-bottom: 2px; }
+    .th-title { font-size: 11px; font-weight: 900; margin: 2px 0; }
+    .th-sub { font-size: 8.5px; }
+    table { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; margin: 4px 0 !important; }
+    td, th { padding: 3px 2px !important; border-bottom: 1px dotted #999 !important; vertical-align: top !important; word-break: break-word !important; overflow-wrap: anywhere !important; }
+    .inv-summary, .inv-qr-wrap, .inv-tafqeet-box { border: 1px dashed #000 !important; padding: 4px !important; margin: 4px 0 !important; border-radius: 3px !important; }
+    .inv-sum-line { display: flex !important; justify-content: space-between !important; gap: 6px; padding: 1.5px 0; font-size: 9.5px; }
+    .inv-sum-line.total { font-size: 11px !important; font-weight: 900 !important; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 0; margin: 2px 0; }
+    .inv-qr-wrap { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px; font-size: 8px; }
+    .inv-qr-wrap svg, .inv-qr-wrap img { width: 44px !important; height: 44px !important; flex-shrink: 0; }
+    .th-ftr { text-align: center; border-top: 1.5px dashed #000; margin-top: 6px; padding-top: 4px; font-size: 8.5px; }
+  </style></head><body>
+    <div class="th-head">
+      <img src="${logoSrc}" alt="" onerror="this.style.display='none'" />
+      <div class="th-title">${esc(shopName)}</div>
+      <div class="th-sub">${esc(titleTxt)}</div>
+    </div>
+    ${clone.innerHTML}
+    <div class="th-ftr">شكراً لتعاملكم معنا • مركز بذرة نجاح</div>
+  </body></html>`;
+  if (window.DaftarNativeBridge && typeof window.DaftarNativeBridge.printHtmlNow === "function") {
+    window.DaftarNativeBridge.printHtmlNow(thermalHtml, "Thermal_" + titleTxt.replace(/\s+/g, "_"));
   } else {
-    window.print();
-    setTimeout(() => document.body.classList.remove("print-thermal"), 900);
+    const w = window.open("", "_blank", "width=340,height=600");
+    if (w) { w.document.write(thermalHtml); w.document.close(); setTimeout(() => { w.focus(); w.print(); }, 350); }
+    else { window.print(); }
   }
 }
 
@@ -1255,7 +1323,7 @@ async function viewTransaction(txId) {
       </tr></tbody>
     </table>
     <div style="text-align:center;font-size:12.5px;margin-top:12px;" class="text-muted">${esc(STATE.settings.invoice_footer || "")}</div>
-    <div style="text-align:center;font-size:10.5px;margin-top:6px;color:#64748b;" dir="ltr">تحميل التطبيق: ${esc(getAppDownloadUrl())}</div>
+    
   `;
 
   document.getElementById("txViewFooter").innerHTML = `
@@ -1585,7 +1653,7 @@ async function viewInvoice(invId) {
       ${inv.created_by_name ? `<div><strong>المستخدم:</strong> ${esc(inv.created_by_name)}</div>` : ""}
     </div>
     <div class="table-wrap">
-      <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+      <table style="width:100%;min-width:560px;border-collapse:collapse;table-layout:fixed;">
         <thead><tr>
           <th style="width:5%;text-align:center;padding:5px 2px;">م</th>
           <th style="width:37%;text-align:right;padding:5px 6px;">البيان</th>
@@ -1598,7 +1666,7 @@ async function viewInvoice(invId) {
         <tbody>
           ${data.items.map((i, idx) => `<tr>
             <td style="text-align:center;padding:4px 2px;">${idx + 1}</td>
-            <td style="text-align:right;font-weight:700;padding:4px 6px;">${esc(i.product_name || "")}</td>
+            <td style="text-align:right;font-weight:700;padding:4px 6px;word-break:break-word;overflow-wrap:anywhere;white-space:normal;line-height:1.35;">${esc(i.product_name || "")}</td>
             <td style="text-align:center;white-space:nowrap;">${esc(i.unit || "قطعة")}</td>
             <td style="text-align:center;white-space:nowrap;">${fmt(i.unit_price || 0)}</td>
             <td style="text-align:center;white-space:nowrap;">${fmt(i.qty || 0)}</td>
@@ -1630,7 +1698,7 @@ async function viewInvoice(invId) {
       <div class="inv-sum-line"><span>المتبقي</span><strong class="text-debit">${money(remain)}</strong></div>
     </div>
     <div style="text-align:center;font-size:12.5px;margin-top:12px;" class="text-muted">${esc(STATE.settings.invoice_footer || "")}</div>
-    <div style="text-align:center;font-size:10.5px;margin-top:6px;color:#64748b;" dir="ltr">تحميل التطبيق: ${esc(getAppDownloadUrl())}</div>
+    
   `;
   document.getElementById("invViewFooter").innerHTML = `
     <button class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="deleteInvoice(${inv.id})">حذف</button>

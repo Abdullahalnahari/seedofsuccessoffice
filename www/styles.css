@@ -1865,3 +1865,16 @@ body.tpl-detailed .inv-extra-detail { display: block !important; }
 .sidebar .sb-ic-violet svg { background: rgba(139,92,246,.18); color: #a78bfa; }
 .sidebar .sb-ic-sky svg { background: rgba(14,165,233,.18); color: #38bdf8; }
 .sidebar .sb-ic-teal svg { background: rgba(20,184,166,.18); color: #2dd4bf; }
+
+/* v2.13: Prevent logo cropping anywhere across the app (Seed of Success) */
+.brand-logo-img,
+.doc-header-logo,
+.sidebar-top-brand .brand-logo-img,
+.gn-splash-logo,
+#sidebarShopLogo,
+#custLogoPreview {
+  object-fit: contain !important;
+  background: #ffffff !important;
+  padding: 3px !important;
+  box-sizing: border-box !important;
+}

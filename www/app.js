@@ -3416,6 +3416,10 @@ let QT_PRODUCTS = [];
 let TP_DATA = null;
 let TP_TAB = "sell";
 
+let QT_EDIT_ID = null;
+let QT_ARCHIVE_ALL = [];
+let QT_COMPARE_IDS = new Set();
+
 async function openQuotationsModal() {
   document.getElementById("quotationsModal").style.display = "block";
   const [pRes, cRes] = await Promise.all([api("/api/products"), api("/api/parties")]);
@@ -3455,61 +3459,251 @@ function renderQtDraft() {
   const sub = QT_DRAFT_ITEMS.reduce((s, x) => s + Number(x.qty) * Number(x.unit_price), 0);
   if (totEl) totEl.textContent = fmt(Math.max(0, sub - disc));
   if (!el) return;
-  el.innerHTML = QT_DRAFT_ITEMS.map((x, i) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border,#1e293b);">
-    <span>${esc(x.name)} × ${x.qty} = ${fmt(x.qty * x.unit_price)}</span>
+  el.innerHTML = QT_DRAFT_ITEMS.map((x, i) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border,#1e293b);">
+    <span style="flex:1;">${esc(x.name)} × <b>${x.qty}</b> = <b>${fmt(x.qty * x.unit_price)}</b></span>
     <button type="button" class="btn btn-danger btn-sm" style="padding:1px 6px;font-size:10px;" onclick="QT_DRAFT_ITEMS.splice(${i},1);renderQtDraft()">✕</button>
   </div>`).join("");
+}
+
+function cancelEditQuotation() {
+  QT_EDIT_ID = null;
+  QT_DRAFT_ITEMS = [];
+  const bn = document.getElementById("qtEditBanner");
+  if (bn) bn.style.display = "none";
+  const refEl = document.getElementById("qtRefNo"); if (refEl) refEl.value = "";
+  const vuEl = document.getElementById("qtValidUntil"); if (vuEl) vuEl.value = "";
+  const dEl = document.getElementById("qtDiscount"); if (dEl) dEl.value = "0";
+  const nEl = document.getElementById("qtNotes"); if (nEl) nEl.value = "";
+  const btn = document.getElementById("qtSaveBtn");
+  if (btn) btn.innerHTML = `💾 حفظ عرض السعر (<span id="qtTotalLbl">0</span>)`;
+  renderQtDraft();
+}
+
+function startEditQuotation(id) {
+  const q = QT_ARCHIVE_ALL.find((x) => Number(x.id) === Number(id));
+  if (!q) return;
+  QT_EDIT_ID = q.id;
+  QT_DRAFT_ITEMS = (q.items || []).map((it) => ({
+    product_id: Number(it.product_id || 0),
+    name: it.name || "صنف",
+    qty: Number(it.qty || 1),
+    unit_price: Number(it.unit_price || 0),
+    total: Number(it.qty || 1) * Number(it.unit_price || 0),
+  }));
+  const ps = document.getElementById("qtPartySelect"); if (ps) ps.value = q.party_id ? String(q.party_id) : "";
+  const refEl = document.getElementById("qtRefNo"); if (refEl) refEl.value = q.ref_no || "";
+  const vuEl = document.getElementById("qtValidUntil"); if (vuEl) vuEl.value = q.valid_until || "";
+  const dEl = document.getElementById("qtDiscount"); if (dEl) dEl.value = String(q.discount || 0);
+  const nEl = document.getElementById("qtNotes"); if (nEl) nEl.value = q.notes || "";
+  const bn = document.getElementById("qtEditBanner");
+  const bt = document.getElementById("qtEditBannerTxt");
+  if (bt) bt.textContent = `✏️ وضع تعديل العرض ${q.ref_no || ("#" + q.id)} (${q.party_name || "عميل عام"})`;
+  if (bn) bn.style.display = "flex";
+  const btn = document.getElementById("qtSaveBtn");
+  if (btn) btn.innerHTML = `💾 حفظ التعديلات (<span id="qtTotalLbl">0</span>)`;
+  renderQtDraft();
+  const modal = document.getElementById("quotationsModal");
+  if (modal) modal.scrollTop = 0;
 }
 
 async function submitQuotation() {
   if (!QT_DRAFT_ITEMS.length) { toast("أضف صنفاً واحداً على الأقل"); return; }
   const ps = document.getElementById("qtPartySelect");
+  const payload = {
+    party_id: ps?.value ? Number(ps.value) : null,
+    party_name: ps?.selectedOptions?.[0]?.textContent || "عميل عام",
+    ref_no: (document.getElementById("qtRefNo")?.value || "").trim(),
+    valid_until: document.getElementById("qtValidUntil")?.value || "",
+    items: QT_DRAFT_ITEMS,
+    discount: Number(document.getElementById("qtDiscount")?.value || 0),
+    notes: (document.getElementById("qtNotes")?.value || "").trim(),
+  };
   try {
-    await api("/api/quotations", {
-      method: "POST",
-      body: JSON.stringify({
-        party_id: ps?.value ? Number(ps.value) : null,
-        party_name: ps?.selectedOptions?.[0]?.textContent || "عميل عام",
-        valid_until: document.getElementById("qtValidUntil")?.value || "",
-        items: QT_DRAFT_ITEMS,
-        discount: Number(document.getElementById("qtDiscount")?.value || 0),
-        notes: (document.getElementById("qtNotes")?.value || "").trim(),
-      }),
-    });
-    QT_DRAFT_ITEMS = [];
-    document.getElementById("qtDiscount").value = "0";
-    document.getElementById("qtNotes").value = "";
-    renderQtDraft();
-    toast("✅ تم حفظ عرض السعر");
+    if (QT_EDIT_ID) {
+      await api(`/api/quotations/${QT_EDIT_ID}`, { method: "PUT", body: JSON.stringify(payload) });
+      toast("✅ تم تحديث عرض السعر وحفظ نسخة جديدة في الأرشيف");
+    } else {
+      await api("/api/quotations", { method: "POST", body: JSON.stringify(payload) });
+      toast("✅ تم حفظ عرض السعر في الأرشيف");
+    }
+    cancelEditQuotation();
     await loadQuotationsList();
   } catch (e) { toast(e.message || "تعذر حفظ العرض"); }
+}
+
+function buildQuotationPdfBody(q) {
+  const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
+  const rows = (q.items || []).map((it, i) => `<tr>
+    <td style="text-align:center;width:34px;">${i + 1}</td>
+    <td style="text-align:right;font-weight:700;">${esc(it.name || "")}</td>
+    <td style="text-align:center;width:68px;">${fmt(it.qty || 1)}</td>
+    <td style="text-align:center;width:96px;">${fmt(it.unit_price || 0)} ${esc(curr)}</td>
+    <td style="text-align:center;font-weight:800;width:108px;">${fmt(Number(it.qty || 1) * Number(it.unit_price || 0))} ${esc(curr)}</td>
+  </tr>`).join("");
+  const sub = Number(q.subtotal != null ? q.subtotal : (q.items || []).reduce((s, it) => s + Number(it.qty || 1) * Number(it.unit_price || 0), 0));
+  const disc = Number(q.discount || 0);
+  const tot = Math.max(0, sub - disc);
+  return `
+    <table>
+      <thead><tr><th>م</th><th>اسم الصنف / البيان</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+      <table style="width:280px !important;margin:0 !important;">
+        <tr><td style="font-weight:700;">المجموع الفرعي</td><td style="text-align:center;">${fmt(sub)} ${esc(curr)}</td></tr>
+        ${disc > 0 ? `<tr><td style="font-weight:700;color:#b91c1c;">الخصم</td><td style="text-align:center;color:#b91c1c;">-${fmt(disc)} ${esc(curr)}</td></tr>` : ""}
+        <tr><td style="font-weight:900;background:#ecfdf5 !important;color:#14532d !important;">الإجمالي النهائي</td><td style="text-align:center;font-weight:900;font-size:13px;background:#ecfdf5 !important;color:#14532d !important;">${fmt(tot)} ${esc(curr)}</td></tr>
+      </table>
+    </div>
+    ${q.valid_until ? `<div style="margin-top:8px;font-size:11px;color:#166534;"><strong>صالح حتى تاريخ:</strong> ${esc(q.valid_until)}</div>` : ""}
+  `;
+}
+
+function openQuotationPdf(id) {
+  const q = QT_ARCHIVE_ALL.find((x) => Number(x.id) === Number(id));
+  if (!q) return;
+  if (!window.BithraPdfStudio) { toast("محرر PDF غير جاهز"); return; }
+  window.BithraPdfStudio.openEditor({
+    subject: `عرض سعر — ${q.party_name || "عميل عام"}`,
+    refNo: q.ref_no || `QT-${q.id}`,
+    date: q.date || todayStr(),
+    recipient: q.party_name || "عميل عام",
+    bodyHtml: buildQuotationPdfBody(q),
+    notes: q.notes || "الأسعار بالريال اليمني • العرض صالح حسب المدة الموضحة أعلاه.",
+    jobName: `Quote_${q.ref_no || q.id}`,
+    orientation: "portrait",
+  });
+}
+
+function previewDraftQuotationPdf() {
+  if (!QT_DRAFT_ITEMS.length) { toast("أضف صنفاً واحداً على الأقل للمعاينة"); return; }
+  const ps = document.getElementById("qtPartySelect");
+  const sub = QT_DRAFT_ITEMS.reduce((s, x) => s + Number(x.qty) * Number(x.unit_price), 0);
+  const disc = Number(document.getElementById("qtDiscount")?.value || 0);
+  const q = {
+    id: QT_EDIT_ID || 0,
+    ref_no: (document.getElementById("qtRefNo")?.value || "").trim() || "QT-DRAFT",
+    party_name: ps?.selectedOptions?.[0]?.textContent || "عميل عام",
+    date: new Date().toISOString().slice(0, 10),
+    valid_until: document.getElementById("qtValidUntil")?.value || "",
+    items: QT_DRAFT_ITEMS,
+    subtotal: sub,
+    discount: disc,
+    total: Math.max(0, sub - disc),
+    notes: (document.getElementById("qtNotes")?.value || "").trim(),
+  };
+  if (window.BithraPdfStudio) {
+    window.BithraPdfStudio.openEditor({
+      subject: `عرض سعر — ${q.party_name}`,
+      refNo: q.ref_no,
+      date: q.date,
+      recipient: q.party_name,
+      bodyHtml: buildQuotationPdfBody(q),
+      notes: q.notes || "الأسعار بالريال اليمني • مسودة عرض سعر قبل الحفظ.",
+      jobName: `Quote_${q.ref_no}`,
+    });
+  }
+}
+
+function toggleQtCompare(id, checked) {
+  const num = Number(id);
+  if (checked) QT_COMPARE_IDS.add(num); else QT_COMPARE_IDS.delete(num);
+  const cnt = document.getElementById("qtCompareCount");
+  if (cnt) cnt.textContent = String(QT_COMPARE_IDS.size);
+}
+
+function compareSelectedQuotations() {
+  const panel = document.getElementById("qtComparePanel");
+  if (!panel) return;
+  const chosen = QT_ARCHIVE_ALL.filter((q) => QT_COMPARE_IDS.has(Number(q.id)));
+  if (chosen.length < 2) {
+    toast("اختر عرضين على الأقل للمقارنة");
+    return;
+  }
+  const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
+  const totals = chosen.map((q) => Number(q.total || 0));
+  const minTot = Math.min(...totals);
+  const maxTot = Math.max(...totals);
+  const itemNames = Array.from(new Set(chosen.flatMap((q) => (q.items || []).map((it) => String(it.name || "").trim())).filter(Boolean)));
+  const headCols = chosen.map((q) => `<th style="padding:5px;border:1px solid #334155;font-size:11px;">${esc(q.ref_no || ("#" + q.id))}<br/><span style="font-weight:400;font-size:10px;">${esc(q.party_name || "")}</span></th>`).join("");
+  const itemRows = itemNames.map((nm) => {
+    const cells = chosen.map((q) => {
+      const found = (q.items || []).find((it) => String(it.name || "").trim() === nm);
+      return `<td style="padding:5px;border:1px solid #334155;text-align:center;font-size:11px;">${found ? `${fmt(found.unit_price)} × ${found.qty}` : "—"}</td>`;
+    }).join("");
+    return `<tr><td style="padding:5px;border:1px solid #334155;font-size:11px;font-weight:700;">${esc(nm)}</td>${cells}</tr>`;
+  }).join("");
+  const totRow = chosen.map((q) => {
+    const t = Number(q.total || 0);
+    const col = t === minTot ? "#22c55e" : (t === maxTot ? "#f87171" : "#f8fafc");
+    return `<td style="padding:6px;border:1px solid #334155;text-align:center;font-weight:900;color:${col};font-size:11.5px;">${fmt(t)} ${esc(curr)}${t === minTot ? " ✓ أقل" : ""}</td>`;
+  }).join("");
+  panel.style.display = "block";
+  panel.innerHTML = `<div style="border:1px solid #22c55e;border-radius:10px;padding:8px;background:#0f172a;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <strong style="font-size:12px;color:#86efac;">📊 مقارنة العروض المحددة (${chosen.length})</strong>
+      <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 7px;font-size:10.5px;" onclick="document.getElementById('qtComparePanel').style.display='none'">إخفاء</button>
+    </div>
+    <table style="width:100%;border-collapse:collapse;">
+      <thead><tr style="background:#1e293b;"><th style="padding:5px;border:1px solid #334155;font-size:11px;">الصنف / البند</th>${headCols}</tr></thead>
+      <tbody>${itemRows}<tr style="background:#1e293b;"><td style="padding:6px;border:1px solid #334155;font-weight:900;font-size:11.5px;">الإجمالي النهائي</td>${totRow}</tr></tbody>
+    </table>
+  </div>`;
+}
+
+function renderQuotationsArchive() {
+  const el = document.getElementById("quotationsList");
+  if (!el) return;
+  const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
+  const qStr = (document.getElementById("qtArchiveSearch")?.value || "").trim().toLowerCase();
+  const stFilter = document.getElementById("qtArchiveFilter")?.value || "all";
+  let list = QT_ARCHIVE_ALL.slice();
+  if (stFilter === "open") list = list.filter((q) => q.status !== "converted");
+  if (stFilter === "converted") list = list.filter((q) => q.status === "converted");
+  if (qStr) {
+    list = list.filter((q) => {
+      const hay = `${q.id} ${q.ref_no || ""} ${q.party_name || ""} ${q.date || ""} ${(q.items || []).map((i) => i.name).join(" ")}`.toLowerCase();
+      return hay.includes(qStr);
+    });
+  }
+  if (!list.length) {
+    el.innerHTML = `<div class="text-muted" style="text-align:center;padding:16px;">لا توجد عروض أسعار مطابقة في الأرشيف</div>`;
+    return;
+  }
+  el.innerHTML = list.map((q) => {
+    const refLabel = q.ref_no || `#${q.id}`;
+    const lines = (q.items || []).map((i) => `- ${i.name} × ${i.qty} = ${fmt(i.total)}`).join("\n");
+    const msg = `السلام عليكم ${q.party_name}\nعرض سعر ${refLabel} من ${STATE.settings.shop_name || "بذرة نجاح"}:\n${lines}\nالإجمالي: ${fmt(q.total)} ${curr}${q.valid_until ? "\nصالح حتى: " + q.valid_until : ""}`;
+    const wa = buildWaUrl(q.party_phone, msg);
+    const checked = QT_COMPARE_IDS.has(Number(q.id)) ? "checked" : "";
+    return `<div style="padding:10px;border:1px solid var(--border,#334155);border-radius:10px;margin-bottom:8px;background:var(--surface,#0f172a);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;">
+          <input type="checkbox" ${checked} onchange="toggleQtCompare(${q.id}, this.checked)" />
+          <strong>${esc(refLabel)} — ${esc(q.party_name)}</strong>
+          ${q.revision && q.revision > 1 ? `<span style="font-size:10px;background:#1e3a8a;color:#bfdbfe;padding:1px 6px;border-radius:99px;">نسخة ${q.revision}</span>` : ""}
+        </label>
+        <span style="color:#10b981;font-weight:800;font-size:13px;">${fmt(q.total)} ${esc(curr)}</span>
+      </div>
+      <div class="text-muted" style="font-size:11px;margin-bottom:6px;">${esc(q.date)}${q.valid_until ? ` • صالح حتى ${esc(q.valid_until)}` : ""} • ${(q.items || []).length} صنف | ${q.status === "converted" ? "✅ محوّل لفاتورة" : "مفتوح"}</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px;font-size:11px;" onclick="openQuotationPdf(${q.id})">📄 PDF / تحرير</button>
+        <button type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px;font-size:11px;" onclick="startEditQuotation(${q.id})">✏️ تعديل</button>
+        ${q.status !== "converted" ? `<button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px;font-size:11px;background:#0284c7;" onclick="convertQuotation(${q.id})">تحويل لفاتورة</button>` : ""}
+        <a class="btn btn-whatsapp btn-sm" style="padding:4px 8px;font-size:11px;text-decoration:none;" href="${wa}" target="_blank">💬 واتساب</a>
+        ${!IS_CASHIER_MODE ? `<button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:11px;" onclick="deleteQuotation(${q.id})">حذف</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
 }
 
 async function loadQuotationsList() {
   const el = document.getElementById("quotationsList");
   if (!el) return;
-  const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
   try {
     const res = await api("/api/quotations");
-    const list = (res && res.quotations) || [];
-    if (!list.length) { el.innerHTML = `<div class="text-muted" style="text-align:center;padding:16px;">لا توجد عروض أسعار محفوظة</div>`; return; }
-    el.innerHTML = list.map((q) => {
-      const lines = (q.items || []).map((i) => `- ${i.name} × ${i.qty} = ${fmt(i.total)}`).join("\n");
-      const msg = `السلام عليكم ${q.party_name}\nعرض سعر #${q.id} من ${STATE.settings.shop_name || "دفتري"}:\n${lines}\nالإجمالي: ${fmt(q.total)} ${curr}${q.valid_until ? "\nصالح حتى: " + q.valid_until : ""}`;
-      const wa = buildWaUrl(q.party_phone, msg);
-      return `<div style="padding:10px;border:1px solid var(--border,#334155);border-radius:10px;margin-bottom:8px;background:var(--bg,#07111e);">
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-          <strong>#${q.id} — ${esc(q.party_name)}</strong>
-          <span style="color:#10b981;font-weight:800;">${fmt(q.total)} ${esc(curr)}</span>
-        </div>
-        <div class="text-muted" style="font-size:11.5px;margin-bottom:6px;">${esc(q.date)} | ${q.status === "converted" ? "✅ تم التحويل لفاتورة" : "مفتوح"}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${q.status !== "converted" ? `<button type="button" class="btn btn-primary btn-sm" onclick="convertQuotation(${q.id})">✅ تحويل لفاتورة</button>` : ""}
-          <a class="btn btn-whatsapp btn-sm" href="${wa}" target="_blank" style="text-decoration:none;">💬 واتساب</a>
-          ${!IS_CASHIER_MODE ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteQuotation(${q.id})">حذف</button>` : ""}
-        </div>
-      </div>`;
-    }).join("");
+    QT_ARCHIVE_ALL = (res && res.quotations) || [];
+    renderQuotationsArchive();
   } catch (e) { el.innerHTML = `<div class="text-muted">تعذر التحميل</div>`; }
 }
 
@@ -3526,6 +3720,7 @@ async function convertQuotation(id) {
 
 async function deleteQuotation(id) {
   if (!(await daftarConfirm("هل أنت متأكد من حذف عرض السعر؟", { danger: true }))) return;
+  QT_COMPARE_IDS.delete(Number(id));
   try { await api(`/api/quotations/${id}`, { method: "DELETE" }); await loadQuotationsList(); } catch (e) { toast(e.message); }
 }
 

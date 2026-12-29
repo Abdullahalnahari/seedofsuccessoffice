@@ -34,7 +34,7 @@
     }
     #gnSplash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
     .gn-splash-logo {
-      width: 112px; height: 112px; border-radius: 28px; object-fit: cover;
+      width: 112px; height: 112px; border-radius: 24px; object-fit: contain; background: #ffffff; padding: 6px; box-sizing: border-box;
       border: 2px solid rgba(56, 189, 248, 0.55);
       box-shadow: 0 0 36px rgba(56, 189, 248, 0.28), 0 12px 28px rgba(0, 0, 0, 0.45);
       animation: gnPulse 0.8s ease-out forwards;
@@ -131,7 +131,7 @@
   <!-- LOGIN OVERLAY (shown only when auth lock is enabled) -->
   <div id="loginOverlay" class="no-print" style="display:none;position:fixed;inset:0;z-index:9960;background:var(--bg);align-items:center;justify-content:center;padding:16px;">
     <div class="card" style="width:100%;max-width:390px;text-align:center;">
-      <img src="./logo.jpg" alt="جلاكسي تك" style="width:68px;height:68px;border-radius:16px;object-fit:cover;margin-bottom:8px;border:2px solid var(--primary);" />
+      <img src="./logo.jpg" alt="جلاكسي تك" style="width:68px;height:68px;border-radius:16px;object-fit:contain;background:#fff;padding:2px;margin-bottom:8px;border:2px solid var(--primary);" />
       <h2 style="margin:0 0 4px;font-size:18px;" id="loginShopTitle">جلاكسي تك | GALAXY -TEK</h2>
       <p class="text-muted" style="font-size:12.5px;margin:0 0 12px;">تسجيل الدخول — لجميع المستخدمين والمديرين</p>
       <div class="form-grid" style="text-align:right;gap:10px;">
@@ -1006,7 +1006,7 @@
             بعد تفعيل نسختك، يمكنك رفع شعار متجرك ليظهر على <strong>الفواتير والسندات وكشوفات الحساب</strong>، بينما يبقى اسم التطبيق وشعار <strong>جلاكسي تك</strong> محفوظاً داخل التطبيق.
           </p>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <img id="custLogoPreview" src="./logo.jpg" alt="شعار المتجر" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--border);" />
+            <img id="custLogoPreview" src="./logo.jpg" alt="شعار المتجر" style="width:64px;height:64px;border-radius:12px;object-fit:contain;background:#fff;padding:2px;border:1px solid var(--border);" />
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <label class="btn btn-primary" id="btnCustLogoUpload" style="cursor:pointer;margin:0;">
                 🖼️ اختيار شعار المتجر
@@ -1317,7 +1317,7 @@
           <div id="setPage-about" style="display:none;">
             <div class="card" style="margin-top:12px;">
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-              <img src="./galaxy-logo.jpg" alt="جلاكسي تك" style="width:48px;height:48px;border-radius:12px;object-fit:cover;" />
+              <img src="./galaxy-logo.jpg" alt="جلاكسي تك" style="width:48px;height:48px;border-radius:12px;object-fit:contain;background:#fff;padding:2px;" />
               <div>
                 <h2 class="card-title" style="margin:0;">عن جلاكسي تك | GALAXY -TEK</h2>
                 <div class="text-muted" style="font-size:12px;">حلول برمجية ومحاسبية ذكية للأعمال والتجار</div>
@@ -1336,7 +1336,7 @@
             </div>
           </div>
 <div class="card" style="margin-top:16px;text-align:center;">
-          <img src="./logo.jpg" alt="جلاكسي تك" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:1px solid var(--border);margin-bottom:6px;" />
+          <img src="./logo.jpg" alt="جلاكسي تك" style="width:52px;height:52px;border-radius:12px;object-fit:contain;background:#fff;padding:2px;border:1px solid var(--border);margin-bottom:6px;" />
           <div style="font-weight:700;font-size:14px;">جلاكسي تك | GALAXY -TEK</div>
           <div class="text-muted" style="font-size:12px;margin-top:4px;">جميع الحقوق محفوظة © جلاكسي تك — تصميم وبرمجة وتطوير وتعديل الأنظمة</div>
           <div class="text-muted" style="font-size:12px;margin-top:2px;">واتساب: <strong style="direction:ltr;display:inline-block;color:#22c55e;">734579637</strong> • اتصال: <strong style="direction:ltr;display:inline-block;">783303489</strong></div>
@@ -1771,6 +1771,7 @@
   <script src="./app.js"></script>
   <script src="./daftar_inventory.js"></script>
 <script src="./bithra_assets.js"></script>
+  <script src="./bithra_pdf_studio.js"></script>
   <script src="./daftar_print_engine.js"></script>
   <script src="./daftar_ui_pro.js"></script>
 
@@ -1778,7 +1779,7 @@
   <div id="termsGateModal" style="display:none;position:fixed;inset:0;z-index:9950;background:rgba(7,17,30,0.92);backdrop-filter:blur(6px);padding:18px;overflow-y:auto;">
     <div style="max-width:520px;margin:20px auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,0.28);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
       <div style="text-align:center;margin-bottom:12px;">
-        <img src="./logo.jpg" alt="جلاكسي تك" style="width:62px;height:62px;border-radius:16px;object-fit:cover;border:1px solid rgba(56,189,248,0.45);" />
+        <img src="./logo.jpg" alt="جلاكسي تك" style="width:62px;height:62px;border-radius:16px;object-fit:contain;background:#fff;padding:2px;border:1px solid rgba(56,189,248,0.45);" />
         <h2 style="margin:8px 0 4px;font-size:19px;">دليل حفظ البيانات والنسخ الاحتياطي التلقائي</h2>
         <div style="font-size:12px;color:#94a3b8;">جلاكسي تك | GALAXY -TEK — تطبيق دفتري</div>
       </div>
@@ -1820,7 +1821,7 @@
   <!-- App Lock Overlay (PIN + Device Biometric/Keyguard) -->
   <div id="appLockOverlay" style="display:none;position:fixed;inset:0;z-index:9990;background:radial-gradient(circle at 50% 25%, #0f2f46 0%, #07111e 70%);color:#f8fafc;padding:24px;text-align:center;">
     <div style="max-width:340px;margin:12vh auto 0;">
-      <img src="./logo.jpg" alt="دفتري" style="width:76px;height:76px;border-radius:20px;object-fit:cover;border:2px solid rgba(56,189,248,0.5);box-shadow:0 0 28px rgba(56,189,248,0.28);" />
+      <img src="./logo.jpg" alt="دفتري" style="width:76px;height:76px;border-radius:20px;object-fit:contain;background:#fff;padding:2px;border:2px solid rgba(56,189,248,0.5);box-shadow:0 0 28px rgba(56,189,248,0.28);" />
       <h2 style="margin:14px 0 4px;font-size:21px;">تطبيق دفتري مقفول</h2>
       <div style="font-size:13px;color:#94a3b8;margin-bottom:18px;">أدخل رمز PIN أو افتح بالبصمة للمتابعة</div>
       <input id="unlockPinInput" type="password" inputmode="numeric" placeholder="••••" maxlength="8" style="width:100%;text-align:center;font-size:24px;letter-spacing:8px;padding:12px;border-radius:12px;border:1px solid rgba(56,189,248,0.4);background:rgba(255,255,255,0.06);color:#fff;margin-bottom:10px;" onkeydown="if(event.key==='Enter') unlockWithPin();" />
@@ -2231,16 +2232,26 @@
   </div>
 
 
-  <!-- v39: Quotations Modal -->
-  <div id="quotationsModal" style="display:none;position:fixed;inset:0;z-index:9940;background:rgba(7,17,30,0.88);padding:14px;overflow-y:auto;">
-    <div style="max-width:580px;margin:18px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:16px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="margin:0;font-size:16px;">📝 عروض الأسعار وتحويلها لفاتورة</h3>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('quotationsModal').style.display='none'">إغلاق</button>
+  <!-- v2.13: Quotations Hub (Editor + Archive + Comparison + Official A4 PDF) -->
+  <div id="quotationsModal" style="display:none;position:fixed;inset:0;z-index:9940;background:rgba(7,17,30,0.92);padding:10px;overflow-y:auto;">
+    <div style="max-width:680px;margin:10px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+        <h3 style="margin:0;font-size:15.5px;">📝 عروض الأسعار والأرشيف والمقارنة</h3>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf()">📄 كتالوج الأصناف A4</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('quotationsModal').style.display='none'">إغلاق</button>
+        </div>
       </div>
+
+      <div id="qtEditBanner" style="display:none;background:rgba(245,158,11,0.16);border:1px solid #f59e0b;border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:12px;align-items:center;justify-content:space-between;gap:8px;">
+        <span id="qtEditBannerTxt">✏️ وضع تعديل عرض سعر</span>
+        <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:11px;" onclick="cancelEditQuotation()">إلغاء التعديل</button>
+      </div>
+
       <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:10px;margin-bottom:10px;">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:8px;">
           <select class="input" id="qtPartySelect"></select>
+          <input class="input" id="qtRefNo" placeholder="رقم العرض (تلقائي)" />
           <input class="input" type="date" id="qtValidUntil" title="صالح حتى" />
         </div>
         <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:6px;margin-bottom:8px;align-items:center;">
@@ -2250,13 +2261,29 @@
           <button type="button" class="btn btn-primary btn-sm" onclick="addQtItem()">+</button>
         </div>
         <div id="qtDraftItems" style="font-size:12px;margin-bottom:8px;"></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:7px;margin-bottom:8px;">
           <input class="input" type="number" step="any" id="qtDiscount" value="0" placeholder="خصم" oninput="renderQtDraft()" />
-          <input class="input" id="qtNotes" placeholder="ملاحظة العرض" />
+          <input class="input" id="qtNotes" placeholder="ملاحظة العرض / شروط الدفع والتسليم" />
         </div>
-        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="submitQuotation()">💾 حفظ عرض السعر (<span id="qtTotalLbl">0</span>)</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="qtSaveBtn" class="btn btn-primary btn-sm" style="flex:1;" onclick="submitQuotation()">💾 حفظ عرض السعر (<span id="qtTotalLbl">0</span>)</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="previewDraftQuotationPdf()">📄 معاينة وتحرير PDF</button>
+        </div>
       </div>
-      <div id="quotationsList" style="max-height:40vh;overflow-y:auto;"></div>
+
+      <div style="background:var(--bg,#07111e);border:1px solid var(--border,#334155);border-radius:12px;padding:9px;margin-bottom:8px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+          <input id="qtArchiveSearch" class="input" placeholder="ابحث في الأرشيف بالعميل أو الرقم أو الصنف..." style="flex:1;min-width:150px;font-size:11.5px;" oninput="renderQuotationsArchive()" />
+          <select id="qtArchiveFilter" class="input" style="font-size:11.5px;" onchange="renderQuotationsArchive()">
+            <option value="all">كل الحالات</option>
+            <option value="open">مفتوح / مسودة</option>
+            <option value="converted">محوّل لفاتورة</option>
+          </select>
+          <button type="button" class="btn btn-primary btn-sm" style="font-size:11px;" onclick="compareSelectedQuotations()">📊 مقارنة المحددة (<span id="qtCompareCount">0</span>)</button>
+        </div>
+        <div id="qtComparePanel" style="display:none;margin-bottom:8px;overflow-x:auto;"></div>
+        <div id="quotationsList" style="max-height:42vh;overflow-y:auto;"></div>
+      </div>
     </div>
   </div>
 

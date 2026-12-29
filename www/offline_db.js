@@ -2035,8 +2035,11 @@
       const subtotal = round2(items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.unit_price || 0), 0));
       const discount = round2(Math.max(0, Number(body.discount || 0)));
       const total = round2(Math.max(0, subtotal - discount));
+      const _qidNew = nextId(db, "quotations");
       const q = {
-        id: nextId(db, "quotations"),
+        id: _qidNew,
+        ref_no: String(body.ref_no || ("QT-" + String(todayStr()).slice(0, 4) + "-" + String(_qidNew).padStart(4, "0"))).trim(),
+        revision: 1,
         party_id: body.party_id ? Number(body.party_id) : null,
         party_name: String(body.party_name || "").trim(),
         date: body.date || todayStr(),
@@ -2119,6 +2122,36 @@
       q.converted_invoice_id = invId;
       saveDb(db);
       return jsonRes({ ok: true, invoice: inv, quotation: q });
+    }
+    if (path.match(/^\/api\/quotations\/\d+$/) && method === "PUT") {
+      const qid = Number(path.split("/")[3]);
+      const q = (db.quotations || []).find((x) => Number(x.id) === qid);
+      if (!q) return jsonRes({ ok: false, error: "عرض السعر غير موجود" }, 404);
+      const items = Array.isArray(body.items) ? body.items : (q.items || []);
+      if (!items.length) return jsonRes({ ok: false, error: "أضف صنفاً واحداً على الأقل" }, 400);
+      const subtotal = round2(items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.unit_price || 0), 0));
+      const discount = round2(Math.max(0, Number(body.discount != null ? body.discount : q.discount || 0)));
+      const total = round2(Math.max(0, subtotal - discount));
+      q.party_id = body.party_id ? Number(body.party_id) : (body.party_id === null || body.party_id === "" ? null : q.party_id);
+      q.party_name = body.party_name != null ? String(body.party_name).trim() : q.party_name;
+      if (body.ref_no != null && String(body.ref_no).trim()) q.ref_no = String(body.ref_no).trim();
+      if (body.date) q.date = body.date;
+      if (body.valid_until != null) q.valid_until = body.valid_until;
+      q.items = items.map((it) => ({
+        product_id: Number(it.product_id || 0),
+        name: String(it.name || "").trim(),
+        qty: Number(it.qty || 1),
+        unit_price: Number(it.unit_price || 0),
+        total: round2(Number(it.qty || 1) * Number(it.unit_price || 0)),
+      }));
+      q.subtotal = subtotal;
+      q.discount = discount;
+      q.total = total;
+      if (body.notes != null) q.notes = String(body.notes).trim();
+      q.revision = Number(q.revision || 1) + 1;
+      q.updated_at = nowIso();
+      saveDb(db);
+      return jsonRes({ ok: true, quotation: q });
     }
     if (path.match(/^\/api\/quotations\/\d+$/) && method === "DELETE") {
       const _pe = checkPerm("delete", "الحذف"); if (_pe) return _pe;

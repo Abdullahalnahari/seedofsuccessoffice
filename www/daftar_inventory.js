@@ -739,4 +739,80 @@
     </body></html>`;
     previewInvPdf(html, `تقرير الجرد — ${rec.period_label}`);
   };
+
+  /* -------- PRICE CATALOG A4 PDF (Seed of Success Official Letterhead) -------- */
+  window.invPrintPriceCatalogPdf = async function () {
+    try {
+      const res = await api("/api/products");
+      const products = (res && res.products) || [];
+      if (!products.length) {
+        if (typeof toast === "function") toast("لا توجد أصناف في المخزن لإنشاء عرض الأسعار");
+        return;
+      }
+      const totalQty = products.reduce((s, p) => s + Number(p.stock_qty != null ? p.stock_qty : (p.stock || 0)), 0);
+      const totalSaleVal = products.reduce((s, p) => {
+        const q = Number(p.stock_qty != null ? p.stock_qty : (p.stock || 0));
+        return s + q * Number(p.sale_price || 0);
+      }, 0);
+      const rows = products.map((p, idx) => {
+        const q = Number(p.stock_qty != null ? p.stock_qty : (p.stock || 0));
+        const unit = esc(p.unit || "قطعة");
+        const price = fmt(Number(p.sale_price || 0));
+        const note = p.category ? esc(p.category) : (p.barcode ? esc(p.barcode) : "—");
+        return `<tr>
+          <td style="text-align:center;font-weight:700;width:36px;">${idx + 1}</td>
+          <td style="text-align:right;font-weight:700;">${esc(p.name || "")}</td>
+          <td style="text-align:center;width:66px;">${unit}</td>
+          <td style="text-align:center;font-weight:800;color:#14532d;width:92px;">${price} ${cur()}</td>
+          <td style="text-align:center;width:64px;">${fmt(q)}</td>
+          <td style="text-align:center;font-size:10px;color:#475569;width:96px;">${note}</td>
+        </tr>`;
+      }).join("");
+      const bodyHtml = `
+        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:110px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:7px 10px;text-align:center;">
+            <div style="font-size:10px;color:#166534;">إجمالي الأصناف</div>
+            <div style="font-size:15px;font-weight:900;color:#14532d;">${products.length}</div>
+          </div>
+          <div style="flex:1;min-width:110px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:7px 10px;text-align:center;">
+            <div style="font-size:10px;color:#166534;">إجمالي الكميات المتوفرة</div>
+            <div style="font-size:15px;font-weight:900;color:#14532d;">${fmt(totalQty)}</div>
+          </div>
+          <div style="flex:1;min-width:140px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:7px 10px;text-align:center;">
+            <div style="font-size:10px;color:#166534;">إجمالي القيمة البيعية للمخزون</div>
+            <div style="font-size:14px;font-weight:900;color:#14532d;">${fmt(totalSaleVal)} ${cur()}</div>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>م</th>
+              <th>اسم الصنف / المواصفات</th>
+              <th>الوحدة</th>
+              <th>سعر البيع</th>
+              <th>المتوفر</th>
+              <th>التصنيف / الكود</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+      const refNo = "CAT-" + todayIso().replace(/-/g, "");
+      if (window.BithraPdfStudio && typeof window.BithraPdfStudio.openEditor === "function") {
+        window.BithraPdfStudio.openEditor({
+          subject: "عرض أسعار الأصناف والمستلزمات الزراعية",
+          refNo,
+          date: todayIso(),
+          bodyHtml,
+          notes: "الأسعار بالريال اليمني وقابلة للتعديل حسب الكميات والمواصفات • الأسعار لا تشمل أجور النقل والتركيب ما لم يُذكر خلاف ذلك • صالح لمدة 7 أيام من تاريخ الإصدار.",
+          jobName: "SeedOfSuccess_Price_Catalog_" + todayIso(),
+          orientation: "portrait",
+        });
+      } else {
+        throw new Error("محرر PDF غير محمل");
+      }
+    } catch (e) {
+      if (typeof toast === "function") toast("تعذر تجهيز عرض الأسعار: " + (e.message || e));
+    }
+  };
+
 })();

@@ -536,7 +536,7 @@
   }
 
   /* ---------------- 4. Global Print Hooks & API ---------------- */
-  function installHooks() {
+  function installHooks() { if (window.BithraPdfStudio) return;
     // Resolve duplicate openPrintPaperModal conflict cleanly
     window.openPrintPaperModal = function () { openStudio("paper"); };
     window.wrapHtmlWithDaftarLetterhead = applyToRawHtml;

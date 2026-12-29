@@ -831,7 +831,7 @@ ${footerBlock}
     return out;
   };
 
-  function installGlobalPrintHooks() {
+  function installGlobalPrintHooks() { if (window.BithraPdfStudio) return;
     // 1. Wrap window.nativePrintElement
     if (typeof window.nativePrintElement === "function" && !window.nativePrintElement.__bnWrapped) {
       const origNative = window.nativePrintElement;

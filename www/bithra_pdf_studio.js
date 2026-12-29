@@ -369,6 +369,16 @@
               <button type="button" class="bwe-rbtn" id="bweGuidesBtn">📏 خطوط الهوامش</button>
               <button type="button" class="bwe-rbtn" id="bweRepeatHFBtn">تكرار الترويسة: نعم</button>
               <button type="button" class="bwe-rbtn" id="bweRepeatFtrBtn">تكرار الفوتر: نعم</button>
+              <div class="bwe-grp" title="تحويل عملة عرض السعر">
+              <select class="bwe-sel" id="bweFxCurSel" style="min-width:78px;">
+                <option value="YER" data-sym="ر.ي" data-name="ريال يمني">ر.ي</option>
+                <option value="SAR" data-sym="ر.س" data-name="ريال سعودي">ر.س</option>
+                <option value="USD" data-sym="$" data-name="دولار أمريكي">$</option>
+                <option value="AED" data-sym="د.إ" data-name="درهم إماراتي">د.إ</option>
+              </select>
+              <input type="number" step="any" class="bwe-sel" id="bweFxRateInp" placeholder="سعر الصرف" style="width:74px;" title="سعر الصرف مقابل العملة الأساسية (مثال: 1 دولار = 530 ر.ي فاكتب 530)" />
+              <button type="button" class="bwe-rbtn" id="bweFxApplyBtn" style="background:#dcfce7;border-color:#16a34a;color:#14532d;font-weight:800;">💱 تحويل</button>
+            </div>
               <select class="bwe-sel bithra-date-mode-sel" id="bweDateModeSel" title="نوع التاريخ" onchange="if(window.bithraSetDateMode)window.bithraSetDateMode(this.value)">
                 <option value="greg">تاريخ: ميلادي</option>
                 <option value="hijri">تاريخ: هجري</option>
@@ -1129,6 +1139,60 @@
     bindM("bweMLef", "left", "bweMLefV");
     $("bweGuidesBtn").onclick = () => { _state.showGuides = !_state.showGuides; applyStylesToAllPages(); };
     $("bweRepeatHFBtn").onclick = (e) => { _state.repeatHeader = !_state.repeatHeader; e.target.textContent = "تكرار الترويسة: " + (_state.repeatHeader ? "نعم" : "لا"); applyStylesToAllPages(); };
+    
+    const fxBtn = $("bweFxApplyBtn");
+    if (fxBtn) {
+      const fxSel = $("bweFxCurSel");
+      const fxInp = $("bweFxRateInp");
+      const loadSavedRate = () => {
+        try {
+          const map = JSON.parse(localStorage.getItem("bithra_fx_rates") || "{}");
+          const code = fxSel.value;
+          if (code === "YER") fxInp.value = "1";
+          else if (map[code]) fxInp.value = map[code];
+          else fxInp.value = "";
+        } catch (e) {}
+      };
+      fxSel.onchange = loadSavedRate;
+      loadSavedRate();
+      fxBtn.onclick = () => {
+        const code = fxSel.value;
+        const opt = fxSel.options[fxSel.selectedIndex];
+        const sym = opt.getAttribute("data-sym") || code;
+        const fullName = opt.getAttribute("data-name") || sym;
+        const rate = code === "YER" ? 1 : Number(fxInp.value || 0);
+        if (!rate || rate <= 0) {
+          showToast("⚠️ أدخل سعر الصرف أولاً (كم يساوي 1 " + fullName + " بالريال اليمني)", 3500);
+          return;
+        }
+        try {
+          const map = JSON.parse(localStorage.getItem("bithra_fx_rates") || "{}");
+          map[code] = rate;
+          localStorage.setItem("bithra_fx_rates", JSON.stringify(map));
+        } catch (e) {}
+        const fmtNum = (n) => {
+          const val = Number(n || 0);
+          if (code === "YER") return Math.round(val).toLocaleString("en-US");
+          return val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+        document.querySelectorAll("#bwePages .bwe-fx-num").forEach((el) => {
+          const base = Number(el.getAttribute("data-fx-base") || 0);
+          el.textContent = fmtNum(base / rate);
+        });
+        document.querySelectorAll("#bwePages .bwe-fx-money").forEach((el) => {
+          const base = Number(el.getAttribute("data-fx-base") || 0);
+          el.textContent = fmtNum(base / rate) + " " + sym;
+        });
+        document.querySelectorAll("#bwePages .bwe-fx-tafqeet").forEach((el) => {
+          const base = Number(el.getAttribute("data-fx-base") || 0);
+          const conv = base / rate;
+          el.textContent = "المبلغ كتابةً: " + (typeof window.tafqeetAr === "function" ? window.tafqeetAr(conv, fullName) : (fmtNum(conv) + " " + fullName));
+        });
+        saveHistory();
+        showToast("💱 تم تحويل الأسعار إلى: " + fullName + " (بسعر صرف " + rate + ")", 2800);
+      };
+    }
+
     $("bweRepeatFtrBtn").onclick = (e) => { _state.repeatFooter = !_state.repeatFooter; e.target.textContent = "تكرار الفوتر: " + (_state.repeatFooter ? "نعم" : "لا"); applyStylesToAllPages(); };
 
     // Design (header/footer/wm)

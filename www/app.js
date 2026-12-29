@@ -212,7 +212,7 @@ window.__DAFTAR_SESSION_LOGGED_IN__ = false;
 async function checkAuthAndBoot() {
   const res = await fetch("/api/auth/status").then((r) => r.json());
   STATE.authEnabled = true;
-  document.getElementById("loginShopTitle").textContent = res.shop_name || "جلاكسي تك | GALAXY -TEK";
+  document.getElementById("loginShopTitle").textContent = res.shop_name || "مركز بذرة نجاح للإستشارات والخدمات الزراعية";
   const hint = document.getElementById("loginFirstRunHint");
   if (hint) hint.style.display = res.has_default_admin_hint ? "block" : "none";
 
@@ -225,11 +225,32 @@ async function checkAuthAndBoot() {
     if (cancelBtn) cancelBtn.style.display = "none";
     const errBox = document.getElementById("loginErrorBox");
     if (errBox) errBox.style.display = "none";
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem("bithra_saved_login") || "null"); } catch (e) { saved = null; }
+    const userEl = document.getElementById("loginUser");
+    if (userEl) userEl.value = (saved && saved.u) ? saved.u : "admin";
     const pinEl = document.getElementById("loginPin");
-    if (pinEl) pinEl.value = "";
+    if (pinEl) pinEl.value = (saved && saved.p) ? saved.p : "";
+    const remChk = document.getElementById("loginRememberChk");
+    if (remChk) remChk.checked = true;
     const ov = document.getElementById("loginOverlay");
     if (ov) ov.style.display = "flex";
-    try { if (typeof populateLoginUserPicker === "function") populateLoginUserPicker(); } catch (e) {}
+    try {
+      if (typeof populateLoginUserPicker === "function") populateLoginUserPicker();
+      setTimeout(() => {
+        const sel = document.getElementById("loginUserSelect");
+        if (sel && sel.options.length > 1) {
+          for (let i = 0; i < sel.options.length; i++) {
+            const ovVal = sel.options[i].value || "";
+            const txt = sel.options[i].textContent || "";
+            if (ovVal === (saved?.u || "admin") || txt.includes("المدير العام")) {
+              sel.selectedIndex = i;
+              break;
+            }
+          }
+        }
+      }, 250);
+    } catch (e) {}
     return false;
   }
 
@@ -250,6 +271,13 @@ async function doLogin() {
       }),
     });
     STATE.authUser = res.user;
+    try {
+      const rem = document.getElementById("loginRememberChk");
+      const uVal = document.getElementById("loginUser").value.trim();
+      const pVal = document.getElementById("loginPin").value.trim();
+      if (!rem || rem.checked) localStorage.setItem("bithra_saved_login", JSON.stringify({ u: uVal, p: pVal }));
+      else localStorage.removeItem("bithra_saved_login");
+    } catch (e) {}
     document.getElementById("loginPin").value = "";
     document.getElementById("loginOverlay").style.display = "none";
     document.getElementById("logoutBtn").style.display = "grid";
@@ -3576,9 +3604,9 @@ function buildQuotationPdfBody(q) {
     <td style="width:5%;text-align:center;padding:4px 2px;">${idx + 1}</td>
     <td style="width:37%;text-align:right;font-weight:700;line-height:1.35;word-break:normal;padding:4px 6px;">${esc(it.name || "")}</td>
     <td style="width:9%;text-align:center;white-space:nowrap;">${esc(it.unit || "قطعة")}</td>
-    <td style="width:13%;text-align:center;white-space:nowrap;">${fmt(it.unit_price || 0)}</td>
+    <td class="bwe-fx-num" data-fx-base="${Number(it.unit_price || 0)}" style="width:13%;text-align:center;white-space:nowrap;">${fmt(it.unit_price || 0)}</td>
     <td style="width:8%;text-align:center;white-space:nowrap;">${fmt(it.qty || 1)}</td>
-    <td style="width:16%;text-align:center;font-weight:800;color:#0d5c2f;white-space:nowrap;">${fmt(Number(it.qty || 1) * Number(it.unit_price || 0))} ${esc(curr)}</td>
+    <td class="bwe-fx-money" data-fx-base="${Number(it.qty || 1) * Number(it.unit_price || 0)}" style="width:16%;text-align:center;font-weight:800;color:#0d5c2f;white-space:nowrap;">${fmt(Number(it.qty || 1) * Number(it.unit_price || 0))} ${esc(curr)}</td>
     <td style="width:12%;text-align:right;font-size:9.5px;">${it.note ? esc(it.note) : ""}</td>
   </tr>`).join("");
   const sub = Number(q.subtotal != null ? q.subtotal : (q.items || []).reduce((s, it) => s + Number(it.qty || 1) * Number(it.unit_price || 0), 0));
@@ -3603,9 +3631,10 @@ function buildQuotationPdfBody(q) {
       <table style="width:270px !important;margin:0 !important;">
         <tr><td style="font-weight:700;">المجموع الفرعي</td><td style="text-align:center;">${fmt(sub)} ${esc(curr)}</td></tr>
         ${disc > 0 ? `<tr><td style="font-weight:700;color:#b91c1c;">الخصم</td><td style="text-align:center;color:#b91c1c;">-${fmt(disc)} ${esc(curr)}</td></tr>` : ""}
-        <tr><td style="font-weight:900;background:#ecfdf5 !important;color:#14532d !important;">الإجمالي الكلي النهائي</td><td style="text-align:center;font-weight:900;font-size:13px;background:#ecfdf5 !important;color:#14532d !important;">${fmt(tot)} ${esc(curr)}</td></tr>
+        <tr><td style="font-weight:900;background:#ecfdf5 !important;color:#14532d !important;">الإجمالي الكلي النهائي</td><td class="bwe-fx-money bwe-fx-grand" data-fx-base="${tot}" style="text-align:center;font-weight:900;font-size:13px;background:#ecfdf5 !important;color:#14532d !important;">${fmt(tot)} ${esc(curr)}</td></tr>
       </table>
     </div>
+    <div class="bwe-fx-tafqeet" data-fx-base="${tot}" style="margin-top:6px;padding:6px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-right:4px solid #0d5c2f;border-radius:6px;font-size:11px;font-weight:800;color:#14532d;text-align:center;">المبلغ كتابةً: ${esc(typeof tafqeetAr === "function" ? tafqeetAr(tot, curr === "ر.ي" ? "ريال يمني" : curr) : "")}</div>
     ${q.valid_until ? `<div style="margin-top:8px;font-size:11px;color:#166534;"><strong>صالح حتى تاريخ:</strong> ${esc(q.valid_until)}</div>` : ""}
     <div class="bwe-sig-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;text-align:center;font-weight:800;font-size:12.5px;color:#0d5c2f;">
       <div class="bwe-sig-box" style="border:1px dashed #86efac;border-radius:8px;padding:10px;">

@@ -448,8 +448,8 @@
           <label style="font-size:11.5px;">سعر البيع<input id="invEpSale" type="number" step="0.01" class="input" value="${pr ? Number(pr.sale_price || 0) : 0}" /></label>
         </div>
         <label style="font-size:11.5px;">القسم<select id="invEpCat" class="input">
-            <option value="المحميات الزراعية" ${(!pr || !String(pr.category || "").includes("دواجن")) ? "selected" : ""}>🌱 قسم المحميات الزراعية</option>
-            <option value="الدواجن" ${(pr && String(pr.category || "").includes("دواجن")) ? "selected" : ""}>🐔 قسم الدواجن</option>
+            <option value="المحميات الزراعية" ${(!pr ? (window._INV_ACTIVE_SEC !== "الدواجن") : !String(pr.category || "").includes("دواجن")) ? "selected" : ""}>🌱 قسم المحميات الزراعية</option>
+            <option value="الدواجن" ${(!pr ? (window._INV_ACTIVE_SEC === "الدواجن") : String(pr.category || "").includes("دواجن")) ? "selected" : ""}>🐔 قسم الدواجن</option>
           </select></label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <label style="font-size:11.5px;">الكمية الحالية<input id="invEpStock" type="number" step="0.01" class="input" value="${pr ? Number(pr.stock_qty || 0) : 0}" /></label>
@@ -923,9 +923,9 @@
           <td style="width:5%;text-align:center;font-size:9px;padding:3px 2px;">${idx + 1}</td>
           <td style="width:37%;text-align:right;font-weight:700;font-size:9px;line-height:1.25;padding:3px 5px;word-break:normal;">${esc(p.name || "")}</td>
           <td style="width:9%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${unit}</td>
-          <td style="width:13%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${fmt(unitPrice)}</td>
+          <td class="bwe-fx-num" data-fx-base="${unitPrice}" style="width:13%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${fmt(unitPrice)}</td>
           <td style="width:8%;text-align:center;font-size:9px;white-space:nowrap;padding:3px 2px;">${fmt(q)}</td>
-          <td style="width:16%;text-align:center;font-size:9px;font-weight:800;color:#0d5c2f;white-space:nowrap;padding:3px 2px;">${fmt(lineTotal)} ${esc(cur())}</td>
+          <td class="bwe-fx-money" data-fx-base="${lineTotal}" style="width:16%;text-align:center;font-size:9px;font-weight:800;color:#0d5c2f;white-space:nowrap;padding:3px 2px;">${fmt(lineTotal)} ${esc(cur())}</td>
           <td style="width:12%;text-align:right;font-size:8.5px;padding:3px 3px;"></td>
         </tr>`;
       }).join("");
@@ -951,12 +951,13 @@
             <tr style="background:#e2f3e6;font-weight:900;">
               <td colspan="4" style="text-align:left;padding:5px;font-size:9.5px;">الإجمالي الكلي</td>
               <td style="text-align:center;padding:5px;font-size:9.5px;">${fmt(totalQty)}</td>
-              <td style="text-align:center;padding:5px;font-size:9.5px;color:#0d5c2f;white-space:nowrap;">${fmt(totalSaleVal)} ${esc(cur())}</td>
+              <td class="bwe-fx-money bwe-fx-grand" data-fx-base="${totalSaleVal}" style="text-align:center;padding:5px;font-size:9.5px;color:#0d5c2f;white-space:nowrap;">${fmt(totalSaleVal)} ${esc(cur())}</td>
               <td></td>
             </tr>
           </tbody>
         </table>
-        <table style="width:100%;border-collapse:separate;border-spacing:16px 0;margin-top:14px;table-layout:fixed;break-inside:avoid;page-break-inside:avoid;">
+        <div class="bwe-fx-tafqeet" data-fx-base="${totalSaleVal}" style="margin-top:6px;padding:5px 8px;background:#f0fdf4;border:1px solid #bbf7d0;border-right:4px solid #0d5c2f;border-radius:6px;font-size:10px;font-weight:800;color:#14532d;text-align:center;">المبلغ كتابةً: ${esc(typeof tafqeetAr === "function" ? tafqeetAr(totalSaleVal, "ريال يمني") : "")}</div>
+        <table style="width:100%;border-collapse:separate;border-spacing:16px 0;margin-top:10px;table-layout:fixed;break-inside:avoid;page-break-inside:avoid;">
           <tbody><tr>
             <td style="width:50%;border:1px dashed #86efac;border-radius:6px;padding:7px;text-align:center;">
               <div style="font-size:11px;font-weight:800;color:#0d5c2f;">مدير الحسابات</div>

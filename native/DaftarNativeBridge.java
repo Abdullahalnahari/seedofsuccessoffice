@@ -326,22 +326,26 @@ public class DaftarNativeBridge {
                             if (done[0]) return;
                             done[0] = true;
                             try {
+                                float density = activity.getResources().getDisplayMetrics().density;
+                                if (density <= 0f) density = 1f;
                                 int pdfW = isLand ? 1123 : 794;
                                 int pdfH = isLand ? 794 : 1123;
-                                wv.getSettings().setLoadWithOverviewMode(false);
-                                wv.getSettings().setUseWideViewPort(false);
-                                wv.setInitialScale(100);
-                                int mw = android.view.View.MeasureSpec.makeMeasureSpec(pdfW, android.view.View.MeasureSpec.EXACTLY);
+                                int viewW = Math.round(pdfW * density);
+                                int minViewH = Math.round(pdfH * density);
+                                wv.getSettings().setUseWideViewPort(true);
+                                wv.getSettings().setLoadWithOverviewMode(true);
+                                wv.setInitialScale(0);
+                                int mw = android.view.View.MeasureSpec.makeMeasureSpec(viewW, android.view.View.MeasureSpec.EXACTLY);
                                 int mh = android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED);
                                 wv.measure(mw, mh);
-                                int totalViewH = Math.max(pdfH, wv.getMeasuredHeight());
-                                wv.layout(0, 0, pdfW, totalViewH);
+                                int totalViewH = Math.max(minViewH, wv.getMeasuredHeight());
+                                wv.layout(0, 0, viewW, totalViewH);
 
                                 android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
-                                int pageCount = (int) Math.ceil((double) totalViewH / (double) pdfH);
+                                int pageCount = (int) Math.ceil((double) totalViewH / (double) minViewH);
                                 if (pageCount < 1) pageCount = 1;
                                 if (pageCount > 20) pageCount = 20;
-                                if (pageCount > 1 && (totalViewH - (pageCount - 1) * pdfH) < Math.round(pdfH * 0.06f)) {
+                                if (pageCount > 1 && (totalViewH - (pageCount - 1) * minViewH) < Math.round(minViewH * 0.06f)) {
                                     pageCount--;
                                 }
                                 for (int p = 0; p < pageCount; p++) {
@@ -351,7 +355,8 @@ public class DaftarNativeBridge {
                                     android.graphics.Canvas c = pg.getCanvas();
                                     c.drawColor(android.graphics.Color.WHITE);
                                     c.save();
-                                    c.translate(0, -p * pdfH);
+                                    c.scale(1f / density, 1f / density);
+                                    c.translate(0, -p * minViewH);
                                     wv.draw(c);
                                     c.restore();
                                     doc.finishPage(pg);
@@ -395,7 +400,11 @@ public class DaftarNativeBridge {
                             view.postDelayed(renderAndSave, 500);
                         }
                     });
-                    wv.loadDataWithBaseURL("https://localhost/", safeHtml, "text/html", "UTF-8", null);
+                    final String vpMeta = "<meta name=\"viewport\" content=\"width=" + (isLand ? 1123 : 794) + ", initial-scale=1.0, maximum-scale=1.0, user-scalable=no\">";
+                    final String htmlWithVp = safeHtml.contains("name=\"viewport\"") ? safeHtml : safeHtml.replaceFirst("(?i)<head[^>]*>", "$0" + vpMeta);
+                    wv.getSettings().setUseWideViewPort(true);
+                    wv.getSettings().setLoadWithOverviewMode(true);
+                    wv.loadDataWithBaseURL("https://localhost/", htmlWithVp, "text/html", "UTF-8", null);
                     wv.postDelayed(renderAndSave, 2000);
                 } catch (Exception ex) {
                     android.widget.Toast.makeText(activity, "❌ خطأ في حفظ PDF: " + ex.getMessage(), android.widget.Toast.LENGTH_LONG).show();

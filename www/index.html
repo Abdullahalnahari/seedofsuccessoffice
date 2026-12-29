@@ -153,6 +153,10 @@
             <button type="button" class="btn btn-secondary btn-sm" onclick="const i=document.getElementById('loginPin');i.type=i.type==='password'?'text':'password'">👁️</button>
           </div>
         </div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin:2px 0;">
+          <input type="checkbox" id="loginRememberChk" checked style="width:16px;height:16px;accent-color:#0d5c2f;" />
+          <span>تذكر اسم المدير وكلمة المرور تلقائياً</span>
+        </label>
         <div id="loginErrorBox" style="display:none;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#ef4444;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;text-align:center;"></div>
         <button type="button" class="btn btn-primary" onclick="doLogin()" style="width:100%;min-height:44px;font-weight:800;">🔐 دخول إلى النظام</button>
         <button type="button" class="btn btn-secondary btn-sm" onclick="forgotUserPinWithManager()" style="width:100%;">🔑 نسيت كلمة المرور؟ (إعادة تعيين برمز المدير)</button>

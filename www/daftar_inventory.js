@@ -956,7 +956,7 @@
             </tr>
           </tbody>
         </table>
-        <div class="bwe-fx-tafqeet" data-fx-base="${totalSaleVal}" style="margin-top:6px;padding:5px 8px;background:#f0fdf4;border:1px solid #bbf7d0;border-right:4px solid #0d5c2f;border-radius:6px;font-size:10px;font-weight:800;color:#14532d;text-align:center;">المبلغ كتابةً: ${esc(typeof tafqeetAr === "function" ? tafqeetAr(totalSaleVal, "ريال يمني") : "")}</div>
+        <div class="bwe-fx-tafqeet" data-fx-base="${totalSaleVal}" style="margin-top:6px;padding:5px 8px;background:#f0fdf4;border:1px solid #bbf7d0;border-right:4px solid #0d5c2f;border-radius:6px;font-size:10px;font-weight:800;color:#14532d;text-align:center;">${esc(typeof tafqeetAr === "function" ? tafqeetAr(totalSaleVal, "ريال يمني") : "")}</div>
         <table style="width:100%;border-collapse:separate;border-spacing:16px 0;margin-top:10px;table-layout:fixed;break-inside:avoid;page-break-inside:avoid;">
           <tbody><tr>
             <td style="width:50%;border:1px dashed #86efac;border-radius:6px;padding:7px;text-align:center;">

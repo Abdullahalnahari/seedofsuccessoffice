@@ -488,17 +488,15 @@
           <div class="bwe-wm"><img src="${getWmUri()}" alt="" /></div>
           <div class="bwe-floating">${floatingHtml || ""}</div>
           <div class="bwe-hdr"><img src="${getHeaderUri()}" alt="ترويسة بذرة نجاح" /></div>
-          <div class="bwe-meta">
-            <div>
-              <div><span class="bwe-lbl">الرقم:</span> <span class="bwe-m-ref" contenteditable="true">${esc(meta.refNo || "SOS-" + todayIso().replace(/-/g, ""))}</span></div>
-              <div><span class="bwe-lbl">التاريخ:</span> <span class="bwe-m-date" data-iso="${esc(meta.date || todayIso())}" contenteditable="true">${esc(window.bithraFormatDate ? window.bithraFormatDate(meta.date || todayIso()) : (meta.date || todayIso()))}</span></div>
-            </div>
-            <div style="flex:1;text-align:right;">
-              <div><span class="bwe-lbl">الموضوع:</span> <span class="bwe-m-subj" contenteditable="true" style="font-weight:900;color:#0d5c2f;">${esc(meta.subject || "مستند رسمي")}</span></div>
-              <div><span class="bwe-lbl">إلى / السادة:</span> <span class="bwe-m-rec" contenteditable="true">${esc(meta.recipient || "")}</span></div>
-            </div>
-          </div>
-          <div class="bwe-content" contenteditable="true">${bodyHtml || "<p><br/></p>"}</div>
+          <div class="bwe-meta" style="display:block;padding:6px 10mm 5px;border-bottom:2px solid #0d5c2f;background:#f4fbf5;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:3px;">
+          <div style="text-align:right;"><b>الرقم:</b> <span class="bwe-m-ref" contenteditable="true">${esc(meta.refNo || "")}</span></div>
+          <div style="text-align:left;"><b>التاريخ:</b> <span class="bwe-m-date" data-iso="${esc(meta.date || todayIso())}" contenteditable="true">${esc(window.bithraFormatDate ? window.bithraFormatDate(meta.date || todayIso()) : (meta.date || todayIso()))}</span></div>
+        </div>
+        <div style="text-align:right;margin-bottom:2px;"><b>الأخ / الأخوة :</b> <span class="bwe-m-rec" contenteditable="true">${esc(meta.recipient || "")}</span></div>
+        <div style="text-align:center;font-size:16px;font-weight:900;text-decoration:underline;color:#0d5c2f;margin-top:3px;"><span class="bwe-m-subj" contenteditable="true">${esc(meta.subject || "")}</span></div>
+      </div>
+      <div class="bwe-content" contenteditable="true">${bodyHtml || "<p><br/></p>"}</div>
           <div class="bwe-ftr"><img src="${getFooterUri()}" alt="تذييل بذرة نجاح" /></div>
         </div>
       </div>
@@ -830,15 +828,13 @@
       return `<div class="prt-page">
         ${_state.showWatermark && !forWord ? `<img class="prt-wm" src="${getWmUri()}" alt="" />` : ""}
         ${_state.showHeader && !hideHdr ? `<div class="prt-hdr"><img src="${getHeaderUri()}" alt="" /></div>` : `<div style="height:8mm;"></div>`}
-        ${!hideHdr ? `<div class="prt-meta">
-          <div>
-            <div><b>الرقم:</b> ${esc(meta.refNo || "—")}</div>
-            <div><b>التاريخ:</b> ${esc(meta.date || todayIso())}</div>
+        ${!hideHdr ? `<div class="prt-meta" style="display:block;padding:5px ${_state.margins.left}mm 5px ${_state.margins.right}mm;border-bottom:2px solid ${_state.primary};background:#f4fbf5;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:3px;">
+            <div style="text-align:right;"><b>الرقم:</b> ${esc(meta.refNo || "—")}</div>
+            <div style="text-align:left;"><b>التاريخ:</b> ${esc(meta.date || todayIso())}</div>
           </div>
-          <div style="flex:1;text-align:right;">
-            <div><b>الموضوع:</b> <span style="font-weight:900;color:${_state.primary};">${esc(meta.subject)}</span></div>
-            ${meta.recipient ? `<div><b>إلى / السادة:</b> ${esc(meta.recipient)}</div>` : ""}
-          </div>
+          <div style="text-align:right;margin-bottom:2px;"><b>الأخ / الأخوة :</b> ${esc(meta.recipient || "")}</div>
+          <div style="text-align:center;font-size:16px;font-weight:900;text-decoration:underline;color:${_state.primary};margin-top:3px;">${esc(meta.subject)}</div>
         </div>` : ""}
         <div class="prt-body">${cloneBody}</div>
         ${cloneFloat ? `<div class="prt-float">${cloneFloat}</div>` : ""}
@@ -1186,7 +1182,7 @@
         document.querySelectorAll("#bwePages .bwe-fx-tafqeet").forEach((el) => {
           const base = Number(el.getAttribute("data-fx-base") || 0);
           const conv = base / rate;
-          el.textContent = "المبلغ كتابةً: " + (typeof window.tafqeetAr === "function" ? window.tafqeetAr(conv, fullName) : (fmtNum(conv) + " " + fullName));
+          el.textContent = "" + (typeof window.tafqeetAr === "function" ? window.tafqeetAr(conv, fullName) : (fmtNum(conv) + " " + fullName));
         });
         saveHistory();
         showToast("💱 تم تحويل الأسعار إلى: " + fullName + " (بسعر صرف " + rate + ")", 2800);

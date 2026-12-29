@@ -309,108 +309,16 @@ public class DaftarNativeBridge {
         if (!isTrustedOrigin()) return;
         final String safeHtml = (html == null) ? "" : html;
         final String rawName = (fileName == null || fileName.trim().isEmpty())
-            ? ("SeedOfSuccess_" + System.currentTimeMillis() + ".pdf")
+            ? ("SeedOfSuccess_" + System.currentTimeMillis())
             : fileName.trim().replaceAll("[\\/:*?\"<>|]", "_");
-        final String safeFile = rawName.toLowerCase().endsWith(".pdf") ? rawName : (rawName + ".pdf");
-        final boolean isLand = safeHtml.contains("A4 landscape") || safeHtml.contains("size:A4 landscape");
+        final String cleanJob = rawName.toLowerCase().endsWith(".pdf") ? rawName.substring(0, rawName.length() - 4) : rawName;
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                try {
-                    android.widget.Toast.makeText(activity, "⏳ جاري حفظ ملف PDF في مجلد SeedOfSuccess...", android.widget.Toast.LENGTH_SHORT).show();
-                    final WebView wv = attachOffscreenPrintView(isLand);
-                    final boolean[] done = new boolean[]{false};
-                    final Runnable renderAndSave = new Runnable() {
-                        @Override
-                        public void run() {
-                            if (done[0]) return;
-                            done[0] = true;
-                            try {
-                                float density = activity.getResources().getDisplayMetrics().density;
-                                if (density <= 0f) density = 1f;
-                                int pdfW = isLand ? 1123 : 794;
-                                int pdfH = isLand ? 794 : 1123;
-                                int viewW = Math.round(pdfW * density);
-                                int minViewH = Math.round(pdfH * density);
-                                wv.getSettings().setUseWideViewPort(true);
-                                wv.getSettings().setLoadWithOverviewMode(true);
-                                wv.setInitialScale(0);
-                                int mw = android.view.View.MeasureSpec.makeMeasureSpec(viewW, android.view.View.MeasureSpec.EXACTLY);
-                                int mh = android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED);
-                                wv.measure(mw, mh);
-                                int totalViewH = Math.max(minViewH, wv.getMeasuredHeight());
-                                wv.layout(0, 0, viewW, totalViewH);
-
-                                android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
-                                int pageCount = (int) Math.ceil((double) totalViewH / (double) minViewH);
-                                if (pageCount < 1) pageCount = 1;
-                                if (pageCount > 20) pageCount = 20;
-                                if (pageCount > 1 && (totalViewH - (pageCount - 1) * minViewH) < Math.round(minViewH * 0.06f)) {
-                                    pageCount--;
-                                }
-                                for (int p = 0; p < pageCount; p++) {
-                                    android.graphics.pdf.PdfDocument.PageInfo pi =
-                                        new android.graphics.pdf.PdfDocument.PageInfo.Builder(pdfW, pdfH, p + 1).create();
-                                    android.graphics.pdf.PdfDocument.Page pg = doc.startPage(pi);
-                                    android.graphics.Canvas c = pg.getCanvas();
-                                    c.drawColor(android.graphics.Color.WHITE);
-                                    c.save();
-                                    c.scale(1f / density, 1f / density);
-                                    c.translate(0, -p * minViewH);
-                                    wv.draw(c);
-                                    c.restore();
-                                    doc.finishPage(pg);
-                                }
-                                ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                                doc.writeTo(bos);
-                                doc.close();
-                                byte[] pdfBytes = bos.toByteArray();
-
-                                String savedPath = "Downloads/SeedOfSuccess/" + safeFile;
-                                if (Build.VERSION.SDK_INT >= 29) {
-                                    ContentValues cv = new ContentValues();
-                                    cv.put(MediaStore.Downloads.DISPLAY_NAME, safeFile);
-                                    cv.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
-                                    cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SeedOfSuccess");
-                                    ContentResolver cr = activity.getContentResolver();
-                                    Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
-                                    if (uri != null) {
-                                        OutputStream os = cr.openOutputStream(uri);
-                                        if (os != null) { os.write(pdfBytes); os.flush(); os.close(); }
-                                    } else {
-                                        throw new Exception("تعذر إنشاء الملف في مجلد التنزيلات");
-                                    }
-                                } else {
-                                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "SeedOfSuccess");
-                                    if (!dir.exists()) dir.mkdirs();
-                                    File out = new File(dir, safeFile);
-                                    FileOutputStream fos = new FileOutputStream(out);
-                                    fos.write(pdfBytes); fos.flush(); fos.close();
-                                    savedPath = out.getAbsolutePath();
-                                }
-                                android.widget.Toast.makeText(activity, "✅ تم حفظ PDF بنجاح في: " + savedPath, android.widget.Toast.LENGTH_LONG).show();
-                            } catch (Exception ex) {
-                                android.widget.Toast.makeText(activity, "❌ تعذر حفظ PDF: " + ex.getMessage(), android.widget.Toast.LENGTH_LONG).show();
-                            }
-                        }
-                    };
-                    wv.setWebViewClient(new WebViewClient() {
-                        @Override
-                        public void onPageFinished(WebView view, String url) {
-                            view.postDelayed(renderAndSave, 500);
-                        }
-                    });
-                    final String vpMeta = "<meta name=\"viewport\" content=\"width=" + (isLand ? 1123 : 794) + ", initial-scale=1.0, maximum-scale=1.0, user-scalable=no\">";
-                    final String htmlWithVp = safeHtml.contains("name=\"viewport\"") ? safeHtml : safeHtml.replaceFirst("(?i)<head[^>]*>", "$0" + vpMeta);
-                    wv.getSettings().setUseWideViewPort(true);
-                    wv.getSettings().setLoadWithOverviewMode(true);
-                    wv.loadDataWithBaseURL("https://localhost/", htmlWithVp, "text/html", "UTF-8", null);
-                    wv.postDelayed(renderAndSave, 2000);
-                } catch (Exception ex) {
-                    android.widget.Toast.makeText(activity, "❌ خطأ في حفظ PDF: " + ex.getMessage(), android.widget.Toast.LENGTH_LONG).show();
-                }
+                android.widget.Toast.makeText(activity, "📄 اختر (حفظ بتنسيق PDF — ISO A4) لحفظ الملف بدقة عالية", android.widget.Toast.LENGTH_LONG).show();
             }
         });
+        printHtmlNow(safeHtml, cleanJob);
     }
 
     @JavascriptInterface

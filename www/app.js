@@ -249,7 +249,9 @@ async function checkAuthAndBoot() {
             }
           }
         }
-      }, 250);
+        if (saved && saved.u && userEl) userEl.value = saved.u;
+        if (saved && saved.p && pinEl) pinEl.value = saved.p;
+      }, 300);
     } catch (e) {}
     return false;
   }
@@ -2593,7 +2595,7 @@ function renderPosGrid() {
     grid.innerHTML = `<div class="text-muted" style="grid-column:1/-1;text-align:center;padding:18px;">لا توجد أصناف مطابقة — أضف أصنافاً من تبويب الأصناف أولاً</div>`;
     return;
   }
-  const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
+  const curr = (q && q.currency) || window.__QT_ACTIVE_CUR__ || (STATE.settings && STATE.settings.currency) || "ر.ي";
   grid.innerHTML = list.map((p) => {
     const price = getPosUnitPrice(p);
     const stock = Number(p.stock_qty || p.qty || 0);
@@ -3598,6 +3600,29 @@ async function submitQuotation() {
   } catch (e) { toast(e.message || "تعذر حفظ العرض"); }
 }
 
+
+window.applyQtDraftCurrency = function () {
+  const curSel = document.getElementById("qtFxCur");
+  const rateInp = document.getElementById("qtFxRate");
+  const targetCur = (curSel && curSel.value) || "ر.ي";
+  const rate = targetCur === "ر.ي" ? 1 : Number((rateInp && rateInp.value) || 0);
+  if (!rate || rate <= 0) {
+    toast("⚠️ أدخل سعر الصرف أولاً (كم يساوي 1 " + targetCur + " بالريال اليمني)");
+    return;
+  }
+  if (!Array.isArray(QT_DRAFT) || !QT_DRAFT.length) {
+    toast("أضف أصنافاً للعرض أولاً ثم اضغط تحويل");
+    return;
+  }
+  QT_DRAFT.forEach((it) => {
+    if (it._base_price == null) it._base_price = Number(it.unit_price || 0);
+    it.unit_price = targetCur === "ر.ي" ? Math.round(it._base_price) : Math.round((it._base_price / rate) * 100) / 100;
+  });
+  window.__QT_ACTIVE_CUR__ = targetCur;
+  if (typeof renderQtDraft === "function") renderQtDraft();
+  toast("💱 تم تحويل أسعار العرض إلى: " + targetCur);
+};
+
 function buildQuotationPdfBody(q) {
   const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
   const rows = (q.items || []).map((it, idx) => `<tr>
@@ -3634,7 +3659,7 @@ function buildQuotationPdfBody(q) {
         <tr><td style="font-weight:900;background:#ecfdf5 !important;color:#14532d !important;">الإجمالي الكلي النهائي</td><td class="bwe-fx-money bwe-fx-grand" data-fx-base="${tot}" style="text-align:center;font-weight:900;font-size:13px;background:#ecfdf5 !important;color:#14532d !important;">${fmt(tot)} ${esc(curr)}</td></tr>
       </table>
     </div>
-    <div class="bwe-fx-tafqeet" data-fx-base="${tot}" style="margin-top:6px;padding:6px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-right:4px solid #0d5c2f;border-radius:6px;font-size:11px;font-weight:800;color:#14532d;text-align:center;">المبلغ كتابةً: ${esc(typeof tafqeetAr === "function" ? tafqeetAr(tot, curr === "ر.ي" ? "ريال يمني" : curr) : "")}</div>
+    <div class="bwe-fx-tafqeet" data-fx-base="${tot}" style="margin-top:6px;padding:6px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-right:4px solid #0d5c2f;border-radius:6px;font-size:11px;font-weight:800;color:#14532d;text-align:center;">${esc(typeof tafqeetAr === "function" ? tafqeetAr(tot, curr === "ر.ي" ? "ريال يمني" : curr) : "")}</div>
     ${q.valid_until ? `<div style="margin-top:8px;font-size:11px;color:#166534;"><strong>صالح حتى تاريخ:</strong> ${esc(q.valid_until)}</div>` : ""}
     <div class="bwe-sig-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;text-align:center;font-weight:800;font-size:12.5px;color:#0d5c2f;">
       <div class="bwe-sig-box" style="border:1px dashed #86efac;border-radius:8px;padding:10px;">

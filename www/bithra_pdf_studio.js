@@ -207,7 +207,7 @@
       .bwe-wm img { width:100%; height:auto; display:block; object-fit:contain; }
       .bwe-hdr { position:relative; z-index:2; width:100%; background:#fff; flex-shrink:0; }
       .bwe-hdr img { width:100%; height:100%; display:block; object-fit:contain; }
-      .bwe-meta { position:relative; z-index:2; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:6px 12mm 6px; border-bottom:2px solid #0d5c2f; background:rgba(240,253,244,0.65); font-size:12px; }
+      .bwe-meta { position:relative; z-index:2; display:block !important; width:100%; padding:6px 10mm 6px; border-bottom:2px solid #0d5c2f; background:#f4fbf5; font-size:12px; }
       .bwe-meta [contenteditable="true"] { min-width:50px; display:inline-block; padding:0 3px; border-radius:3px; outline:none; }
       .bwe-meta [contenteditable="true"]:focus { background:#fef9c3; }
       .bwe-lbl { font-weight:800; color:#0d5c2f; }
@@ -857,7 +857,7 @@
   .prt-wm { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(${_state.wmScale / 100}) rotate(${_state.wmRot}deg); width: 320px; opacity: ${(_state.wmOpacity / 100).toFixed(2)}; z-index: 0; pointer-events: none; }
   .prt-hdr { width: 100%; position: relative; z-index: 2; }
   .prt-hdr img { width: 100%; height: auto; display: block; object-fit: contain; }
-  .prt-meta { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 14px; padding: 5px ${_state.margins.left}mm 6px ${_state.margins.right}mm; border-bottom: 2px solid ${_state.primary}; background: #f4fbf5; font-size: 12px; }
+  .prt-meta { position: relative; z-index: 2; display: block !important; width: 100%; padding: 5px ${_state.margins.left}mm 6px ${_state.margins.right}mm; border-bottom: 2px solid ${_state.primary}; background: #f4fbf5; font-size: 12px; }
   .prt-body { position: relative; z-index: 2; flex: 0 0 auto; margin-top: 0; padding: 3mm ${_state.margins.left}mm 4mm ${_state.margins.right}mm; }
   .prt-body .card, .prt-body .metric-pill, .prt-body .stat-card, .prt-body .kpi-card, .prt-body .stmt-summary > div, .prt-body .inv-summary > div { background:#f0fdf4 !important; color:#111827 !important; border:1px solid #bbf7d0 !important; box-shadow:none !important; }
   .prt-body .text-muted { color:#475569 !important; }

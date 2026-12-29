@@ -3542,6 +3542,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // v39: Quotations, Quick Returns, Top Products, Supplier Bills, Warehouses
 // =========================================================================
 let QT_DRAFT_ITEMS = [];
+  window.__QT_ACTIVE_CUR__ = null;
 let QT_PRODUCTS = [];
 let TP_DATA = null;
 let TP_TAB = "sell";
@@ -3678,13 +3679,14 @@ window.applyQtDraftCurrency = function () {
     toast("⚠️ أدخل سعر الصرف أولاً (كم يساوي 1 " + targetCur + " بالريال اليمني)");
     return;
   }
-  if (!Array.isArray(QT_DRAFT) || !QT_DRAFT.length) {
+  if (!Array.isArray(QT_DRAFT_ITEMS) || !QT_DRAFT_ITEMS.length) {
     toast("أضف أصنافاً للعرض أولاً ثم اضغط تحويل");
     return;
   }
-  QT_DRAFT.forEach((it) => {
+  QT_DRAFT_ITEMS.forEach((it) => {
     if (it._base_price == null) it._base_price = Number(it.unit_price || 0);
     it.unit_price = targetCur === "ر.ي" ? Math.round(it._base_price) : Math.round((it._base_price / rate) * 100) / 100;
+    it.total = Math.round(Number(it.qty || 1) * Number(it.unit_price) * 100) / 100;
   });
   window.__QT_ACTIVE_CUR__ = targetCur;
   if (typeof renderQtDraft === "function") renderQtDraft();
@@ -3770,6 +3772,7 @@ function previewDraftQuotationPdf() {
     date: new Date().toISOString().slice(0, 10),
     valid_until: document.getElementById("qtValidUntil")?.value || "",
     items: QT_DRAFT_ITEMS,
+    currency: window.__QT_ACTIVE_CUR__ || (STATE.settings && STATE.settings.currency) || "ر.ي",
     subtotal: sub,
     discount: disc,
     total: Math.max(0, sub - disc),

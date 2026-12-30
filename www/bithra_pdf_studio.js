@@ -382,7 +382,8 @@
     .bwe-content table { width:100%; border-collapse:collapse; margin:6px 0; font-size:12px; }
       .bwe-content th { background:#0d5c2f; color:#fff; border:1px solid #083d1f; padding:5px 6px; font-weight:800; text-align:center; }
       .bwe-content td { border:1px solid #94a3b8; padding:5px 6px; color:#111; vertical-align:middle; }
-      .bwe-content tbody tr:nth-child(even) td { background:#f8faf8; }
+      .bwe-content tbody tr, .bwe-content tbody td, .bwe-content table { background:transparent !important; }
+      .bwe-content tfoot td, .bwe-content tfoot th, .bwe-content tr.total-row td, .bwe-content .bwe-fx-grand { background:#ecfdf5 !important; }
       .bwe-content table.borderless td, .bwe-content table.borderless th { border-color:transparent !important; }
       .bwe-content .bwe-callout { background:#f0fdf4; border-right:4px solid #0d5c2f; border-radius:6px; padding:8px 11px; margin:6px 0; font-weight:600; }
       .bwe-content .bwe-doc-title { text-align:center; font-size:18px; font-weight:900; color:#0d5c2f; text-decoration:underline; margin:4px 0 8px; }
@@ -787,7 +788,7 @@
       const wm = p.querySelector(".bwe-wm");
       if (hdr) {
         hdr.style.display = _state.showHeader && !hideHdr ? "block" : "none";
-        hdr.style.height = _state.hdrHeight + "px";
+        hdr.style.height = getHf3().mode === "banner" ? (_state.hdrHeight + "px") : "auto";
         if (getHf3().mode === "banner") { const hi = hdr.querySelector("img"); if (hi) hi.src = getHeaderUri(); }
       }
       if (meta) {
@@ -798,7 +799,7 @@
       }
       if (ftr) {
         ftr.style.display = _state.showFooter && !hideFtr ? "block" : "none";
-        ftr.style.height = _state.ftrHeight + "px";
+        ftr.style.height = getHf3().mode === "banner" ? (_state.ftrHeight + "px") : "auto";
         if (getHf3().mode === "banner") { const fi = ftr.querySelector("img"); if (fi) fi.src = getFooterUri(); }
       }
       if (wm) {
@@ -992,7 +993,7 @@
 
       return `<div class="prt-page">
         ${_state.showWatermark && !forWord ? `<img class="prt-wm" src="${getWmUri()}" alt="" />` : ""}
-        ${_state.showHeader && !hideHdr ? `<div class="prt-hdr" style="height:auto;background:#fff;">${buildHdrInnerHtml()}</div>` : `<div style="height:8mm;"></div>`}
+        ${_state.showHeader && !hideHdr ? `<div class="prt-hdr" style="height:${getHf3().mode === "banner" ? (_state.hdrHeight + "px") : "auto"};background:#fff;">${buildHdrInnerHtml()}</div>` : `<div style="height:8mm;"></div>`}
         ${!hideHdr ? `<div class="prt-meta" style="display:block;padding:5px ${_state.margins.left}mm 5px ${_state.margins.right}mm;border-bottom:2px solid ${_state.primary};background:#f4fbf5;font-size:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:3px;">
             <div style="text-align:right;"><b>الرقم:</b> ${esc(meta.refNo || "—")}</div>
@@ -1003,7 +1004,7 @@
         </div>` : ""}
         <div class="prt-body">${cloneBody}</div>
         ${cloneFloat ? `<div class="prt-float">${cloneFloat}</div>` : ""}
-        ${_state.showFooter && !hideFtr ? `<div class="prt-ftr" style="height:auto;background:#fff;">${buildFtrInnerHtml()}</div>` : `<div style="height:6mm;"></div>`}
+        ${_state.showFooter && !hideFtr ? `<div class="prt-ftr" style="height:${getHf3().mode === "banner" ? (_state.ftrHeight + "px") : "auto"};background:#fff;">${buildFtrInnerHtml()}</div>` : `<div style="height:6mm;"></div>`}
       </div>`;
     }).join("\n");
 
@@ -1039,7 +1040,8 @@
   .prt-body tr { break-inside: avoid; page-break-inside: avoid; }
   .prt-body th { background: ${_state.primary} !important; color: #fff !important; border: 1px solid #083d1f !important; padding: 4px 4px !important; font-weight: 800 !important; text-align: center !important; }
   .prt-body td { border: 1px solid #94a3b8 !important; padding: 3.5px 4px !important; color: #111 !important; vertical-align: middle !important; }
-  .prt-body tbody tr:nth-child(even) td { background: #f8faf8 !important; }
+  .prt-body tbody tr, .prt-body tbody td, .prt-body table { background: transparent !important; }
+  .prt-body tfoot td, .prt-body tfoot th, .prt-body tr.total-row td, .prt-body .bwe-fx-grand { background: #ecfdf5 !important; }
   .prt-body img { max-width: 100%; height: auto; object-fit: contain; }
   .prt-body .bwe-callout { background: #f0fdf4; border-right: 4px solid ${_state.primary}; border-radius: 6px; padding: 8px 11px; margin: 6px 0; }
   .prt-body .bwe-doc-title { text-align: center; font-size: 18px; font-weight: 900; color: ${_state.primary}; text-decoration: underline; margin: 4px 0 8px; }

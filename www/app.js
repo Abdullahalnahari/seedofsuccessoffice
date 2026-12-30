@@ -492,7 +492,18 @@ function printThermal() {
   const titleEl = active.querySelector(".modal-title, h3");
   const titleTxt = (titleEl ? titleEl.textContent : "إيصال حراري").trim();
   const clone = bodyEl.cloneNode(true);
-  clone.querySelectorAll("button,input,select,textarea,script,style,.no-print,.print-hide,a[href^='https://wa.me'],a[href^='sms:'],a[href^='tel:']").forEach((n) => n.remove());
+  clone.querySelectorAll("button,input,select,textarea,script,style,.no-print,.print-hide,.bwe-sig-grid,.bwe-sig-box,.inv-signs,.doc-header,a[href^='https://wa.me'],a[href^='sms:'],a[href^='tel:']").forEach((n) => n.remove());
+  // Also strip any table/div containing مدير الحسابات or المدير العام or التوقيع والختم on thermal receipt
+  clone.querySelectorAll("table,div").forEach((el) => {
+    const t = (el.textContent || "").trim();
+    if (el.children.length <= 6 && (t.includes("مدير الحسابات") || t.includes("المدير العام") || t.includes("التوقيع والختم")) && t.length < 180) {
+      if (!el.querySelector("table") || el.tagName === "TABLE") el.remove();
+    }
+  });
+  // Strip bare duplicate title heading if it matches modal title
+  clone.querySelectorAll("h2,h3,h4").forEach((h) => {
+    if ((h.textContent || "").trim() === titleTxt) h.remove();
+  });
   // Convert 7-col invoice table -> compact 4-col thermal table (الصنف | ك | السعر | الإجمالي) so text wraps & NEVER overlaps price
   clone.querySelectorAll("table").forEach((tbl) => {
     const ths = tbl.querySelectorAll("thead th");

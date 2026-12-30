@@ -1272,7 +1272,7 @@
   function sanitizeDomForPrint(doc) {
     if (!doc || !doc.body) return;
     // 1. Remove legacy duplicate letterhead nodes
-    doc.querySelectorAll(".dpe-hdr,.dpe-ftr,.dpe-wm,.bn-hdr,.bn-ftr,.bn-wm,.bps-hdr,.bps-ftr,.bps-wm,.inv-doc-head,.inv-doc-brand,.inv-footer,.inv-signs").forEach((n) => n.remove());
+    doc.querySelectorAll(".dpe-hdr,.dpe-ftr,.dpe-wm,.bn-hdr,.bn-ftr,.bn-wm,.bps-hdr,.bps-ftr,.bps-wm,.inv-doc-head,.inv-doc-brand,.inv-footer,.inv-signs,.doc-header").forEach((n) => n.remove());
     // 2. Remove all screen-only UI controls (buttons, links, search/filter inputs, toolbars)
     doc.querySelectorAll("button,input,select,textarea,script,style,.no-print,.print-hide,.hide-on-print,.btn,.btn-whatsapp,.btn-sms,.btn-primary,.btn-secondary,.btn-danger,.tx-filters,.stmt-filters,.party-actions,.modal-actions,.table-toolbar,.image-toolbar,.search-bar,.search-box,.filter-bar,.filter-pills,.chip-row,.stmt-toolbar").forEach((n) => n.remove());
     // 3. Remove bare WhatsApp/SMS action links outside tables

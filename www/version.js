@@ -3,8 +3,8 @@
  * ملف تعريف الإصدار الموحّد — نسخة PRO المحمية والمشفّرة
  */
 window.DAFTAR_VERSION = {
-  version: "2.27-PRO-SeedOfSuccess-Customer",
-  code: 127,
+  version: "2.28-PRO-SeedOfSuccess-Customer",
+  code: 128,
   release_date: "2026-12-29",
   license_system: "ECDSA P-256 (GNEC1) — مخفي أول سنة (365 يوماً) + إصلاح التفعيل الدائم للشعار",
   protection: "Secret Release Signing + Strict RBAC Permissions + Fail-Closed Cert Guard + Strict apksigner CI + Origin Guard + CSP + PBKDF2-210k AES-256-GCM + JS Obfuscation + R8/ProGuard",

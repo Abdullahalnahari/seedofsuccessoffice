@@ -2242,13 +2242,12 @@
     <div style="max-width:680px;margin:10px auto;background:var(--surface,#0f172a);color:var(--text,#f8fafc);border:1px solid var(--border,#334155);border-radius:16px;padding:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
         <h3 style="margin:0;font-size:15.5px;">📝 عروض الأسعار والأرشيف والمقارنة</h3>
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('المحميات الزراعية')">🌱 المحميات A4</button>
-          <button type="button" class="btn btn-success btn-sm" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('الدواجن')">🐔 الدواجن A4</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('all')">📄 الكل A4</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" style="border-style:dashed;" onclick="if(window.bithraAddSection)window.bithraAddSection()">➕ قسم جديد</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('quotationsModal').style.display='none'">إغلاق</button>
         </div>
       </div>
+      <div id="qtDynamicSectionsBar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding:7px;border:1px solid var(--border,#334155);border-radius:10px;background:rgba(13,92,47,0.12);"></div>
 
       <div id="qtEditBanner" style="display:none;background:rgba(245,158,11,0.16);border:1px solid #f59e0b;border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:12px;align-items:center;justify-content:space-between;gap:8px;">
         <span id="qtEditBannerTxt">✏️ وضع تعديل عرض سعر</span>

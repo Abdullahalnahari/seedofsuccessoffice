@@ -3562,6 +3562,26 @@ let QT_EDIT_ID = null;
 let QT_ARCHIVE_ALL = [];
 let QT_COMPARE_IDS = new Set();
 
+window.__setQtDraftItems = function (arr) { QT_DRAFT_ITEMS = Array.isArray(arr) ? arr : []; };
+window.renderQtSectionButtons = function () {
+  const bar = document.getElementById("qtDynamicSectionsBar");
+  if (!bar) return;
+  const secs = (typeof window.bithraGetSections === "function") ? window.bithraGetSections(QT_PRODUCTS) : ["المحميات الزراعية", "الدواجن"];
+  const icon = (s) => (typeof window.bithraSecIcon === "function") ? window.bithraSecIcon(s) : "🏷️";
+  const chips = secs.map((s) => {
+    const safe = esc(s).replace(/'/g, "\'");
+    return `<div style="display:inline-flex;align-items:center;gap:2px;background:rgba(15,23,42,0.55);border:1px solid #166534;border-radius:8px;padding:2px;">
+      <button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px;font-size:11px;" onclick="if(window.invLoadSectionToQuoteDraft)window.invLoadSectionToQuoteDraft('${safe}')" title="تحميل أصناف القسم في المسودة لتعديل العملة والأسعار والحفظ">${icon(s)} ${esc(s)} (للمسودة)</button>
+      <button type="button" class="btn btn-secondary btn-sm" style="padding:4px 6px;font-size:10.5px;" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('${safe}')" title="طباعة A4 مباشرة">A4</button>
+    </div>`;
+  }).join("");
+  bar.innerHTML = `<div style="width:100%;font-size:10.5px;color:#86efac;font-weight:700;margin-bottom:2px;">الأقسام — اضغط على القسم لتحميله في المسودة (لتعديل العملة والأسعار والحفظ والمقارنة):</div>` + chips +
+    `<div style="display:inline-flex;align-items:center;gap:2px;background:rgba(15,23,42,0.55);border:1px solid #475569;border-radius:8px;padding:2px;">
+      <button type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px;font-size:11px;" onclick="if(window.invLoadSectionToQuoteDraft)window.invLoadSectionToQuoteDraft('all')">📦 الكل (للمسودة)</button>
+      <button type="button" class="btn btn-secondary btn-sm" style="padding:4px 6px;font-size:10.5px;" onclick="if(window.invPrintPriceCatalogPdf)window.invPrintPriceCatalogPdf('all')">A4</button>
+    </div>`;
+};
+
 async function openQuotationsModal() {
   document.getElementById("quotationsModal").style.display = "block";
   const [pRes, cRes] = await Promise.all([api("/api/products"), api("/api/parties")]);
@@ -3572,6 +3592,7 @@ async function openQuotationsModal() {
   const prs = document.getElementById("qtProdSelect");
   if (prs) prs.innerHTML = QT_PRODUCTS.map((p) => `<option value="${p.id}" data-price="${p.sale_price || 0}" data-unit="${esc(p.unit || "قطعة")}">${esc(p.name)}</option>`).join("");
   fillQtPrice();
+  if (typeof window.renderQtSectionButtons === "function") window.renderQtSectionButtons();
   renderQtDraft();
   await loadQuotationsList();
 }

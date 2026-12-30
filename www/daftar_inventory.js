@@ -29,6 +29,106 @@
   function cur() {
     try { return (window.STATE && window.STATE.settings && window.STATE.settings.currency) || "ر.ي"; } catch (e) { return "ر.ي"; }
   }
+  const DEFAULT_SECTIONS = ["المحميات الزراعية", "الدواجن"];
+  window.bithraGetSections = function (productsList) {
+    let custom = [];
+    try { custom = JSON.parse(localStorage.getItem("bithra_custom_sections") || "[]"); } catch (e) { custom = []; }
+    if (!Array.isArray(custom)) custom = [];
+    const out = [];
+    const add = (s) => {
+      const t = String(s || "").trim();
+      if (t && t !== "عام" && !out.includes(t)) out.push(t);
+    };
+    DEFAULT_SECTIONS.forEach(add);
+    custom.forEach(add);
+    const plist = Array.isArray(productsList) ? productsList : ((window.STATE && Array.isArray(window.STATE.products)) ? window.STATE.products : []);
+    plist.forEach((p) => { if (p && p.category) add(p.category); });
+    return out;
+  };
+  window.bithraAddSection = function (onDone) {
+    const name = window.prompt("أدخل اسم القسم الجديد (مثال: مبيدات، بذور، أسمدة، معدات ري):");
+    if (!name || !String(name).trim()) return;
+    const clean = String(name).trim();
+    let custom = [];
+    try { custom = JSON.parse(localStorage.getItem("bithra_custom_sections") || "[]"); } catch (e) { custom = []; }
+    if (!Array.isArray(custom)) custom = [];
+    if (!custom.includes(clean) && !DEFAULT_SECTIONS.includes(clean)) {
+      custom.push(clean);
+      try { localStorage.setItem("bithra_custom_sections", JSON.stringify(custom)); } catch (e) {}
+    }
+    if (typeof window.toast === "function") window.toast("✅ تمت إضافة القسم: " + clean);
+    try { if (typeof window.renderQtSectionButtons === "function") window.renderQtSectionButtons(); } catch (e) {}
+    const catSel = document.getElementById("invEpCat");
+    if (catSel && !Array.from(catSel.options).some((o) => o.value === clean)) {
+      const opt = document.createElement("option");
+      opt.value = clean; opt.textContent = "🏷️ قسم " + clean;
+      catSel.appendChild(opt);
+      catSel.value = clean;
+    }
+    if (typeof onDone === "function") onDone(clean);
+    else if (document.getElementById("invHubModal")?.style?.display === "block" && typeof window.openInventoryHub === "function") {
+      window.openInventoryHub("items");
+    }
+  };
+  function _secIcon(sec) {
+    if (sec.includes("محمي")) return "🌱";
+    if (sec.includes("دواجن")) return "🐔";
+    if (sec.includes("مبيد")) return "🧪";
+    if (sec.includes("بذور") || sec.includes("بذر")) return "🌾";
+    if (sec.includes("سمد") || sec.includes("سماد")) return "🧴";
+    if (sec.includes("ري")) return "💧";
+    return "🏷️";
+  }
+  window.bithraSecIcon = _secIcon;
+  function _matchProductSec(p, sec) {
+    if (!sec || sec === "all") return true;
+    const cat = String((p && p.category) || "المحميات الزراعية").trim();
+    if (cat === sec) return true;
+    if (sec === "المحميات الزراعية" && !cat.includes("دواجن") && !window.bithraGetSections().slice(2).includes(cat)) return true;
+    if (sec === "الدواجن" && cat.includes("دواجن")) return true;
+    return false;
+  }
+  window.invLoadSectionToQuoteDraft = async function (sec) {
+    try {
+      const res = await api("/api/products");
+      const all = (res && res.products) || [];
+      const list = all.filter((p) => _matchProductSec(p, sec));
+      if (!list.length) {
+        if (typeof window.toast === "function") window.toast("⚠️ لا توجد أصناف في قسم: " + sec + " — أضف أصنافاً له أولاً من المخازن");
+        return;
+      }
+      const curSel = document.getElementById("qtFxCur");
+      const rateInp = document.getElementById("qtFxRate");
+      const targetCur = (curSel && curSel.value) || "ر.ي";
+      const rate = targetCur === "ر.ي" ? 1 : (Number((rateInp && rateInp.value) || 0) || 1);
+      window.QT_DRAFT_ITEMS = list.map((p) => {
+        const basePrice = Number(p.sale_price || 0);
+        const convPrice = targetCur === "ر.ي" ? basePrice : Math.round((basePrice / rate) * 100) / 100;
+        return {
+          product_id: Number(p.id || 0),
+          name: p.name || "صنف",
+          unit: p.unit || "قطعة",
+          qty: 1,
+          unit_price: convPrice,
+          _base_price: basePrice,
+          total: convPrice,
+          note: "",
+        };
+      });
+      if (typeof window.__setQtDraftItems === "function") window.__setQtDraftItems(window.QT_DRAFT_ITEMS);
+      window.__QT_ACTIVE_CUR__ = targetCur;
+      const refEl = document.getElementById("qtRefNo");
+      if (refEl && !refEl.value.trim()) refEl.value = "QT-" + todayIso().replace(/-/g, "").slice(2) + "-" + (sec === "all" ? "ALL" : "SEC");
+      const nEl = document.getElementById("qtNotes");
+      const curLbl = targetCur === "ر.ي" ? "الريال اليمني" : (targetCur === "ر.س" ? "الريال السعودي" : targetCur);
+      if (nEl && !nEl.value.trim()) nEl.value = "عرض أسعار قسم " + (sec === "all" ? "الكل" : sec) + " • الأسعار بـ " + curLbl + ".";
+      if (typeof window.renderQtDraft === "function") window.renderQtDraft();
+      if (typeof window.toast === "function") window.toast("✅ تم تحميل " + list.length + " صنف في المسودة — عدّل العملة أو الأسعار ثم احفظ للمقارنة أو اطبع A4");
+    } catch (e) {
+      if (typeof window.toast === "function") window.toast("تعذر تحميل أصناف القسم");
+    }
+  };
+
   function todayIso() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -236,8 +336,8 @@
         </div>
         <div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="btn btn-primary btn-sm inv-sec-btn" data-sec="all" style="font-size:11px;padding:4px 9px;" onclick="window.invFilterSection('all', this)">الكل</button>
-          <button type="button" class="btn btn-secondary btn-sm inv-sec-btn" data-sec="المحميات الزراعية" style="font-size:11px;padding:4px 9px;" onclick="window.invFilterSection('المحميات الزراعية', this)">🌱 قسم المحميات الزراعية</button>
-          <button type="button" class="btn btn-secondary btn-sm inv-sec-btn" data-sec="الدواجن" style="font-size:11px;padding:4px 9px;" onclick="window.invFilterSection('الدواجن', this)">🐔 قسم الدواجن</button>
+          ${window.bithraGetSections(products).map((s) => `<button type="button" class="btn btn-secondary btn-sm inv-sec-btn" data-sec="${esc(s)}" style="font-size:11px;padding:4px 9px;" onclick="window.invFilterSection('${esc(s).replace(/'/g, "\'")}', this)">${_secIcon(s)} قسم ${esc(s)}</button>`).join("")}
+          <button type="button" class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 9px;border-style:dashed;" onclick="window.bithraAddSection()">➕ قسم جديد</button>
         </div>
         <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
           <input type="text" id="invItemFilter" class="input" placeholder="ابحث بالاسم أو الكود/الباركود..." style="flex:1;min-width:140px;" oninput="window.invFilterItemsTable()" />
@@ -447,10 +547,15 @@
           <label style="font-size:11.5px;">سعر الشراء<input id="invEpCost" type="number" step="0.01" class="input" value="${pr ? Number(pr.cost_price || 0) : 0}" /></label>
           <label style="font-size:11.5px;">سعر البيع<input id="invEpSale" type="number" step="0.01" class="input" value="${pr ? Number(pr.sale_price || 0) : 0}" /></label>
         </div>
-        <label style="font-size:11.5px;">القسم<select id="invEpCat" class="input">
-            <option value="المحميات الزراعية" ${(!pr ? (window._INV_ACTIVE_SEC !== "الدواجن") : !String(pr.category || "").includes("دواجن")) ? "selected" : ""}>🌱 قسم المحميات الزراعية</option>
-            <option value="الدواجن" ${(!pr ? (window._INV_ACTIVE_SEC === "الدواجن") : String(pr.category || "").includes("دواجن")) ? "selected" : ""}>🐔 قسم الدواجن</option>
+        <div style="display:flex;gap:6px;align-items:flex-end;">
+          <label style="font-size:11.5px;flex:1;">القسم<select id="invEpCat" class="input">
+            ${window.bithraGetSections().map((s) => {
+              const curCat = pr ? String(pr.category || "المحميات الزراعية").trim() : (window._INV_ACTIVE_SEC && window._INV_ACTIVE_SEC !== "all" ? window._INV_ACTIVE_SEC : "المحميات الزراعية");
+              return `<option value="${esc(s)}" ${curCat === s ? "selected" : ""}>${_secIcon(s)} قسم ${esc(s)}</option>`;
+            }).join("")}
           </select></label>
+          <button type="button" class="btn btn-secondary btn-sm" style="height:38px;white-space:nowrap;" onclick="window.bithraAddSection()">➕ قسم جديد</button>
+        </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <label style="font-size:11.5px;">الكمية الحالية<input id="invEpStock" type="number" step="0.01" class="input" value="${pr ? Number(pr.stock_qty || 0) : 0}" /></label>
           <label style="font-size:11.5px;">الحد الأدنى للطلب<input id="invEpMin" type="number" step="0.01" class="input" value="${pr ? Number(pr.min_stock || 0) : 5}" /></label>

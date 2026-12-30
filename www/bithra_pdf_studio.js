@@ -140,6 +140,148 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initDateModeUi);
   else setTimeout(initDateModeUi, 250);
 
+  /* -------- 3-Column Professional Header & Footer (يمين | وسط | يسار) -------- */
+  const HF3_KEY = "bithra_hf_3col_v1";
+  function defaultHf3() {
+    return {
+      mode: "3col",
+      hr: { type: "text", text: "مركز بذرة نجاح للإستشارات\nوالخدمات الزراعية\nتوريد وتركيب البيوت المحمية والمعدات الزراعية", img: "" },
+      hc: { type: "image", text: "بذرة نجاح", img: "" },
+      hl: { type: "text", text: "Seed of Success Center for\nConsulting & Agricultural Services\nمعاً.. نحو زراعة مستدامة ومزدهرة", img: "" },
+      fr: { type: "text", text: "📍 صنعاء - شملان\nجوار مصنع مياه صنعاء", img: "" },
+      fc: { type: "text", text: "📞 +967 771990741\n716675320", img: "" },
+      fl: { type: "text", text: "✉️ info@seedofsuccess.com\n🌐 www.seedofsuccess.com", img: "" },
+    };
+  }
+  function getHf3() {
+    try {
+      const def = defaultHf3();
+      const raw = JSON.parse(localStorage.getItem(HF3_KEY) || "{}");
+      return {
+        mode: raw.mode === "banner" ? "banner" : "3col",
+        hr: Object.assign({}, def.hr, raw.hr || {}),
+        hc: Object.assign({}, def.hc, raw.hc || {}),
+        hl: Object.assign({}, def.hl, raw.hl || {}),
+        fr: Object.assign({}, def.fr, raw.fr || {}),
+        fc: Object.assign({}, def.fc, raw.fc || {}),
+        fl: Object.assign({}, def.fl, raw.fl || {}),
+      };
+    } catch (e) { return defaultHf3(); }
+  }
+  function saveHf3(cfg) {
+    try { localStorage.setItem(HF3_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+  function renderHfZone(z, fallbackImg, align) {
+    if (z.type === "image") {
+      const src = z.img || fallbackImg || "";
+      if (src) return `<img src="${src}" alt="" style="max-height:76px;max-width:100%;object-fit:contain;display:inline-block;" />`;
+    }
+    const htmlTxt = esc(z.text || "").replace(/\n/g, "<br/>");
+    return `<div style="font-size:10.5px;line-height:1.45;font-weight:700;color:#0d5c2f;text-align:${align};white-space:normal;word-break:break-word;">${htmlTxt}</div>`;
+  }
+  function buildHdrInnerHtml() {
+    const cfg = getHf3();
+    if (cfg.mode === "banner") return `<img src="${getHeaderUri()}" alt="ترويسة بذرة نجاح" style="width:100%;height:100%;display:block;object-fit:contain;" />`;
+    const logoFallback = (typeof getWmUri === "function" && getWmUri()) || getHeaderUri();
+    return `<div class="bwe-hf3-hdr" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:6px 10mm 6px;border-bottom:2.5px solid #0d5c2f;background:#fff;">
+      <div style="text-align:right;min-width:0;">${renderHfZone(cfg.hr, logoFallback, "right")}</div>
+      <div style="text-align:center;min-width:72px;padding:0 6px;">${renderHfZone(cfg.hc, logoFallback, "center")}</div>
+      <div style="text-align:left;min-width:0;direction:ltr;">${renderHfZone(cfg.hl, logoFallback, "left")}</div>
+    </div>`;
+  }
+  function buildFtrInnerHtml() {
+    const cfg = getHf3();
+    if (cfg.mode === "banner") return `<img src="${getFooterUri()}" alt="تذييل بذرة نجاح" style="width:100%;height:100%;display:block;object-fit:contain;" />`;
+    const logoFallback = (typeof getWmUri === "function" && getWmUri()) || getFooterUri();
+    return `<div class="bwe-hf3-ftr" style="display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:8px;padding:5px 10mm 6px;border-top:2px solid #0d5c2f;background:#f4fbf5;">
+      <div style="text-align:right;min-width:0;font-size:9.5px;">${renderHfZone(cfg.fr, logoFallback, "right")}</div>
+      <div style="text-align:center;min-width:0;font-size:9.5px;direction:ltr;">${renderHfZone(cfg.fc, logoFallback, "center")}</div>
+      <div style="text-align:left;min-width:0;font-size:9.5px;direction:ltr;">${renderHfZone(cfg.fl, logoFallback, "left")}</div>
+    </div>`;
+  }
+  function refreshAllHf3() {
+    document.querySelectorAll("#bwePages .bwe-hdr").forEach((el) => { el.innerHTML = buildHdrInnerHtml(); });
+    document.querySelectorAll("#bwePages .bwe-ftr").forEach((el) => { el.innerHTML = buildFtrInnerHtml(); });
+  }
+  window.bithraOpenHf3Panel = function () {
+    let ov = document.getElementById("bithraHf3Modal");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "bithraHf3Modal";
+      ov.style.cssText = "position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:12px;";
+      document.body.appendChild(ov);
+    }
+    const cfg = getHf3();
+    const zones = [
+      ["hr", "الترويسة — يمين"], ["hc", "الترويسة — وسط"], ["hl", "الترويسة — يسار"],
+      ["fr", "الفوتر — يمين"], ["fc", "الفوتر — وسط"], ["fl", "الفوتر — يسار"],
+    ];
+    ov.innerHTML = `<div style="width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#fff;color:#0f172a;border-radius:14px;padding:14px;direction:rtl;font-family:Cairo,Tahoma,sans-serif;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:14.5px;color:#0d5c2f;">🏛️ تخصيص الترويسة والفوتر (3 أقسام)</strong>
+        <button type="button" id="hf3CloseBtn" style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:4px 10px;cursor:pointer;">إغلاق</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+        <label style="font-size:12px;font-weight:700;">النمط:</label>
+        <select id="hf3ModeSel" style="flex:1;padding:6px;border:1px solid #cbd5e1;border-radius:8px;">
+          <option value="3col" ${cfg.mode === "3col" ? "selected" : ""}>3 أقسام مستقلة (نص أو صورة) — احترافي</option>
+          <option value="banner" ${cfg.mode === "banner" ? "selected" : ""}>صورة بانر كاملة موحدة</option>
+        </select>
+      </div>
+      <div style="display:grid;gap:8px;">
+        ${zones.map(([k, lbl]) => {
+          const z = cfg[k];
+          return `<div style="border:1px solid #cbd5e1;border-radius:10px;padding:8px;background:#f8fafc;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
+              <b style="font-size:11.5px;color:#0d5c2f;">${lbl}</b>
+              <select data-hf3-type="${k}" style="padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;">
+                <option value="text" ${z.type === "text" ? "selected" : ""}>نص</option>
+                <option value="image" ${z.type === "image" ? "selected" : ""}>صورة</option>
+              </select>
+            </div>
+            <textarea data-hf3-text="${k}" rows="2" style="width:100%;box-sizing:border-box;padding:5px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;font-family:inherit;">${esc(z.text || "")}</textarea>
+            <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+              <input type="file" accept="image/*" data-hf3-file="${k}" style="font-size:10.5px;flex:1;" />
+              ${z.img ? `<button type="button" data-hf3-clr="${k}" style="font-size:10px;padding:2px 6px;border:1px solid #ef4444;color:#ef4444;background:#fff;border-radius:5px;cursor:pointer;">حذف الصورة</button>` : ""}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button type="button" id="hf3SaveBtn" style="flex:1;background:#0d5c2f;color:#fff;border:none;border-radius:8px;padding:9px;font-weight:800;cursor:pointer;">💾 حفظ وتطبيق على كل التقارير</button>
+        <button type="button" id="hf3ResetBtn" style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:9px;font-weight:700;cursor:pointer;">↺ افتراضي</button>
+      </div>
+    </div>`;
+    ov.style.display = "flex";
+    ov.querySelector("#hf3CloseBtn").onclick = () => { ov.style.display = "none"; };
+    ov.querySelector("#hf3ResetBtn").onclick = () => { saveHf3(defaultHf3()); refreshAllHf3(); window.bithraOpenHf3Panel(); };
+    ov.querySelectorAll("[data-hf3-clr]").forEach((btn) => {
+      btn.onclick = () => { const c = getHf3(); c[btn.dataset.hf3Clr].img = ""; saveHf3(c); refreshAllHf3(); window.bithraOpenHf3Panel(); };
+    });
+    ov.querySelectorAll("[data-hf3-file]").forEach((inp) => {
+      inp.onchange = (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        if (!f) return;
+        const k = inp.dataset.hf3File;
+        const rd = new FileReader();
+        rd.onload = () => { const c = getHf3(); c[k].img = String(rd.result || ""); c[k].type = "image"; saveHf3(c); refreshAllHf3(); if (typeof notify === "function") notify("✅ تم تحديث صورة " + k); };
+        rd.readAsDataURL(f);
+      };
+    });
+    ov.querySelector("#hf3SaveBtn").onclick = () => {
+      const c = getHf3();
+      c.mode = ov.querySelector("#hf3ModeSel").value;
+      zones.forEach(([k]) => {
+        c[k].type = ov.querySelector(`[data-hf3-type="${k}"]`).value;
+        c[k].text = ov.querySelector(`[data-hf3-text="${k}"]`).value;
+      });
+      saveHf3(c);
+      refreshAllHf3();
+      ov.style.display = "none";
+      if (typeof notify === "function") notify("✅ تم حفظ وتطبيق الترويسة والفوتر (3 أقسام) على كل تقارير A4");
+    };
+  };
+
   function todayIso() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -411,6 +553,7 @@
 
           <div class="bwe-panel" id="bwe-p-design">
             <div class="bwe-grp">
+              <button type="button" class="bwe-rbtn soft" style="background:#0d5c2f;color:#fff;font-weight:800;" onclick="if(window.bithraOpenHf3Panel)window.bithraOpenHf3Panel()">🏛️ تقسيم الترويسة والفوتر (3 أقسام)</button>
               <button type="button" class="bwe-rbtn soft" id="bweHdrUpBtn">📷 ترويسة</button>
               <button type="button" class="bwe-rbtn" id="bweToggleHdrBtn">إظهار/إخفاء</button>
               <label class="bwe-sl">ارتفاع<input type="range" id="bweHdrH" min="80" max="240" value="160" /></label>
@@ -509,7 +652,7 @@
           <div class="bwe-guides"><div class="bwe-guides-in"></div></div>
           <div class="bwe-wm"><img src="${getWmUri()}" alt="" /></div>
           <div class="bwe-floating">${floatingHtml || ""}</div>
-          <div class="bwe-hdr"><img src="${getHeaderUri()}" alt="ترويسة بذرة نجاح" /></div>
+          <div class="bwe-hdr">${buildHdrInnerHtml()}</div>
           <div class="bwe-meta" style="display:block;padding:6px 10mm 5px;border-bottom:2px solid #0d5c2f;background:#f4fbf5;font-size:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:3px;">
           <div style="text-align:right;"><b>الرقم:</b> <span class="bwe-m-ref" contenteditable="true">${esc(meta.refNo || "")}</span></div>
@@ -519,7 +662,7 @@
         <div style="text-align:center;font-size:16px;font-weight:900;text-decoration:underline;color:#0d5c2f;margin-top:3px;"><span class="bwe-m-subj" contenteditable="true">${esc(meta.subject || "")}</span></div>
       </div>
       <div class="bwe-content" contenteditable="true">${bodyHtml || "<p><br/></p>"}</div>
-          <div class="bwe-ftr"><img src="${getFooterUri()}" alt="تذييل بذرة نجاح" /></div>
+          <div class="bwe-ftr">${buildFtrInnerHtml()}</div>
         </div>
       </div>
     `;

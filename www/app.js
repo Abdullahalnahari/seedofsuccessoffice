@@ -1023,7 +1023,7 @@ async function loadDashboard() {
             <td style="white-space:nowrap;">${esc(formatDaftarDate(t.date))}${(() => { const raw = String(t.created_at || ""); const m = raw.match(/(\d{2}:\d{2})/); return m ? '<br><small class="text-muted" style="font-size:10.5px;">🕒 ' + m[1] + '</small>' : ''; })()}</td>
             <td><strong>${esc(t.party_name || "عام")}</strong></td>
             <td><span class="badge ${t.direction === 'debit' ? 'badge-debit' : 'badge-credit'}">${esc(TX_LABELS[t.tx_type] || t.tx_type)}</span></td>
-            <td class="${t.direction === 'debit' ? 'text-debit' : 'text-credit'}">${money(t.amount)}</td>
+            <td class="${t.direction === 'debit' ? 'text-debit' : 'text-credit'}">${moneyIn(t.amount, t.currency_symbol)}</td>
           </tr>
         `).join("")}
       </tbody>
@@ -1276,11 +1276,25 @@ async function loadTransactions() {
   `;
 }
 
+function moneyIn(amount, curSym) {
+  const s = String(curSym || (STATE.settings && STATE.settings.currency) || "ر.ي").trim();
+  return `${fmt(amount)} ${s}`;
+}
+function curFullAr(curSym) {
+  const s = String(curSym || "ر.ي").trim();
+  if (s === "ر.ي" || s.includes("يمني")) return "ريال يمني";
+  if (s === "ر.س" || s.includes("سعودي")) return "ريال سعودي";
+  if (s === "$" || s.includes("USD") || s.includes("دولار")) return "دولار أمريكي";
+  if (s === "د.إ" || s.includes("إماراتي")) return "درهم إماراتي";
+  return s;
+}
+
 async function viewTransaction(txId) {
   const data = await api(`/api/transactions/${txId}`);
   const t = data.transaction;
   const bal = data.party_balance ? Number(data.party_balance.balance) : null;
-  const balText = bal === null ? "" : (bal > 0 ? `عليه ${money(bal)}` : (bal < 0 ? `له ${money(Math.abs(bal))}` : "خالص (0)"));
+  const txCur = t.currency_symbol || (STATE.settings && STATE.settings.currency) || "ر.ي";
+  const balText = bal === null ? "" : (bal > 0 ? `عليه ${moneyIn(bal, txCur)}` : (bal < 0 ? `له ${moneyIn(Math.abs(bal), txCur)}` : "خالص (0)"));
   const title = TX_LABELS[t.tx_type] || "سند مالي";
 
   const shareText =
@@ -1288,7 +1302,7 @@ async function viewTransaction(txId) {
     `${title} رقم #${t.id}\n` +
     `الاسم: ${t.party_name || "عام"}\n` +
     `التاريخ والوقت: ${formatDaftarDateTime(t.date, t.created_at)}\n` +
-    `المبلغ: ${money(t.amount)}\n` +
+    `المبلغ: ${moneyIn(t.amount, txCur)}\n` +
     `طريقة الدفع: ${METHOD_LABELS[t.payment_method] || t.payment_method}\n` +
     `المحصّل / أمين الصندوق: ${t.created_by_name || (STATE.authUser && STATE.authUser.display_name) || STATE.settings.owner_name || "—"}\n` +
     (t.description ? `البيان: ${t.description}\n` : "") +
@@ -1309,7 +1323,7 @@ async function viewTransaction(txId) {
       <div class="inv-sum-line"><span>طريقة الدفع</span><strong>${esc(METHOD_LABELS[t.payment_method] || t.payment_method)}</strong></div>
       <div class="inv-sum-line"><span>المحصّل / أمين الصندوق</span><strong>${esc(t.created_by_name || (STATE.authUser && STATE.authUser.display_name) || STATE.settings.owner_name || "—")}${t.shift_id ? " (وردية #" + t.shift_id + ")" : ""}</strong></div>
       ${t.description ? `<div class="inv-sum-line"><span>البيان</span><strong>${esc(t.description)}</strong></div>` : ""}
-      <div class="inv-tafqeet-box">${esc(typeof tafqeetAr === "function" ? tafqeetAr(t.amount, (STATE.settings && STATE.settings.currency) || "ريال يمني") : "")}</div>
+      <div class="inv-tafqeet-box">${esc(typeof tafqeetAr === "function" ? tafqeetAr(t.amount, curFullAr(txCur)) : "")}</div>
       ${bal !== null ? `<div class="inv-extra-detail" style="margin-top:6px;font-size:12px;border-top:1px dashed var(--border,#334155);padding-top:6px;">
         <div class="inv-sum-line"><span>الرصيد الحالي</span><strong>${esc(balText)}</strong></div>
       </div>` : ""}
@@ -1320,7 +1334,7 @@ async function viewTransaction(txId) {
         </div>
         ${typeof buildOfflineVerifySvg === "function" ? buildOfflineVerifySvg(`TX-${t.id}|${t.amount}|${t.date}`) : ""}
       </div>
-      <div class="inv-sum-line total"><span>المبلغ</span><strong class="${t.direction==='debit'?'text-debit':'text-credit'}">${money(t.amount)}</strong></div>
+      <div class="inv-sum-line total"><span>المبلغ</span><strong class="${t.direction==='debit'?'text-debit':'text-credit'}">${moneyIn(t.amount, txCur)}</strong></div>
       ${balText ? `<div class="inv-sum-line"><span>صافي الرصيد بعد الحركة</span><strong>${esc(balText)}</strong></div>` : ""}
     </div>
     <table style="width:100%;border-collapse:separate;border-spacing:16px 0;margin-top:18px;table-layout:fixed;break-inside:avoid;">
@@ -1638,6 +1652,7 @@ async function saveInvoice() {
 async function viewInvoice(invId) {
   const data = await api(`/api/invoices/${invId}`);
   const inv = data.invoice;
+  const invCur = inv.currency_symbol || (STATE.settings && STATE.settings.currency) || "ر.ي";
   const remain = Math.max(0, Number(inv.total) - Number(inv.paid_amount));
   const typeLabel = {sale:"فاتورة بيع", purchase:"فاتورة شراء", sale_return:"مرتجع بيع", purchase_return:"مرتجع شراء"}[inv.type] || inv.type;
 
@@ -1690,14 +1705,14 @@ async function viewInvoice(invId) {
       </table>
     </div>
     <div class="inv-summary">
-      <div class="inv-sum-line"><span>الإجمالي الفرعي</span><strong>${money(inv.subtotal)}</strong></div>
-      <div class="inv-sum-line"><span>الخصم</span><strong>${money(inv.discount)}</strong></div>
-      <div class="inv-sum-line total"><span>الصافي</span><strong>${money(inv.total)}</strong></div>
-      <div class="inv-tafqeet-box">${esc(typeof tafqeetAr === "function" ? tafqeetAr(inv.total, (STATE.settings && STATE.settings.currency) || "ريال يمني") : "")}</div>
+      <div class="inv-sum-line"><span>الإجمالي الفرعي</span><strong>${moneyIn(inv.subtotal, invCur)}</strong></div>
+      <div class="inv-sum-line"><span>الخصم</span><strong>${moneyIn(inv.discount, invCur)}</strong></div>
+      <div class="inv-sum-line total"><span>الصافي</span><strong>${moneyIn(inv.total, invCur)}</strong></div>
+      <div class="inv-tafqeet-box">${esc(typeof tafqeetAr === "function" ? tafqeetAr(inv.total, curFullAr(invCur)) : "")}</div>
       ${data.party_balance ? `
       <div class="inv-extra-detail" style="margin-top:6px;font-size:12px;border-top:1px dashed var(--border,#334155);padding-top:6px;">
-        <div class="inv-sum-line"><span>الرصيد السابق</span><strong>${money(Number(data.party_balance.balance || 0) - (inv.type === "sale" ? remain : 0))}</strong></div>
-        <div class="inv-sum-line"><span>الرصيد الحالي</span><strong>${money(Number(data.party_balance.balance || 0))}</strong></div>
+        <div class="inv-sum-line"><span>الرصيد السابق</span><strong>${moneyIn(Number(data.party_balance.balance || 0) - (inv.type === "sale" ? remain : 0), invCur)}</strong></div>
+        <div class="inv-sum-line"><span>الرصيد الحالي</span><strong>${moneyIn(Number(data.party_balance.balance || 0), invCur)}</strong></div>
       </div>` : ""}
       <div class="inv-qr-wrap">
         <div style="line-height:1.6;">
@@ -1707,8 +1722,8 @@ async function viewInvoice(invId) {
         </div>
         ${typeof buildOfflineVerifySvg === "function" ? buildOfflineVerifySvg(`${inv.invoice_no}|${inv.total}|${inv.date}`) : ""}
       </div>
-      <div class="inv-sum-line"><span>المدفوع</span><strong class="text-credit">${money(inv.paid_amount)}</strong></div>
-      <div class="inv-sum-line"><span>المتبقي</span><strong class="text-debit">${money(remain)}</strong></div>
+      <div class="inv-sum-line"><span>المدفوع</span><strong class="text-credit">${moneyIn(inv.paid_amount, invCur)}</strong></div>
+      <div class="inv-sum-line"><span>المتبقي</span><strong class="text-debit">${moneyIn(remain, invCur)}</strong></div>
     </div>
     <div style="text-align:center;font-size:12.5px;margin-top:12px;" class="text-muted">${esc(STATE.settings.invoice_footer || "")}</div>
     

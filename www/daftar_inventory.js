@@ -30,14 +30,21 @@
     try { return (window.STATE && window.STATE.settings && window.STATE.settings.currency) || "ر.ي"; } catch (e) { return "ر.ي"; }
   }
   const DEFAULT_SECTIONS = ["المحميات الزراعية", "الدواجن"];
+  function _canonSec(raw) {
+    const t = String(raw || "").trim();
+    if (!t || t === "عام") return "";
+    if (t.includes("محمي")) return "المحميات الزراعية";
+    if (t.includes("دواجن")) return "الدواجن";
+    return t;
+  }
   window.bithraGetSections = function (productsList) {
     let custom = [];
     try { custom = JSON.parse(localStorage.getItem("bithra_custom_sections") || "[]"); } catch (e) { custom = []; }
     if (!Array.isArray(custom)) custom = [];
     const out = [];
     const add = (s) => {
-      const t = String(s || "").trim();
-      if (t && t !== "عام" && !out.includes(t)) out.push(t);
+      const c = _canonSec(s);
+      if (c && !out.includes(c)) out.push(c);
     };
     DEFAULT_SECTIONS.forEach(add);
     custom.forEach(add);
@@ -82,10 +89,10 @@
   window.bithraSecIcon = _secIcon;
   function _matchProductSec(p, sec) {
     if (!sec || sec === "all") return true;
-    const cat = String((p && p.category) || "المحميات الزراعية").trim();
-    if (cat === sec) return true;
-    if (sec === "المحميات الزراعية" && !cat.includes("دواجن") && !window.bithraGetSections().slice(2).includes(cat)) return true;
-    if (sec === "الدواجن" && cat.includes("دواجن")) return true;
+    const target = _canonSec(sec);
+    const cat = _canonSec((p && p.category) || "المحميات الزراعية");
+    if (cat === target) return true;
+    if (target === "المحميات الزراعية" && !cat.includes("دواجن") && !window.bithraGetSections().slice(2).includes(cat)) return true;
     return false;
   }
   window.invLoadSectionToQuoteDraft = async function (sec) {

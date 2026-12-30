@@ -5282,21 +5282,38 @@ const DATE_PREFS_KEY = "daftar_date_prefs_v1";
 
 function getDatePrefs() {
   try {
+    const raw = JSON.parse(localStorage.getItem(DATE_PREFS_KEY) || "{}");
+    const bm = localStorage.getItem("bithra_date_mode");
+    const bmMapped = bm === "hijri" ? "hijri" : (bm === "both" ? "both" : (bm === "greg" ? "gregorian" : ""));
+    const mode = bmMapped || raw.calendar_mode || "gregorian";
     return Object.assign(
-      { calendar_mode: "both", time_format: "12" },
-      JSON.parse(localStorage.getItem(DATE_PREFS_KEY) || "{}")
+      { calendar_mode: mode, time_format: "12" },
+      raw,
+      { calendar_mode: mode }
     );
   } catch (e) {
-    return { calendar_mode: "both", time_format: "12" };
+    return { calendar_mode: "gregorian", time_format: "12" };
   }
 }
 
 function saveDatePrefs() {
+  const calMode = document.getElementById("calModeSelect")?.value || "gregorian";
   const prefs = {
-    calendar_mode: document.getElementById("calModeSelect")?.value || "both",
+    calendar_mode: calMode,
     time_format: document.getElementById("timeFmtSelect")?.value || "12",
   };
   localStorage.setItem(DATE_PREFS_KEY, JSON.stringify(prefs));
+  try {
+    const bm = calMode === "hijri" ? "hijri" : (calMode === "both" ? "both" : "greg");
+    localStorage.setItem("bithra_date_mode", bm);
+    document.querySelectorAll(".bithra-date-mode-sel").forEach((el) => { el.value = bm; });
+    document.querySelectorAll(".bithra-date-mode-btn").forEach((btn) => {
+      const active = btn.getAttribute("data-mode") === bm;
+      btn.style.background = active ? "#0d5c2f" : "";
+      btn.style.color = active ? "#fff" : "";
+      btn.style.borderColor = active ? "#0d5c2f" : "";
+    });
+  } catch (e) {}
   updateLiveClockAndDates();
   const labelMap = { gregorian: "ميلادي (English)", hijri: "هجري (أم القرى)", both: "مزدوج (هجري + ميلادي)" };
   toast(`📅 تم ضبط تاريخ الفواتير على: ${labelMap[prefs.calendar_mode] || prefs.calendar_mode}`);

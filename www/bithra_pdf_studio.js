@@ -73,9 +73,22 @@
   window.bithraGetDateMode = function () {
     try { return localStorage.getItem("bithra_date_mode") || "greg"; } catch (e) { return "greg"; }
   };
+  function syncDaftarDatePrefs(m) {
+    try {
+      const calMode = m === "hijri" ? "hijri" : (m === "both" ? "both" : "gregorian");
+      const cur = JSON.parse(localStorage.getItem("daftar_date_prefs_v1") || "{}");
+      cur.calendar_mode = calMode;
+      if (!cur.time_format) cur.time_format = "12";
+      localStorage.setItem("daftar_date_prefs_v1", JSON.stringify(cur));
+      const cEl = document.getElementById("calModeSelect");
+      if (cEl) cEl.value = calMode;
+      if (typeof updateLiveClockAndDates === "function") updateLiveClockAndDates();
+    } catch (e) {}
+  }
   window.bithraSetDateMode = function (mode) {
     const m = (mode === "hijri" || mode === "both") ? mode : "greg";
     try { localStorage.setItem("bithra_date_mode", m); } catch (e) {}
+    syncDaftarDatePrefs(m);
     document.querySelectorAll(".bithra-date-mode-sel").forEach((el) => { el.value = m; });
     document.querySelectorAll(".bithra-date-mode-btn").forEach((btn) => {
       const active = btn.getAttribute("data-mode") === m;
@@ -114,6 +127,7 @@
   function initDateModeUi() {
     try {
       const m = window.bithraGetDateMode ? window.bithraGetDateMode() : "greg";
+      syncDaftarDatePrefs(m);
       document.querySelectorAll(".bithra-date-mode-sel").forEach((el) => { el.value = m; });
       document.querySelectorAll(".bithra-date-mode-btn").forEach((btn) => {
         const active = btn.getAttribute("data-mode") === m;

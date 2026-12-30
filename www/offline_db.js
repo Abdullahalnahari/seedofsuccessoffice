@@ -432,8 +432,26 @@
     const openCid = Number(p.opening_currency_id || p.currency_id || 1);
     const openSym = currSym(db, openCid);
     const runningByCurr = {};
-    if (openAmt !== 0) runningByCurr[openSym] = p.opening_type === "credit" ? -openAmt : openAmt;
     const rows = [];
+    if (openAmt !== 0) {
+      const isCreditOpen = p.opening_type === "credit";
+      runningByCurr[openSym] = isCreditOpen ? -openAmt : openAmt;
+      rows.push({
+        id: 0,
+        date: (p.created_at || todayStr()).slice(0, 10),
+        created_at: p.created_at || todayStr(),
+        tx_type: isCreditOpen ? "opening_credit" : "opening_debit",
+        direction: isCreditOpen ? "credit" : "debit",
+        amount: round2(openAmt),
+        description: "رصيد افتتاحي (" + openSym + ")",
+        debit: isCreditOpen ? 0 : round2(openAmt),
+        credit: isCreditOpen ? round2(openAmt) : 0,
+        running_balance: round2(runningByCurr[openSym]),
+        payment_method: "",
+        currency_symbol: openSym,
+        currency_id: openCid,
+      });
+    }
 
     const txs = db.transactions
       .filter((t) => Number(t.party_id) === Number(p.id))
@@ -828,7 +846,8 @@
       }
       buckets[bk] = round2(buckets[bk] + b.balance);
       counts[bk] += 1;
-      items.push({ id: p.id, name: p.name, phone: p.phone || "", balance: b.balance, days, days_old: days, bucket: bk, bucket_label: lbl, last_payment_date: last });
+      const curKeys = Object.keys(b.balances_by_currency || {}).filter((k) => Math.abs(Number(b.balances_by_currency[k] || 0)) > 0.005);
+      items.push({ id: p.id, name: p.name, phone: p.phone || "", balance: b.balance, balances_by_currency: b.balances_by_currency || {}, totals_by_currency: b.totals_by_currency || {}, currency_symbol: b.currency_symbol || "ر.ي", multi_currency: curKeys.length > 1, days, days_old: days, bucket: bk, bucket_label: lbl, last_payment_date: last });
     }
     return { buckets, counts, items };
   }

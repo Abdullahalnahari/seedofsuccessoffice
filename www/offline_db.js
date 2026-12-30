@@ -2043,6 +2043,7 @@
         party_id: body.party_id ? Number(body.party_id) : null,
         party_name: String(body.party_name || "").trim(),
         date: body.date || todayStr(),
+        currency: String(body.currency || (db.settings && db.settings.currency) || "ر.ي"),
         valid_until: body.valid_until || "",
         items: items.map((it) => ({
           product_id: Number(it.product_id || 0),
@@ -2138,6 +2139,7 @@
       q.party_name = body.party_name != null ? String(body.party_name).trim() : q.party_name;
       if (body.ref_no != null && String(body.ref_no).trim()) q.ref_no = String(body.ref_no).trim();
       if (body.date) q.date = body.date;
+      if (body.currency != null && String(body.currency).trim()) q.currency = String(body.currency).trim();
       if (body.valid_until != null) q.valid_until = body.valid_until;
       q.items = items.map((it) => ({
         product_id: Number(it.product_id || 0),

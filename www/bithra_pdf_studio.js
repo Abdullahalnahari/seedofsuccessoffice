@@ -1044,26 +1044,117 @@
       pushHistory();
     };
 
+    // Selection tracking so Android WebView ribbon clicks NEVER lose the user's selected text
+    let _savedRange = null;
+    function _captureSelection() {
+      try {
+        const pages = document.getElementById("bwePages");
+        const sel = window.getSelection();
+        if (!pages || !sel || !sel.rangeCount) return;
+        const r = sel.getRangeAt(0);
+        if (pages.contains(r.commonAncestorContainer)) {
+          _savedRange = r.cloneRange();
+          const el = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+          const sz = el ? parseInt(getComputedStyle(el).fontSize, 10) : 0;
+          if (sz >= 8 && sz <= 40 && $("bweSizeSel")) {
+            const opt = Array.from($("bweSizeSel").options).find((o) => Number(o.value) === sz);
+            if (opt) $("bweSizeSel").value = String(sz);
+          }
+        }
+      } catch (err) {}
+    }
+    function _restoreSelection() {
+      if (!_savedRange) return null;
+      try {
+        const pages = document.getElementById("bwePages");
+        if (!pages || !pages.contains(_savedRange.commonAncestorContainer)) return null;
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(_savedRange);
+        return _savedRange;
+      } catch (err) { return null; }
+    }
+    function _getTargetEditableBlock() {
+      const r = _restoreSelection();
+      const pages = document.getElementById("bwePages");
+      if (r && pages) {
+        const node = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+        if (node && pages.contains(node)) {
+          const blk = node.closest(".bwe-m-subj,.bwe-m-ref,.bwe-m-date,.bwe-m-rcp,td,th,h1,h2,h3,h4,p,div");
+          if (blk && pages.contains(blk) && !blk.classList.contains("bwe-page") && !blk.classList.contains("bwe-content")) return blk;
+        }
+      }
+      return (_activeEditable && pages && pages.contains(_activeEditable) && !_activeEditable.classList.contains("bwe-notes")) ? _activeEditable : null;
+    }
+    function _applyFontSizeToSelection(delta, exactPx) {
+      const pages = document.getElementById("bwePages");
+      const r = _restoreSelection();
+      if (r && !r.collapsed && pages && pages.contains(r.commonAncestorContainer)) {
+        const startEl = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+        const cur = parseInt((startEl && getComputedStyle(startEl).fontSize) || "13", 10) || 13;
+        const next = exactPx != null ? exactPx : Math.max(8, Math.min(40, cur + delta));
+        const span = document.createElement("span");
+        span.style.fontSize = next + "px";
+        try {
+          const frag = r.extractContents();
+          span.appendChild(frag);
+          r.insertNode(span);
+          const nr = document.createRange();
+          nr.selectNodeContents(span);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(nr);
+          _savedRange = nr.cloneRange();
+        } catch (err) {
+          document.execCommand("fontSize", false, "4");
+        }
+        if ($("bweSizeSel")) $("bweSizeSel").value = String(next);
+        pushHistory();
+        return;
+      }
+      const blk = _getTargetEditableBlock();
+      if (blk) {
+        const cur = parseInt(getComputedStyle(blk).fontSize || "13", 10) || 13;
+        const next = exactPx != null ? exactPx : Math.max(8, Math.min(40, cur + delta));
+        blk.style.fontSize = next + "px";
+        if ($("bweSizeSel")) $("bweSizeSel").value = String(next);
+        pushHistory();
+        return;
+      }
+      // Only fall back to page-wide font size when nothing is selected
+      const next = exactPx != null ? exactPx : Math.max(9, Math.min(26, _state.bodySize + delta));
+      _state.bodySize = next;
+      if ($("bweSizeSel")) $("bweSizeSel").value = String(next);
+      applyStylesToAllPages();
+      pushHistory();
+    }
+    document.addEventListener("selectionchange", _captureSelection);
+    document.querySelectorAll("#bwe-p-home button").forEach((b) => {
+      b.addEventListener("mousedown", (ev) => { _captureSelection(); ev.preventDefault(); });
+      b.addEventListener("touchstart", () => { _captureSelection(); }, { passive: true });
+    });
+
     // Home commands
     document.querySelectorAll("#bwe-p-home [data-cmd]").forEach((b) => {
-      b.onclick = () => { document.execCommand(b.dataset.cmd, false, null); pushHistory(); };
+      b.onclick = () => { _restoreSelection(); document.execCommand(b.dataset.cmd, false, null); _captureSelection(); pushHistory(); };
     });
     document.querySelectorAll("#bwe-p-home [data-align]").forEach((b) => {
       b.onclick = () => {
-        const tgt = _activeEditable || document.querySelector("#bwePages .bwe-content");
-        if (tgt) tgt.style.textAlign = b.dataset.align;
+        const blk = _getTargetEditableBlock();
+        if (blk) blk.style.textAlign = b.dataset.align;
+        else { _restoreSelection(); document.execCommand("justify" + (b.dataset.align === "center" ? "Center" : (b.dataset.align === "left" ? "Left" : (b.dataset.align === "justify" ? "Full" : "Right"))), false, null); }
         pushHistory();
       };
     });
-    $("bweFontSel").onchange = (e) => { _state.fontFamily = e.target.value; applyStylesToAllPages(); pushHistory(); };
-    $("bweSizeSel").onchange = (e) => { _state.bodySize = Number(e.target.value); applyStylesToAllPages(); pushHistory(); };
-    $("bweFontMinus").onclick = () => { _state.bodySize = Math.max(9, _state.bodySize - 1); $("bweSizeSel").value = String(_state.bodySize); applyStylesToAllPages(); pushHistory(); };
-    $("bweFontPlus").onclick = () => { _state.bodySize = Math.min(26, _state.bodySize + 1); applyStylesToAllPages(); pushHistory(); };
-    $("bweTxtColor").onchange = (e) => { document.execCommand("foreColor", false, e.target.value); pushHistory(); };
-    $("bweHiColor").onchange = (e) => { document.execCommand("hiliteColor", false, e.target.value); pushHistory(); };
+    $("bweFontSel").onchange = (ev) => { _state.fontFamily = ev.target.value; applyStylesToAllPages(); pushHistory(); };
+    $("bweSizeSel").onchange = (ev) => { _applyFontSizeToSelection(0, Number(ev.target.value)); };
+    $("bweFontMinus").onclick = () => { _applyFontSizeToSelection(-1, null); };
+    $("bweFontPlus").onclick = () => { _applyFontSizeToSelection(1, null); };
+    $("bweTxtColor").onchange = (ev) => { _restoreSelection(); document.execCommand("foreColor", false, ev.target.value); pushHistory(); };
+    $("bweHiColor").onchange = (ev) => { _restoreSelection(); document.execCommand("hiliteColor", false, ev.target.value); pushHistory(); };
     $("bweDirToggle").onclick = () => {
-      const tgt = _activeEditable || document.querySelector("#bwePages .bwe-content");
-      if (tgt) tgt.dir = tgt.dir === "ltr" ? "rtl" : "ltr";
+      const blk = _getTargetEditableBlock();
+      if (blk) blk.dir = blk.dir === "ltr" ? "rtl" : "ltr";
       pushHistory();
     };
     $("bweLhSel").onchange = (e) => { _state.lineHeight = Number(e.target.value); applyStylesToAllPages(); pushHistory(); };

@@ -3604,7 +3604,7 @@ function renderQtDraft() {
   const totEl = document.getElementById("qtTotalLbl");
   const disc = Number(document.getElementById("qtDiscount")?.value || 0);
   const sub = QT_DRAFT_ITEMS.reduce((s, x) => s + Number(x.qty) * Number(x.unit_price), 0);
-  if (totEl) totEl.textContent = fmt(Math.max(0, sub - disc));
+  if (totEl) totEl.textContent = fmt(Math.max(0, sub - disc)) + " " + (window.__QT_ACTIVE_CUR__ || (STATE.settings && STATE.settings.currency) || "ر.ي");
   if (!el) return;
   el.innerHTML = QT_DRAFT_ITEMS.map((x, i) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border,#1e293b);">
     <span style="flex:1;">${esc(x.name)} <small style="color:#64748b;">(${esc(x.unit || "قطعة")})</small> | ${fmt(x.unit_price)} × <b>${x.qty}</b> = <b>${fmt(x.qty * x.unit_price)}</b>${x.note ? ` <small style="color:#0d5c2f;">— ${esc(x.note)}</small>` : ""}</span>
@@ -3612,9 +3612,19 @@ function renderQtDraft() {
   </div>`).join("");
 }
 
+function qtCurFullName(c) {
+  const s = String(c || "ر.ي").trim();
+  if (s === "ر.ي" || s.includes("يمني")) return "ريال يمني";
+  if (s === "ر.س" || s.includes("سعودي")) return "ريال سعودي";
+  if (s === "$" || s.includes("USD") || s.includes("دولار")) return "دولار أمريكي";
+  if (s === "د.إ" || s.includes("إماراتي")) return "درهم إماراتي";
+  return s;
+}
 function cancelEditQuotation() {
   QT_EDIT_ID = null;
   QT_DRAFT_ITEMS = [];
+  window.__QT_ACTIVE_CUR__ = null;
+  const fxSel = document.getElementById("qtFxCur"); if (fxSel) fxSel.value = "ر.ي";
   const bn = document.getElementById("qtEditBanner");
   if (bn) bn.style.display = "none";
   const refEl = document.getElementById("qtRefNo"); if (refEl) refEl.value = "";
@@ -3644,6 +3654,8 @@ function startEditQuotation(id) {
   const vuEl = document.getElementById("qtValidUntil"); if (vuEl) vuEl.value = q.valid_until || "";
   const dEl = document.getElementById("qtDiscount"); if (dEl) dEl.value = String(q.discount || 0);
   const nEl = document.getElementById("qtNotes"); if (nEl) nEl.value = q.notes || "";
+  window.__QT_ACTIVE_CUR__ = q.currency || (STATE.settings && STATE.settings.currency) || "ر.ي";
+  const fxSel = document.getElementById("qtFxCur"); if (fxSel) fxSel.value = window.__QT_ACTIVE_CUR__;
   const bn = document.getElementById("qtEditBanner");
   const bt = document.getElementById("qtEditBannerTxt");
   if (bt) bt.textContent = `✏️ وضع تعديل العرض ${q.ref_no || ("#" + q.id)} (${q.party_name || "عميل عام"})`;
@@ -3664,6 +3676,7 @@ async function submitQuotation() {
     ref_no: (document.getElementById("qtRefNo")?.value || "").trim(),
     valid_until: document.getElementById("qtValidUntil")?.value || "",
     items: QT_DRAFT_ITEMS,
+    currency: window.__QT_ACTIVE_CUR__ || (STATE.settings && STATE.settings.currency) || "ر.ي",
     discount: Number(document.getElementById("qtDiscount")?.value || 0),
     notes: (document.getElementById("qtNotes")?.value || "").trim(),
   };
@@ -3701,11 +3714,11 @@ window.applyQtDraftCurrency = function () {
   });
   window.__QT_ACTIVE_CUR__ = targetCur;
   if (typeof renderQtDraft === "function") renderQtDraft();
-  toast("💱 تم تحويل أسعار العرض إلى: " + targetCur);
+  toast("💱 تم تحويل أسعار العرض إلى: " + qtCurFullName(targetCur) + " (" + targetCur + ")");
 };
 
 function buildQuotationPdfBody(q) {
-  const curr = (STATE.settings && STATE.settings.currency) || "ر.ي";
+  const curr = (q && q.currency) || (STATE.settings && STATE.settings.currency) || "ر.ي";
   const rows = (q.items || []).map((it, idx) => `<tr>
     <td style="width:5%;text-align:center;padding:4px 2px;">${idx + 1}</td>
     <td style="width:37%;text-align:right;font-weight:700;line-height:1.35;word-break:normal;padding:4px 6px;">${esc(it.name || "")}</td>
@@ -3740,7 +3753,7 @@ function buildQuotationPdfBody(q) {
         <tr><td style="font-weight:900;background:#ecfdf5 !important;color:#14532d !important;">الإجمالي الكلي النهائي</td><td class="bwe-fx-money bwe-fx-grand" data-fx-base="${tot}" style="text-align:center;font-weight:900;font-size:13px;background:#ecfdf5 !important;color:#14532d !important;">${fmt(tot)} ${esc(curr)}</td></tr>
       </table>
     </div>
-    <div class="bwe-fx-tafqeet" data-fx-base="${tot}" style="margin-top:6px;padding:6px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-right:4px solid #0d5c2f;border-radius:6px;font-size:11px;font-weight:800;color:#14532d;text-align:center;">${esc(typeof tafqeetAr === "function" ? tafqeetAr(tot, curr === "ر.ي" ? "ريال يمني" : curr) : "")}</div>
+    <div class="bwe-fx-tafqeet" data-fx-base="${tot}" style="margin-top:6px;padding:6px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-right:4px solid #0d5c2f;border-radius:6px;font-size:11px;font-weight:800;color:#14532d;text-align:center;">${esc(typeof tafqeetAr === "function" ? tafqeetAr(tot, qtCurFullName(curr)) : "")}</div>
     ${q.valid_until ? `<div style="margin-top:8px;font-size:11px;color:#166534;"><strong>صالح حتى تاريخ:</strong> ${esc(q.valid_until)}</div>` : ""}
     <div class="bwe-sig-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;text-align:center;font-weight:800;font-size:12.5px;color:#0d5c2f;">
       <div class="bwe-sig-box" style="border:1px dashed #86efac;border-radius:8px;padding:10px;">
@@ -3765,7 +3778,7 @@ function openQuotationPdf(id) {
     date: q.date || todayStr(),
     recipient: q.party_name || "عميل عام",
     bodyHtml: buildQuotationPdfBody(q),
-    notes: q.notes || "الأسعار بالريال اليمني • العرض صالح حسب المدة الموضحة أعلاه.",
+    notes: q.notes || ("الأسعار ب" + qtCurFullName(q.currency || (STATE.settings && STATE.settings.currency) || "ر.ي") + " • العرض صالح حسب المدة الموضحة أعلاه."),
     jobName: `Quote_${q.ref_no || q.id}`,
     orientation: "portrait",
   });
@@ -3796,7 +3809,7 @@ function previewDraftQuotationPdf() {
       date: q.date,
       recipient: q.party_name,
       bodyHtml: buildQuotationPdfBody(q),
-      notes: q.notes || "الأسعار بالريال اليمني • مسودة عرض سعر قبل الحفظ.",
+      notes: q.notes || ("الأسعار ب" + qtCurFullName(q.currency) + " • مسودة عرض سعر قبل الحفظ."),
       jobName: `Quote_${q.ref_no}`,
     });
   }
@@ -3874,7 +3887,8 @@ function renderQuotationsArchive() {
   el.innerHTML = list.map((q) => {
     const refLabel = q.ref_no || `#${q.id}`;
     const lines = (q.items || []).map((i) => `- ${i.name} × ${i.qty} = ${fmt(i.total)}`).join("\n");
-    const msg = `السلام عليكم ${q.party_name}\nعرض سعر ${refLabel} من ${STATE.settings.shop_name || "بذرة نجاح"}:\n${lines}\nالإجمالي: ${fmt(q.total)} ${curr}${q.valid_until ? "\nصالح حتى: " + q.valid_until : ""}`;
+    const qCur = q.currency || curr;
+    const msg = `السلام عليكم ${q.party_name}\nعرض سعر ${refLabel} من ${STATE.settings.shop_name || "بذرة نجاح"}:\n${lines}\nالإجمالي: ${fmt(q.total)} ${qCur}${q.valid_until ? "\nصالح حتى: " + q.valid_until : ""}`;
     const wa = buildWaUrl(q.party_phone, msg);
     const checked = QT_COMPARE_IDS.has(Number(q.id)) ? "checked" : "";
     return `<div style="padding:10px;border:1px solid var(--border,#334155);border-radius:10px;margin-bottom:8px;background:var(--surface,#0f172a);">
@@ -3884,7 +3898,7 @@ function renderQuotationsArchive() {
           <strong>${esc(refLabel)} — ${esc(q.party_name)}</strong>
           ${q.revision && q.revision > 1 ? `<span style="font-size:10px;background:#1e3a8a;color:#bfdbfe;padding:1px 6px;border-radius:99px;">نسخة ${q.revision}</span>` : ""}
         </label>
-        <span style="color:#10b981;font-weight:800;font-size:13px;">${fmt(q.total)} ${esc(curr)}</span>
+        <span style="color:#10b981;font-weight:800;font-size:13px;">${fmt(q.total)} ${esc(qCur)}</span>
       </div>
       <div class="text-muted" style="font-size:11px;margin-bottom:6px;">${esc(q.date)}${q.valid_until ? ` • صالح حتى ${esc(q.valid_until)}` : ""} • ${(q.items || []).length} صنف | ${q.status === "converted" ? "✅ محوّل لفاتورة" : "مفتوح"}</div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;">

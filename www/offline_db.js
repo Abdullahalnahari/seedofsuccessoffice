@@ -786,8 +786,8 @@
 
   function computeAging(db) {
     const today = new Date(todayStr() + "T00:00:00Z");
-    const buckets = { "0_7": 0, "8_30": 0, "30_plus": 0 };
-    const counts = { "0_7": 0, "8_30": 0, "30_plus": 0 };
+    const buckets = { "0_7": 0, "8_30": 0, "30_plus": 0, "31_60": 0, "60_plus": 0 };
+    const counts = { "0_7": 0, "8_30": 0, "30_plus": 0, "31_60": 0, "60_plus": 0 };
     const items = [];
     for (const p of db.parties) {
       const b = partyBalance(db, p);
@@ -796,11 +796,20 @@
       const last = txs.map((t) => t.date).sort().pop() || todayStr();
       const days = Math.max(0, Math.floor((today - new Date(last.slice(0, 10) + "T00:00:00Z")) / 86400000));
       let bk = "0_7", lbl = "0–7 أيام (حديث)";
-      if (days > 30) { bk = "30_plus"; lbl = "أكثر من 30 يوماً"; }
-      else if (days > 7) { bk = "8_30"; lbl = "8–30 يوماً"; }
+      if (days > 60) {
+        bk = "30_plus"; lbl = "أكثر من 60 يوماً";
+        buckets["60_plus"] = round2(buckets["60_plus"] + b.balance);
+        counts["60_plus"] += 1;
+      } else if (days > 30) {
+        bk = "30_plus"; lbl = "31–60 يوماً";
+        buckets["31_60"] = round2(buckets["31_60"] + b.balance);
+        counts["31_60"] += 1;
+      } else if (days > 7) {
+        bk = "8_30"; lbl = "8–30 يوماً";
+      }
       buckets[bk] = round2(buckets[bk] + b.balance);
       counts[bk] += 1;
-      items.push({ id: p.id, name: p.name, phone: p.phone || "", balance: b.balance, days, bucket: bk, bucket_label: lbl, last_payment_date: last });
+      items.push({ id: p.id, name: p.name, phone: p.phone || "", balance: b.balance, days, days_old: days, bucket: bk, bucket_label: lbl, last_payment_date: last });
     }
     return { buckets, counts, items };
   }

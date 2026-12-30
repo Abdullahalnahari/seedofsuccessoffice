@@ -135,7 +135,11 @@ public class DaftarNativeBridge {
             fos.close();
             if (target.exists()) target.delete();
             boolean jsonOk = tmp.renameTo(target);
-            return sqlOk || jsonOk;
+            // Primary source of truth is SQLite when active: never report success if SQLite failed!
+            if (sqliteStore != null) {
+                return sqlOk;
+            }
+            return jsonOk;
         } catch (Exception e) {
             return sqlOk;
         }

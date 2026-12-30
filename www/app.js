@@ -685,9 +685,11 @@ async function openPnlPdf() {
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <tbody>
             <tr><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;background:#f1f5f9;">صافي المبيعات</th><td style="border:1px solid #cbd5e1;padding:8px;">${fmtN(p.net_sales)} ${curr}</td></tr>
-            <tr><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;background:#f1f5f9;">تكلفة البضاعة / المشتريات</th><td style="border:1px solid #cbd5e1;padding:8px;">${fmtN(p.cogs || p.purchases)} ${curr}</td></tr>
-            <tr><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;background:#f1f5f9;">مجمل الربح</th><td style="border:1px solid #cbd5e1;padding:8px;">${fmtN(p.gross_profit)} ${curr}</td></tr>
-            <tr><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;background:#f1f5f9;">إجمالي المصروفات</th><td style="border:1px solid #cbd5e1;padding:8px;">${fmtN(p.expenses)} ${curr}</td></tr>
+            <tr><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;background:#f1f5f9;">مرتجعات المبيعات</th><td style="border:1px solid #cbd5e1;padding:8px;">${fmtN(p.sale_returns || 0)} ${curr}</td></tr>
+            <tr><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;background:#f1f5f9;">تكلفة البضاعة المباعة (COGS)</th><td style="border:1px solid #cbd5e1;padding:8px;">${fmtN(p.cost_of_goods_sold ?? p.cogs ?? 0)} ${curr}</td></tr>
+            <tr><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;background:#f1f5f9;">صافي المشتريات</th><td style="border:1px solid #cbd5e1;padding:8px;">${fmtN(p.net_purchases ?? p.purchases ?? 0)} ${curr}</td></tr>
+            <tr><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;background:#f1f5f9;">مجمل الربح</th><td style="border:1px solid #cbd5e1;padding:8px;">${fmtN(p.gross_profit || 0)} ${curr}</td></tr>
+            <tr><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;background:#f1f5f9;">إجمالي المصروفات</th><td style="border:1px solid #cbd5e1;padding:8px;">${fmtN(p.total_expenses ?? p.expenses ?? 0)} ${curr}</td></tr>
             <tr><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;background:#0f172a;color:#fff;">صافي الربح</th><td style="border:1px solid #cbd5e1;padding:8px;font-weight:800;">${fmtN(p.net_profit)} ${curr}</td></tr>
           </tbody>
         </table>
@@ -5802,7 +5804,7 @@ async function printAgingReport() {
             <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${idx + 1}</td>
             <td style="border:1px solid #cbd5e1;padding:6px;font-weight:700;">${esc(x.name || "")}</td>
             <td style="border:1px solid #cbd5e1;padding:6px;direction:ltr;text-align:center;">${esc(x.phone || "")}</td>
-            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${Number(x.days_old || 0)} يوم</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${Number(x.days ?? x.days_old ?? 0)} يوم</td>
             <td style="border:1px solid #cbd5e1;padding:6px;font-weight:800;color:#b91c1c;">${fmtN(x.balance)} ${esc(x.currency_symbol || curr)}</td>
           </tr>`).join("")
       : `<tr><td colspan="5" style="border:1px solid #cbd5e1;padding:12px;text-align:center;color:#64748b;">لا توجد ديون مسجلة حالياً.</td></tr>`;

@@ -788,7 +788,7 @@
       if (hdr) {
         hdr.style.display = _state.showHeader && !hideHdr ? "block" : "none";
         hdr.style.height = _state.hdrHeight + "px";
-        const hi = hdr.querySelector("img"); if (hi) hi.src = getHeaderUri();
+        if (getHf3().mode === "banner") { const hi = hdr.querySelector("img"); if (hi) hi.src = getHeaderUri(); }
       }
       if (meta) {
         meta.style.display = hideHdr ? "none" : "flex";
@@ -799,7 +799,7 @@
       if (ftr) {
         ftr.style.display = _state.showFooter && !hideFtr ? "block" : "none";
         ftr.style.height = _state.ftrHeight + "px";
-        const fi = ftr.querySelector("img"); if (fi) fi.src = getFooterUri();
+        if (getHf3().mode === "banner") { const fi = ftr.querySelector("img"); if (fi) fi.src = getFooterUri(); }
       }
       if (wm) {
         wm.style.display = _state.showWatermark ? "block" : "none";
@@ -992,7 +992,7 @@
 
       return `<div class="prt-page">
         ${_state.showWatermark && !forWord ? `<img class="prt-wm" src="${getWmUri()}" alt="" />` : ""}
-        ${_state.showHeader && !hideHdr ? `<div class="prt-hdr"><img src="${getHeaderUri()}" alt="" /></div>` : `<div style="height:8mm;"></div>`}
+        ${_state.showHeader && !hideHdr ? `<div class="prt-hdr" style="height:auto;background:#fff;">${buildHdrInnerHtml()}</div>` : `<div style="height:8mm;"></div>`}
         ${!hideHdr ? `<div class="prt-meta" style="display:block;padding:5px ${_state.margins.left}mm 5px ${_state.margins.right}mm;border-bottom:2px solid ${_state.primary};background:#f4fbf5;font-size:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:3px;">
             <div style="text-align:right;"><b>الرقم:</b> ${esc(meta.refNo || "—")}</div>
@@ -1003,7 +1003,7 @@
         </div>` : ""}
         <div class="prt-body">${cloneBody}</div>
         ${cloneFloat ? `<div class="prt-float">${cloneFloat}</div>` : ""}
-        ${_state.showFooter && !hideFtr ? `<div class="prt-ftr"><img src="${getFooterUri()}" alt="" /></div>` : `<div style="height:6mm;"></div>`}
+        ${_state.showFooter && !hideFtr ? `<div class="prt-ftr" style="height:auto;background:#fff;">${buildFtrInnerHtml()}</div>` : `<div style="height:6mm;"></div>`}
       </div>`;
     }).join("\n");
 

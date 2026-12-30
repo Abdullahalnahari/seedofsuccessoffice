@@ -387,20 +387,34 @@
     let debit = p.opening_type === "credit" ? 0 : openAmt;
     let credit = p.opening_type === "credit" ? openAmt : 0;
     const byCurr = {};
+    const totByCurr = {};
+    const ensureCur = (sym) => {
+      if (!totByCurr[sym]) totByCurr[sym] = { debit: 0, credit: 0, balance: 0 };
+    };
     if (openAmt !== 0) {
       const sym = currSym(db, openCid);
-      byCurr[sym] = round2((byCurr[sym] || 0) + (p.opening_type === "credit" ? -openAmt : openAmt));
+      ensureCur(sym);
+      const delta = p.opening_type === "credit" ? -openAmt : openAmt;
+      byCurr[sym] = round2((byCurr[sym] || 0) + delta);
+      totByCurr[sym].balance = round2(totByCurr[sym].balance + delta);
+      if (p.opening_type === "credit") totByCurr[sym].credit = round2(totByCurr[sym].credit + openAmt);
+      else totByCurr[sym].debit = round2(totByCurr[sym].debit + openAmt);
     }
     for (const tx of db.transactions) {
       if (Number(tx.party_id) !== Number(p.id)) continue;
       const amt = Number(tx.amount || 0);
       const sym = currSym(db, tx.currency_id);
+      ensureCur(sym);
       if (tx.direction === "debit") {
         bal += amt; debit += amt;
         byCurr[sym] = round2((byCurr[sym] || 0) + amt);
+        totByCurr[sym].debit = round2(totByCurr[sym].debit + amt);
+        totByCurr[sym].balance = round2(totByCurr[sym].balance + amt);
       } else {
         bal -= amt; credit += amt;
         byCurr[sym] = round2((byCurr[sym] || 0) - amt);
+        totByCurr[sym].credit = round2(totByCurr[sym].credit + amt);
+        totByCurr[sym].balance = round2(totByCurr[sym].balance - amt);
       }
     }
     return {
@@ -408,13 +422,17 @@
       total_debit: round2(debit),
       total_credit: round2(credit),
       balances_by_currency: byCurr,
+      totals_by_currency: totByCurr,
       currency_symbol: currSym(db, openCid),
     };
   }
 
   function buildStatement(db, p) {
     const openAmt = Number(p.opening_balance || 0);
-    let running = p.opening_type === "credit" ? -openAmt : openAmt;
+    const openCid = Number(p.opening_currency_id || p.currency_id || 1);
+    const openSym = currSym(db, openCid);
+    const runningByCurr = {};
+    if (openAmt !== 0) runningByCurr[openSym] = p.opening_type === "credit" ? -openAmt : openAmt;
     const rows = [];
 
     const txs = db.transactions
@@ -424,7 +442,8 @@
     for (const t of txs) {
       const amt = Number(t.amount || 0);
       const isDebit = t.direction === "debit";
-      running += isDebit ? amt : -amt;
+      const sym = currSym(db, t.currency_id);
+      runningByCurr[sym] = round2((runningByCurr[sym] || 0) + (isDebit ? amt : -amt));
       rows.push({
         id: t.id,
         date: t.date || todayStr(),
@@ -435,9 +454,9 @@
         description: t.description || t.notes || "",
         debit: isDebit ? round2(amt) : 0,
         credit: isDebit ? 0 : round2(amt),
-        running_balance: round2(running),
+        running_balance: runningByCurr[sym],
         payment_method: t.payment_method || "",
-        currency_symbol: currSym(db, t.currency_id),
+        currency_symbol: sym,
       });
     }
     return rows;

@@ -1148,12 +1148,20 @@ async function openStatement(partyId) {
     return;
   }
   const p = data.party;
-  const bal = Number(p.balance || 0);
-  const statusText = bal > 0 ? `عليه ${money(bal)}` : (bal < 0 ? `له ${money(Math.abs(bal))}` : "الحساب خالص (0)");
+  const tbc = p.totals_by_currency && typeof p.totals_by_currency === "object" ? Object.entries(p.totals_by_currency) : [];
+  const pCur = p.currency_symbol || (STATE.settings && STATE.settings.currency) || "ر.ي";
+  const debitHtml = tbc.length ? tbc.map(([sym, o]) => `<div>${fmt(o.debit || 0)} ${esc(sym)}</div>`).join("") : moneyIn(p.total_debit, pCur);
+  const creditHtml = tbc.length ? tbc.map(([sym, o]) => `<div>${fmt(o.credit || 0)} ${esc(sym)}</div>`).join("") : moneyIn(p.total_credit, pCur);
+  const statusHtml = tbc.length
+    ? tbc.map(([sym, o]) => { const v = Number(o.balance || 0); return `<div>${v > 0 ? `عليه ${fmt(v)} ${esc(sym)}` : (v < 0 ? `له ${fmt(Math.abs(v))} ${esc(sym)}` : `0 ${esc(sym)}`)}</div>`; }).join("")
+    : formatBalByCurrency(p, pCur);
+  const statusPlain = tbc.length
+    ? tbc.map(([sym, o]) => { const v = Number(o.balance || 0); return v > 0 ? `عليه ${fmt(v)} ${sym}` : (v < 0 ? `له ${fmt(Math.abs(v))} ${sym}` : `0 ${sym}`); }).join(" | ")
+    : formatBalByCurrency(p, pCur).replace(/<[^>]*>/g, "");
 
   document.getElementById("stmtTitle").textContent = `كشف حساب: ${p.name}`;
 
-  const msg = `السلام عليكم ${p.name}\nكشف حساب من ${STATE.settings.shop_name}\nإجمالي المدين (عليه): ${money(p.total_debit)}\nإجمالي الدائن (له): ${money(p.total_credit)}\nصافي الرصيد: ${statusText}`;
+  const msg = `السلام عليكم ${p.name}\nكشف حساب من ${STATE.settings.shop_name}\nصافي الرصيد: ${statusPlain}`;
   const waUrl = buildWaUrl(p.phone, msg);
   const smsUrl = buildSmsUrl(p.phone, msg);
 
@@ -1167,15 +1175,15 @@ async function openStatement(partyId) {
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
       <div class="inv-summary" style="margin:0;text-align:center;">
         <div class="text-muted" style="font-size:12px;">إجمالي عليه (مدين)</div>
-        <div class="text-debit" style="font-size:15px;">${money(p.total_debit)}</div>
+        <div class="text-debit" style="font-size:14px;line-height:1.45;">${debitHtml}</div>
       </div>
       <div class="inv-summary" style="margin:0;text-align:center;">
         <div class="text-muted" style="font-size:12px;">إجمالي له (دائن)</div>
-        <div class="text-credit" style="font-size:15px;">${money(p.total_credit)}</div>
+        <div class="text-credit" style="font-size:14px;line-height:1.45;">${creditHtml}</div>
       </div>
       <div class="inv-summary" style="margin:0;text-align:center;">
-        <div class="text-muted" style="font-size:12px;">الصافي</div>
-        <div style="font-size:15px;font-weight:800;">${statusText}</div>
+        <div class="text-muted" style="font-size:12px;">الصافي (حسب العملة)</div>
+        <div style="font-size:14px;font-weight:800;line-height:1.45;">${statusHtml}</div>
       </div>
     </div>
 
@@ -1281,15 +1289,21 @@ function moneyIn(amount, curSym) {
   return `${fmt(amount)} ${esc(s)}`;
 }
 function formatBalByCurrency(balObj, fallbackCur) {
-  const arr = balObj && Array.isArray(balObj.balances_by_currency)
-    ? balObj.balances_by_currency.filter((x) => Math.abs(Number(x.balance || 0)) > 0.005)
-    : [];
-  if (arr.length > 0) {
-    return arr.map((x) => {
+  const raw = balObj && balObj.balances_by_currency;
+  const pairs = [];
+  if (Array.isArray(raw)) {
+    raw.forEach((x) => {
       const v = Number(x.balance || 0);
-      const sym = x.symbol || x.currency_symbol || fallbackCur || "ر.ي";
-      return v > 0 ? `عليه ${fmt(v)} ${esc(sym)}` : `له ${fmt(Math.abs(v))} ${esc(sym)}`;
-    }).join(" | ");
+      if (Math.abs(v) > 0.005) pairs.push([x.symbol || x.currency_symbol || fallbackCur || "ر.ي", v]);
+    });
+  } else if (raw && typeof raw === "object") {
+    Object.entries(raw).forEach(([sym, v]) => {
+      const num = Number(v || 0);
+      if (Math.abs(num) > 0.005) pairs.push([sym, num]);
+    });
+  }
+  if (pairs.length > 0) {
+    return pairs.map(([sym, v]) => (v > 0 ? `عليه ${fmt(v)} ${esc(sym)}` : `له ${fmt(Math.abs(v))} ${esc(sym)}`)).join(" | ");
   }
   const v = balObj ? Number(balObj.balance || 0) : 0;
   return v > 0 ? `عليه ${moneyIn(v, fallbackCur)}` : (v < 0 ? `له ${moneyIn(Math.abs(v), fallbackCur)}` : "خالص (0)");
@@ -7096,9 +7110,9 @@ function buildStmtRowsHtml(rows) {
       <tr style="cursor:pointer;" onclick="safeOpenStatementRow(${t.id}, ${t.invoice_id || 0})">
         <td style="white-space:nowrap;">${esc(formatDaftarDate(t.date))}${tm ? `<br><small class="text-muted" style="font-size:10.5px;">🕒 ${tm}</small>` : ""}</td>
         <td>${esc(TX_LABELS[t.tx_type] || t.tx_type)}${t.description ? `<br><small class="text-muted">${esc(t.description)}</small>` : ""}</td>
-        <td class="text-debit">${t.direction === 'debit' ? fmt(t.amount) : '-'}</td>
-        <td class="text-credit">${t.direction === 'credit' ? fmt(t.amount) : '-'}</td>
-        <td><strong>${fmt(Math.abs(t.running_balance))}</strong> ${t.running_balance > 0 ? 'ع' : (t.running_balance < 0 ? 'ل' : '')}</td>
+        <td class="text-debit">${t.direction === 'debit' ? moneyIn(t.amount, t.currency_symbol) : '-'}</td>
+        <td class="text-credit">${t.direction === 'credit' ? moneyIn(t.amount, t.currency_symbol) : '-'}</td>
+        <td><strong>${moneyIn(Math.abs(t.running_balance), t.currency_symbol)}</strong> ${t.running_balance > 0 ? 'ع' : (t.running_balance < 0 ? 'ل' : '')}</td>
       </tr>`;
   }).join("");
 }

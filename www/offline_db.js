@@ -825,31 +825,55 @@
     const today = new Date(todayStr() + "T00:00:00Z");
     const buckets = { "0_7": 0, "8_30": 0, "30_plus": 0, "31_60": 0, "60_plus": 0 };
     const counts = { "0_7": 0, "8_30": 0, "30_plus": 0, "31_60": 0, "60_plus": 0 };
+    const bucketsByCurr = {};
     const items = [];
     for (const p of db.parties) {
       const b = partyBalance(db, p);
-      if (b.balance <= 0) continue;
-      const txs = db.transactions.filter((t) => Number(t.party_id) === Number(p.id));
-      const last = txs.map((t) => t.date).sort().pop() || todayStr();
-      const days = Math.max(0, Math.floor((today - new Date(last.slice(0, 10) + "T00:00:00Z")) / 86400000));
-      let bk = "0_7", lbl = "0–7 أيام (حديث)";
-      if (days > 60) {
-        bk = "30_plus"; lbl = "أكثر من 60 يوماً";
-        buckets["60_plus"] = round2(buckets["60_plus"] + b.balance);
-        counts["60_plus"] += 1;
-      } else if (days > 30) {
-        bk = "30_plus"; lbl = "31–60 يوماً";
-        buckets["31_60"] = round2(buckets["31_60"] + b.balance);
-        counts["31_60"] += 1;
-      } else if (days > 7) {
-        bk = "8_30"; lbl = "8–30 يوماً";
+      const curEntries = Object.entries(b.balances_by_currency || {}).filter(([, val]) => Number(val || 0) > 0.005);
+      if (!curEntries.length) continue;
+      const pTxs = db.transactions.filter((t) => Number(t.party_id) === Number(p.id));
+      for (const [sym, rawBal] of curEntries) {
+        const bal = round2(Number(rawBal || 0));
+        if (!bucketsByCurr[sym]) bucketsByCurr[sym] = { "0_7": 0, "8_30": 0, "30_plus": 0, "31_60": 0, "60_plus": 0 };
+        const curDebits = pTxs.filter((t) => currSym(db, t.currency_id) === sym && t.direction === "debit");
+        const oldestDate = curDebits.map((t) => t.date).filter(Boolean).sort()[0] || ((p.created_at || todayStr()).slice(0, 10));
+        const days = Math.max(0, Math.floor((today - new Date(oldestDate.slice(0, 10) + "T00:00:00Z")) / 86400000));
+        let bk = "0_7", lbl = "0–7 أيام (حديث)";
+        if (days > 60) {
+          bk = "30_plus"; lbl = "أكثر من 60 يوماً";
+          buckets["60_plus"] = round2(buckets["60_plus"] + bal);
+          bucketsByCurr[sym]["60_plus"] = round2(bucketsByCurr[sym]["60_plus"] + bal);
+          counts["60_plus"] += 1;
+        } else if (days > 30) {
+          bk = "30_plus"; lbl = "31–60 يوماً";
+          buckets["31_60"] = round2(buckets["31_60"] + bal);
+          bucketsByCurr[sym]["31_60"] = round2(bucketsByCurr[sym]["31_60"] + bal);
+          counts["31_60"] += 1;
+        } else if (days > 7) {
+          bk = "8_30"; lbl = "8–30 يوماً";
+        }
+        buckets[bk] = round2(buckets[bk] + bal);
+        bucketsByCurr[sym][bk] = round2(bucketsByCurr[sym][bk] + bal);
+        counts[bk] += 1;
+        items.push({
+          id: p.id,
+          name: p.name,
+          phone: p.phone || "",
+          balance: bal,
+          balances_by_currency: b.balances_by_currency || {},
+          totals_by_currency: b.totals_by_currency || {},
+          currency_symbol: sym,
+          multi_currency: curEntries.length > 1,
+          days,
+          days_old: days,
+          bucket: bk,
+          bucket_label: lbl,
+          oldest_debit_date: oldestDate,
+          last_payment_date: oldestDate,
+        });
       }
-      buckets[bk] = round2(buckets[bk] + b.balance);
-      counts[bk] += 1;
-      const curKeys = Object.keys(b.balances_by_currency || {}).filter((k) => Math.abs(Number(b.balances_by_currency[k] || 0)) > 0.005);
-      items.push({ id: p.id, name: p.name, phone: p.phone || "", balance: b.balance, balances_by_currency: b.balances_by_currency || {}, totals_by_currency: b.totals_by_currency || {}, currency_symbol: b.currency_symbol || "ر.ي", multi_currency: curKeys.length > 1, days, days_old: days, bucket: bk, bucket_label: lbl, last_payment_date: last });
     }
-    return { buckets, counts, items };
+    return { buckets, buckets_by_currency: bucketsByCurr, counts, items };
   }
 
   function jsonRes(obj, status = 200) {
@@ -884,6 +908,14 @@
     for (const t of allKeys) {
       data[t] = Array.isArray(db && db[t]) ? db[t] : [];
     }
+    try {
+      const uiPrefs = {};
+      for (const uk of ["bithra_hf_3col_v1", "bithra_custom_sections", "bithra_date_mode", "bithra_custom_units", "daftar_date_prefs_v1"]) {
+        const val = localStorage.getItem(uk);
+        if (val !== null) uiPrefs[uk] = val;
+      }
+      data.bithra_ui_prefs = uiPrefs;
+    } catch (e) {}
     return {
       app: "daftar_offline_apk",
       schema_version: "4.3-offline-apk",
@@ -978,6 +1010,14 @@
       for (const k of LICENSE_KEYS) {
         if (cur.settings[k] !== undefined) nextDb.settings[k] = cur.settings[k];
       }
+      try {
+        const up = (payload && payload.data && payload.data.bithra_ui_prefs) || (payload && payload.bithra_ui_prefs);
+        if (up && typeof up === "object") {
+          for (const [uk, val] of Object.entries(up)) {
+            if (typeof val === "string") localStorage.setItem(uk, val);
+          }
+        }
+      } catch (e) {}
       const restoreKeys = new Set(BACKUP_ARRAY_TABLES);
       for (const k of Object.keys(src)) {
         if (Array.isArray(src[k])) restoreKeys.add(k);

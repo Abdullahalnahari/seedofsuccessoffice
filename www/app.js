@@ -1278,7 +1278,21 @@ async function loadTransactions() {
 
 function moneyIn(amount, curSym) {
   const s = String(curSym || (STATE.settings && STATE.settings.currency) || "ر.ي").trim();
-  return `${fmt(amount)} ${s}`;
+  return `${fmt(amount)} ${esc(s)}`;
+}
+function formatBalByCurrency(balObj, fallbackCur) {
+  const arr = balObj && Array.isArray(balObj.balances_by_currency)
+    ? balObj.balances_by_currency.filter((x) => Math.abs(Number(x.balance || 0)) > 0.005)
+    : [];
+  if (arr.length > 0) {
+    return arr.map((x) => {
+      const v = Number(x.balance || 0);
+      const sym = x.symbol || x.currency_symbol || fallbackCur || "ر.ي";
+      return v > 0 ? `عليه ${fmt(v)} ${esc(sym)}` : `له ${fmt(Math.abs(v))} ${esc(sym)}`;
+    }).join(" | ");
+  }
+  const v = balObj ? Number(balObj.balance || 0) : 0;
+  return v > 0 ? `عليه ${moneyIn(v, fallbackCur)}` : (v < 0 ? `له ${moneyIn(Math.abs(v), fallbackCur)}` : "خالص (0)");
 }
 function curFullAr(curSym) {
   const s = String(curSym || "ر.ي").trim();
@@ -1294,7 +1308,7 @@ async function viewTransaction(txId) {
   const t = data.transaction;
   const bal = data.party_balance ? Number(data.party_balance.balance) : null;
   const txCur = t.currency_symbol || (STATE.settings && STATE.settings.currency) || "ر.ي";
-  const balText = bal === null ? "" : (bal > 0 ? `عليه ${moneyIn(bal, txCur)}` : (bal < 0 ? `له ${moneyIn(Math.abs(bal), txCur)}` : "خالص (0)"));
+  const balText = bal === null ? "" : formatBalByCurrency(data.party_balance, txCur);
   const title = TX_LABELS[t.tx_type] || "سند مالي";
 
   const shareText =
@@ -1711,8 +1725,7 @@ async function viewInvoice(invId) {
       <div class="inv-tafqeet-box">${esc(typeof tafqeetAr === "function" ? tafqeetAr(inv.total, curFullAr(invCur)) : "")}</div>
       ${data.party_balance ? `
       <div class="inv-extra-detail" style="margin-top:6px;font-size:12px;border-top:1px dashed var(--border,#334155);padding-top:6px;">
-        <div class="inv-sum-line"><span>الرصيد السابق</span><strong>${moneyIn(Number(data.party_balance.balance || 0) - (inv.type === "sale" ? remain : 0), invCur)}</strong></div>
-        <div class="inv-sum-line"><span>الرصيد الحالي</span><strong>${moneyIn(Number(data.party_balance.balance || 0), invCur)}</strong></div>
+        <div class="inv-sum-line"><span>الرصيد الحالي</span><strong>${formatBalByCurrency(data.party_balance, invCur)}</strong></div>
       </div>` : ""}
       <div class="inv-qr-wrap">
         <div style="line-height:1.6;">

@@ -90,7 +90,9 @@
   function _matchProductSec(p, sec) {
     if (!sec || sec === "all") return true;
     const target = _canonSec(sec);
-    const cat = _canonSec((p && p.category) || "المحميات الزراعية");
+    const rawCat = String((p && p.category) || "").trim();
+    const cat = _canonSec(rawCat);
+    if (!cat) return target === "المحميات الزراعية";
     if (cat === target) return true;
     if (target === "المحميات الزراعية" && !cat.includes("دواجن") && !window.bithraGetSections().slice(2).includes(cat)) return true;
     return false;
